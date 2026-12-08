@@ -73,7 +73,7 @@ function Access({ session, onLogin }: { session: Session; onLogin: (name: string
           <label>Usuário<input name="username" required minLength={3} maxLength={64} autoComplete="username" /></label>
           <label>Senha<input name="password" type={visible ? 'text' : 'password'} required minLength={12} maxLength={256} autoComplete={session.setup ? 'new-password' : 'current-password'} /></label>
           <label className="checkbox"><input type="checkbox" checked={visible} onChange={event => setVisible(event.target.checked)} /> Mostrar senha</label>
-          {session.setup && <label>Token de instalação<input name="token" type="password" required autoComplete="off" /></label>}
+          {session.setup && <label>Token de instalação<input name="token" type="password" required autoComplete="off" /><small className="setup-help">No MikroTik Apps, procure o segredo bootstrap nos arquivos da instalação. Na instalação manual, use o token definido pelo administrador. Não compartilhe este valor.</small></label>}
           {error && <p className="error" role="alert">{error}</p>}
           <button className="primary" disabled={busy}>{busy ? 'Aguarde…' : session.setup ? 'Criar administrador' : 'Entrar'}<ArrowRight size={17} /></button>
         </form>}
@@ -128,6 +128,7 @@ function App() {
   const [session, setSession] = useState<Session>()
   const [failure, setFailure] = useState('')
   const [initialDevice,initDevice]=useState('')
+  const [initialSSID,initSSID]=useState('')
   const [compact, setCompact]=useState(false)
   const [down,setDown]=useState(false)
   const [active, setActive] = useState(0)
@@ -167,7 +168,7 @@ function App() {
     <aside id="navigation" className={open ? 'side open' : 'side'}>
       <Brand />
       <nav aria-label="Módulos principais">{modules.map(({ name, icon: Icon, color }, index) =>
-        <button type="button" title={name} aria-label={name} key={name} aria-current={active === index ? 'page' : undefined} onClick={() => { initDevice('');setActive(index); setOpen(false) }}>
+        <button type="button" title={name} aria-label={name} key={name} aria-current={active === index ? 'page' : undefined} onClick={() => { initDevice('');initSSID('');setActive(index); setOpen(false) }}>
           <span className={'tile ' + color}><Icon size={18} /></span><span className="nav-label">{name}</span>
         </button>)}</nav>
       <div className="more-info"><details><summary>Diagnóstico</summary><button onClick={()=>{setActive(0);setOpen(false);setTimeout(()=>document.querySelector('.diagnostic')?.scrollIntoView(),50)}}>Abrir diagnóstico do RouterOS</button></details><details><summary>Perfil e administração</summary><p>{session.username} · Administrador</p><button onClick={logout}>Encerrar sessão</button></details><details><summary>Sobre o Jekitik</summary><p>V1.0 Beta1 · GNU GPLv3</p></details></div><div className="side-bottom"><CircleHelp size={17} /> Jekitik V1.0 Beta1</div>
@@ -189,10 +190,10 @@ function App() {
       <main className="content">
         <div className="title"><span className={'tile ' + current.color}><CurrentIcon size={26} /></span><div><h1>{current.name}</h1><p>{current.description}</p></div></div>
         {failure && <p role="alert" className="error">{failure}</p>}
-        {active === 0 ? <><Overview load={api} open={id=>{initDevice(id);setActive(1)}}/><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} key={active} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><Install/></> : <FutureModule dns={active===4}/>}
+        {active === 0 ? <><Overview load={api} open={id=>{initSSID('');initDevice(id);setActive(1)}} openSSID={ssid=>{initDevice('');initSSID(ssid);setActive(1);window.scrollTo(0,0)}}/><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} initialSSID={initialSSID} key={active+'-'+initialSSID} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><Install/></> : <FutureModule dns={active===4}/>}
       </main>
       <Footer />
-      <nav className="dock" aria-label="Navegação rápida">{[0,1,2,4,6].map((v,i)=>{const Icon=i===4?Menu:modules[v].icon;return <button key={v} aria-current={(i===4?open||[3,5,6].includes(active):active===v)?'page':undefined} onClick={()=>{if(i===4)setOpen(!open);else{initDevice('');setActive(v);setOpen(false)}window.scrollTo(0,0)}}><Icon size={19}/>{['Início','Dispositivos','Acesso','DNS','Mais'][i]}</button>})}</nav>
+      <nav className="dock" aria-label="Navegação rápida">{[0,1,2,4,6].map((v,i)=>{const Icon=i===4?Menu:modules[v].icon;return <button key={v} aria-current={(i===4?open||[3,5,6].includes(active):active===v)?'page':undefined} onClick={()=>{if(i===4)setOpen(!open);else{initDevice('');initSSID('');setActive(v);setOpen(false)}window.scrollTo(0,0)}}><Icon size={19}/>{['Início','Dispositivos','Acesso','DNS','Mais'][i]}</button>})}</nav>
     </div>
   </div>
 }
