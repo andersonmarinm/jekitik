@@ -1,5 +1,22 @@
 # Benchmark RB5009
 
+## V3.9 R1 no RB5009 com inventário persistido
+
+| Medida | Resultado observado |
+|---|---:|
+| Inicialização até HTTPS após o comando de partida | 2,87 s |
+| RAM do container, sete amostras a cada cinco segundos | 12,6–13,2 MiB |
+| CPU do container na mesma janela | 0–1,3% |
+| CPU do roteador | 4–19% |
+| RAM livre do roteador | 290,3–299,3 MiB |
+| Tamanho do container informado pelo RouterOS | 12,9 MiB |
+| Tempo de três sincronizações consecutivas após a troca | 3,248 / 4,403 / 4,552 s |
+| Diagnóstico HTTPS via portal, cinco solicitações | 9–20 ms |
+| Transferência de HTML, JS, CSS, manifesto e worker | 47 ms |
+| Evento load no Chrome, uma navegação por ponte de loopback com TLS até a origem | 84 ms |
+
+Imediatamente antes da troca, a leitura da V3.7 R1 indicou 19,7 MiB de RAM, CPU de 0,5% e 12,7 MiB em disco. A amostra histórica registrou 3,51 s de partida e 4,58 s de sincronização. As janelas e cargas diferem. O tempo do diagnóstico inclui o portal e a chamada de leitura ao RouterOS. O evento load mede a navegação inicial e o carregamento assíncrono do inventário pode terminar depois.
+
 Status: pré-verificação física realizada. O primeiro ensaio físico com a Beta1 foi executado. Registre variante, build RouterOS, tamanho da imagem, SSD, topologia, versões de listas, intervalo de coleta e baseline sem o container.
 
 | Dimensão | Cenários |

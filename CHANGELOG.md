@@ -1,5 +1,11 @@
 # Changelog
 
+## 8 de dezembro de 2026 · homologação física da V3.9 R1
+
+- Atualização ARM64 da instalação de referência com backup restaurado em bancada e manutenção da imagem anterior para rollback.
+- Validação dos ativos da PWA servidos pelo container, da integridade do inventário, da identidade HTTPS e do acesso REST de leitura.
+- Medições físicas e roteiro de aceite no iPad registrados nesta rodada. A versão do produto continua Jekitik V1.0 Beta1.
+
 ## V1.0 Beta1 — em desenvolvimento
 
 - Fundação do repositório, modelo de dados e trilha de homologação.

@@ -1,5 +1,9 @@
 # MikroTik Apps
 
+## Situação após a atualização manual do RB5009
+
+O catálogo e a definição individual conservam a imagem versionada e o PNG JekiTik de 192 px. O ensaio concluído usou importação de imagem ARM64 no container existente. Para validar o menu Apps, usar rede, endereço e volume próprios em bancada independente. Registrar instalação, ícone exibido, primeiro acesso, persistência, reinicialização, atualização, rollback e desinstalação.
+
 O manual oficial consultado documenta Apps no RouterOS 7.26. Ele descreve um YAML por app e um catálogo personalizado como array de definições de apps. A pré-verificação física confirmou a presença do menu Apps. O formato importável ainda exige ensaio na versão instalada.
 
 - `jekitik.yaml` será a definição importável do aplicativo. `apps.yaml` será o catálogo personalizado.

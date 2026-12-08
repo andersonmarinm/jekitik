@@ -1,5 +1,9 @@
 # Plano de implementação
 
+## Próximos ensaios após a instalação física da V3.9 R1
+
+O portal e o inventário já funcionam no RB5009. A prioridade imediata é a instalação da PWA no iPad e o aceite visual pelo proprietário. O executor da Fase 3 requer uma bancada RouterOS independente para medir FastTrack e conexões estabelecidas, precedência, expiração sem o container, rollback e impacto sobre o encaminhamento. A agenda da Fase 4 permanece em simulação. As próximas entregas funcionais são DNS nativo, listas externas, banda e Dashboard com telemetria real. A instalação pelo menu Apps tem ensaio próprio.
+
 1. Fundação — SQLite, autenticação inicial, navegação, temas, OCI e consulta de recursos.
 2. Dispositivos — DHCP, ARP, IPv6, OUI e histórico de identidade.
 3. Acesso — proteção administrativa, política desejada/aplicada e rollback.

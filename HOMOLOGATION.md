@@ -1,8 +1,18 @@
 # Checklist de homologação
 
+## Instalação física da V3.9 R1 · 8 de dezembro de 2026
+
+O RB5009 iniciou a imagem ARM64 do commit `4f95448` com inicialização automática. O manifesto ARM64 verificado foi `sha256:d4654dcf2ab04b13218a9f5ad5c6febb7133ec4c795515ca9d135a57d80d338c`. A cópia consistente do SQLite passou pelo teste de integridade, restauração, migração e reabertura pela versão anterior. A V3.7 R1 ficou disponível para retorno.
+
+A conferência antes e depois incluiu todos os IDs, as correções manuais e a seleção de interfaces. Login, logout, diagnóstico REST de leitura, inventário, correlação Wi-Fi, ficha individual, modo simulado de acesso e leitura da agenda funcionaram. JavaScript, CSS, manifesto e service worker servidos pelo portal coincidiram byte a byte com o build da candidata. A identidade TLS persistiu com chave 0600, diretório 0700 e leitura restrita ao processo dedicado.
+
+Em bancada isolada, a agenda recuperou perfil, associação, revisão, histórico e prévia após reinício do processo. A troca de fuso pela configuração do processo foi reconhecida. A suíte Go com detector de corrida passou, incluindo grupo, exceção temporária e virada do dia.
+
+O Chrome no Mac capturou as telas da instalação por uma ponte local de leitura com validação do certificado na conexão HTTPS ao RB5009. As imagens e o banco ficam no ambiente privado. O aceite do Safari instalado no iPad e a decisão visual do proprietário estão em aberto.
+
 | Plataforma | Arquitetura | Estado |
 |---|---|---|
-| MikroTik RB5009, variante e build RouterOS a registrar | ARM64 | Prioritária, aguardando ensaio físico |
+| MikroTik RB5009 | ARM64 | Instalação V3.9 R1 e inventário validados |
 | Host Linux para desenvolvimento | AMD64 | Alvo complementar de build |
 | Outros equipamentos e ARM32 | Variável | Avaliação futura |
 
