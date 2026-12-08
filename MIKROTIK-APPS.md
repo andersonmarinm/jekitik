@@ -40,3 +40,7 @@ O manual 7.26 documenta supported-archs arm64 e x86 (para o manifesto OCI linux/
 ## V3.9 R1
 
 O catálogo de ensaio referencia a revisão V3.9 R1. A instalação pelo menu Apps permanece pendente de bancada independente.
+
+## Primeiro acesso via Apps
+
+O campo Token de instalação usa o segredo `bootstrap` montado em `/run/secrets/bootstrap`. O administrador deve localizar o arquivo de segredo da instalação no armazenamento do RouterOS; o caminho no disco depende da configuração do Apps. Copiar o conteúdo diretamente para o formulário HTTPS confiável. Não publicar ou registrar o token. Não remover a exigência de autenticação de instalação.
