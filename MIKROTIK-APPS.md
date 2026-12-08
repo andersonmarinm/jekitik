@@ -46,3 +46,7 @@ O catálogo de ensaio referencia a revisão V3.9 R1. A instalação pelo menu Ap
 ## Integração por script — candidata de bancada
 
 Consulte [o roteiro](deploy/INTEGRATION-SCRIPT.md), [o script](deploy/jekitik-integrate.rsc) e [a definição individual experimental](deploy/apps/jekitik-integration-test.yaml). O catálogo normal permanece inalterado operacionalmente. A candidata usa um segundo secret, exclusivo da API, e não reutiliza bootstrap. O ensaio físico está pendente.
+
+## Assistente no portal (candidata em desenvolvimento)
+
+O fluxo preferencial será a geração do script dentro da sessão administrativa HTTPS. A senha REST é gerada por instalação e não depende de um segundo secret no YAML. A versão de bancada anterior permanece disponível apenas como referência; a imagem atual não contém o novo assistente.

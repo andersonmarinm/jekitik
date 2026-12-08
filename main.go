@@ -24,6 +24,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"jekitik/internal/ui"
@@ -33,6 +34,9 @@ import (
 const cookieName = "jekitik_session"
 
 type application struct {
+	routerMu sync.RWMutex
+	dataDir string
+	pollContext context.Context
 	certificate *x509.Certificate
 	auditDays   int
 	db          *sql.DB
@@ -70,6 +74,14 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if router == nil {
+		stored, err := readOnboarding(dir, "router-connection.json")
+		if err != nil && !errors.Is(err, os.ErrNotExist) { return errors.New("configuração REST local inválida") }
+		if err == nil {
+			router, err = onboardingRouter(stored)
+			if err != nil { return errors.New("configuração REST local inválida") }
+		}
+	}
 	addr := config("JEKITIK_LISTEN", "127.0.0.1:8080")
 	cert, key := os.Getenv("JEKITIK_TLS_CERT"), os.Getenv("JEKITIK_TLS_KEY")
 	if host := os.Getenv("JEKITIK_TLS_HOST"); host != "" {
@@ -94,7 +106,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	app := &application{db: db, router: router, secure: cert != "", bootstrap: bootstrap, attempts: make(chan struct{}, 1)}
+	app := &application{dataDir: dir, db: db, router: router, secure: cert != "", bootstrap: bootstrap, attempts: make(chan struct{}, 1)}
 	app.auditDays, err = strconv.Atoi(config("JEKITIK_AUDIT_DAYS", "90"))
 	if err != nil || app.auditDays < 1 || app.auditDays > 3650 {
 		return errors.New("retenção de auditoria inválida")
@@ -109,7 +121,8 @@ func run() error {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	go app.inventory.poll(ctx)
+	app.pollContext = ctx
+	if router != nil { go app.inventory.poll(ctx) }
 	srv := &http.Server{Addr: addr, Handler: app.handler(), ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Printf("Jekitik V1.0 Beta1 em %s", addr)
@@ -219,6 +232,8 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/login", a.credentials(false))
 	mux.HandleFunc("POST /api/logout", a.logout)
 	mux.HandleFunc("GET /api/router", a.routerStatus)
+	mux.HandleFunc("POST /api/onboarding/generate", a.admin(a.generateOnboarding))
+	mux.HandleFunc("POST /api/onboarding/connect", a.admin(a.connectOnboarding))
 	mux.HandleFunc("GET /api/schedules", a.admin(a.schedules))
 	mux.HandleFunc("POST /api/schedules", a.admin(a.schedules))
 	mux.HandleFunc("GET /api/protections", a.admin(a.protectionSettings))
@@ -262,6 +277,11 @@ func (a *application) handler() http.Handler {
 				return
 			}
 		}
+		if strings.HasPrefix(r.URL.Path, "/api/onboarding/") {
+			a.routerMu.Lock(); defer a.routerMu.Unlock()
+		} else if strings.HasPrefix(r.URL.Path, "/api/") {
+			a.routerMu.RLock(); defer a.routerMu.RUnlock()
+		}
 		mux.ServeHTTP(w, r)
 	})
 }
@@ -290,7 +310,7 @@ func (a *application) session(w http.ResponseWriter, r *http.Request) {
 		respond(w, 500, map[string]string{"error": "Banco indisponível."})
 		return
 	}
-	respond(w, 200, map[string]any{"username": a.username(r), "setup": count == 0, "setupEnabled": len(a.bootstrap) >= 24})
+	respond(w, 200, map[string]any{"username": a.username(r), "setup": count == 0, "setupEnabled": len(a.bootstrap) >= 24, "routerConfigured": a.router != nil, "onboardingRequired": a.secure && a.router == nil})
 }
 
 func (a *application) credentials(setup bool) http.HandlerFunc {

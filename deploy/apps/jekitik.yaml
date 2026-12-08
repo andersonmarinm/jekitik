@@ -1,3 +1,4 @@
+# Futuro fluxo: assistente autenticado no portal gera script e senha REST. Ainda em desenvolvimento.
 # Prévia de integração automatizada (instalação nova de bancada):
 # https://github.com/andersonmarinm/jekitik/blob/main/deploy/INTEGRATION-SCRIPT.md
 # Pré-requisito obrigatório: crie no RouterOS uma conta REST dedicada.

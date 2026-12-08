@@ -9,6 +9,7 @@ import { Protections } from './protections'
 import { Sync } from './sync'
 import { Interfaces } from './interfaces'
 import { Devices } from './devices'
+import {Onboarding} from './onboarding'
 import './style.css'
 
 const modules = [
@@ -21,7 +22,7 @@ const modules = [
   { name: 'Configurações', icon: Router, color: 'blue', description: 'Selecione as interfaces para descoberta de dispositivos.' },
 ]
 
-type Session = { username: string; setup: boolean; setupEnabled: boolean }
+type Session = { username: string; setup: boolean; setupEnabled: boolean; routerConfigured?:boolean; onboardingRequired?:boolean }
 type RouterStatus = { status: 'connected' | 'unconfigured'; resource?: Record<string, string> }
 type Theme = 'auto' | 'light' | 'dark'
 
@@ -114,7 +115,7 @@ function Dashboard() {
         ['CPU', resource.cpu], ['Carga da CPU', resource['cpu-load'] ? resource['cpu-load'] + '%' : undefined],
         ['Tempo de atividade', resource.uptime],
       ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Indisponível'}</dd></div>)}</dl> :
-        <p className="notice">{router?.status === 'unconfigured' ? 'Defina as variáveis de integração no servidor para conectar um MikroTik.' : 'O diagnóstico consulta somente informações do equipamento.'}</p>}
+        <p className="notice">{router?.status === 'unconfigured' ? 'Configure a integração REST no primeiro acesso HTTPS.' : 'O diagnóstico consulta somente informações do equipamento.'}</p>}
       <button type="button" className="primary" disabled={busy} onClick={diagnose}>{busy ? 'Consultando…' : 'Testar conexão'} <ArrowRight size={17} /></button>
     </section>
   </>
@@ -161,6 +162,7 @@ function App() {
   if(down)return <main className="entry"><Brand/><h1>Portal indisponível</h1><p>Confira a rede e a confiança no certificado HTTPS do portal.</p><button onClick={()=>location.reload()}>Reconectar</button></main>
   if (!session) return <main className="entry"><p role="status">{failure || 'Carregando Jekitik…'}</p></main>
   if (!session.username) return <Access session={session} onLogin={username => setSession({ ...session, username, setup: false })} />
+  if(session.onboardingRequired && !session.routerConfigured)return <main className="entry"><Brand/><Onboarding request={api} logout={logout} done={()=>{setSession(s=>s&&({...s,routerConfigured:true,onboardingRequired:false}));setActive(6)}}/><Footer/></main>
   const current = modules[active]
   const CurrentIcon = current.icon
   return <div className={compact?"shell compact":"shell"}>
