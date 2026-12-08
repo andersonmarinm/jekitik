@@ -21,3 +21,5 @@ A API do Jekitik fornece ID interno persistente separado de MAC e IP. A primeira
 ## V3.5
 
 O Dry Run projeta JEKITIK-MANAGED, JEKITIK-BLOCKED, JEKITIK-PROTECTED e JEKITIK-FORWARD. O futuro executor deve revalidar MAC/IP, WANs e proteção administrativa, preservar tráfego local, verificar FastTrack e conexões existentes e confirmar separadamente IPv4 e IPv6. O rollback deverá restaurar exclusivamente objetos próprios previamente inventariados.
+
+A candidata consulta registros de WiFi, Wireless legado e CAPsMAN por capacidades disponíveis. O mesmo ciclo combina o MAC das estações com observações DHCP, ARP e ND das interfaces selecionadas. Dados do rádio são opcionais e a ficha informa o instante da observação. A interface do rádio não amplia o escopo do inventário. O diagnóstico identifica consultas indisponíveis e timeouts separadamente.

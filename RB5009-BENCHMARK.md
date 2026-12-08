@@ -25,3 +25,5 @@ A pré-verificação registrou CPU, memória livre, espaço no USB e latência R
 Antes do primeiro boot, foram coletadas onze amostras ao longo de cinco minutos. O registro privado inclui latência REST, CPU, RAM e espaço disponível. A primeira partida física respondeu por HTTPS, ainda com a integração de inventário desabilitada. Esse consumo de repouso deve ser comparado separadamente à carga durante a descoberta.
 
 A janela final da R2 cobriu cinco minutos e seis conclusões distintas de sincronização após a recriação. O portal registrou estado conectado nas onze amostras. A instrumentação atual fornece o instante de conclusão de cada coleta; medir a duração individual exige registrar também o instante de início. O detalhamento de recursos, contagens e estados dos demais serviços fica no relatório privado.
+
+Na V3.7, consultar o diagnóstico de sincronização para início, fim, duração e latência de cada fonte. Comparar separadamente coletas iniciadas pelo Mac e coletas executadas dentro do container. Repetir o benchmark físico da R2 após atualização autorizada, mantendo a carga, topologia e duração das janelas.

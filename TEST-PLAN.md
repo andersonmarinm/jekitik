@@ -30,3 +30,11 @@ Para repetir a verificação da interface, compile o frontend e o executável, d
 ## V3.5
 
 A Fase 3 verifica autenticação, rejeição por CIDR protegido, IPv4/IPv6, expiração, reenvio com o mesmo ID, persistência após reabrir o banco e liberação em Dry Run. O Chrome verifica o histórico na ficha. Aplicação parcial, rollback e reconciliação seguem reservados aos testes do executor.
+
+## V3.7 · aceite e primeiro bloqueio
+
+Conferir MAC normalizado, duas famílias de IP, mudança de IP, roaming, SSID ausente, registros auxiliares conflitantes e estações de fora do escopo. Comparar três coletas reais em modo leitura, o detalhamento dos endpoints e a retenção. Verificar cadastro manual, fabricante, confiança, pesquisa, filtros, cartões, tabela e ficha em viewport móvel. Reabrir a base após interrupção e validar configurações e auditoria.
+
+O alvo do primeiro ensaio físico deve ser indicado pelo proprietário. Registrar privadamente ID, MAC, IPv4, IPv6, VLAN, interface de saída e estação administrativa protegida. Duração proposta de cinco minutos com acesso administrativo independente. Medir acesso inicial à internet nas duas famílias e manter um dispositivo de controle. Propor somente entradas próprias em JEKITIK-BLOCKED e um bloqueio seletivo em forward, antes de permissões de conexões estabelecidas e FastTrack, limitado à saída WAN. Revisar a precedência existente nas duas famílias e afastar tráfego local e administrativo.
+
+Após autorização específica, testar conexões novas e estabelecidas, IPv4 e IPv6, isolamento da LAN e continuidade do dispositivo de controle. Revalidar a propriedade do endereço, direção anterior ao NAT e WAN de cada fluxo imediatamente antes da intervenção. Encerrar apenas fluxos confirmados. Testar liberação, expiração e rollback independente, conferir as listas e a auditoria. Uma sessão TCP encerrada depende de nova conexão do cliente. Medir throughput, CPU e latência antes, durante e depois com carga repetível em bancada.

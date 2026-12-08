@@ -3,6 +3,8 @@ import { Activity, ArrowRight, CalendarClock, CircleHelp, Gauge, LayoutDashboard
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import logo from './assets/jekitik-logo.png'
+import { Protections } from './protections'
+import { Sync } from './sync'
 import { Interfaces } from './interfaces'
 import { Devices } from './devices'
 import './style.css'
@@ -175,7 +177,7 @@ function App() {
       <main className="content">
         <div className="title"><span className={'tile ' + current.color}><CurrentIcon size={26} /></span><div><h1>{current.name}</h1><p>{current.description}</p></div></div>
         {failure && <p role="alert" className="error">{failure}</p>}
-        {active === 0 ? <Dashboard /> : (active === 1 || active === 2) ? <Devices key={active} request={api} /> : active === 6 ? <Interfaces request={api} /> : <section className="card pending"><h2>Em desenvolvimento</h2><p>Este módulo será disponibilizado na fase correspondente do projeto.</p></section>}
+        {active === 0 ? <><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices key={active} request={api} /> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /></> : <section className="card pending"><h2>Em desenvolvimento</h2><p>Este módulo será disponibilizado na fase correspondente do projeto.</p></section>}
       </main>
       <Footer />
     </div>

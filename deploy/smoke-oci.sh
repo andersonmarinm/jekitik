@@ -50,3 +50,20 @@ docker rm -f "$container" >/dev/null
 start ""
 jq -e '.setup == false' "$work/session.json" >/dev/null
 post login "$(jq -cn --arg password "$test_password" '{username:"smoke-admin", $password}')"   | jq -e '.username == "smoke-admin"' >/dev/null
+
+# Validate an application-generated key in the VM against another Linux UID.
+docker rm -f "$container" >/dev/null
+docker run -d --name "$container" -p 127.0.0.1::8443 -v "$volume:/data" -e JEKITIK_TLS_HOST=localhost "$image" >/dev/null
+for attempt in {1..20}; do
+  if docker cp "$container:/data/tls-identity/public.pem" "$work/managed.crt" 2>/dev/null; then break; fi
+  sleep 1
+done
+port="$(docker inspect --format '{{(index (index .NetworkSettings.Ports "8443/tcp") 0).HostPort}}' "$container")"
+curl -fsS --cacert "$work/managed.crt" "https://localhost:$port/api/session" >/dev/null
+docker exec "$container" /jekitik tls-metadata /data/tls-identity/private.pem | jq -e '.process_uid==65532 and .key.mode=="0600" and .parent.mode=="0700" and .readable' >/dev/null
+# EACCES on traversal is expected. An unexpectedly readable key fails this test.
+if docker exec --user=65531 "$container" /jekitik tls-metadata /data/tls-identity/private.pem >"$work/other.json" 2>"$work/other.err"; then
+  jq -e '.readable==false and .process_uid==65531' "$work/other.json" >/dev/null
+else
+  grep -qi 'permission denied' "$work/other.err"
+fi

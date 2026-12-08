@@ -20,6 +20,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -30,6 +31,7 @@ import (
 const cookieName = "jekitik_session"
 
 type application struct {
+	auditDays int
 	db        *sql.DB
 	router    *router
 	secure    bool
@@ -40,6 +42,12 @@ type application struct {
 }
 
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "tls-metadata" {
+		if err := tlsMetadata(os.Args[2]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if err := run(); err != nil {
 		log.Fatal(err)
 	}
@@ -61,6 +69,15 @@ func run() error {
 	}
 	addr := config("JEKITIK_LISTEN", "127.0.0.1:8080")
 	cert, key := os.Getenv("JEKITIK_TLS_CERT"), os.Getenv("JEKITIK_TLS_KEY")
+	if host := os.Getenv("JEKITIK_TLS_HOST"); host != "" {
+		if cert != "" || key != "" {
+			return errors.New("selecione uma única origem TLS")
+		}
+		cert, key, err = managedTLS(dir, host)
+		if err != nil {
+			return err
+		}
+	}
 	if (cert == "") != (key == "") {
 		return errors.New("configure o certificado e a chave TLS juntos")
 	}
@@ -75,6 +92,10 @@ func run() error {
 		return err
 	}
 	app := &application{db: db, router: router, secure: cert != "", bootstrap: bootstrap, attempts: make(chan struct{}, 1)}
+	app.auditDays, err = strconv.Atoi(config("JEKITIK_AUDIT_DAYS", "90"))
+	if err != nil || app.auditDays < 1 || app.auditDays > 3650 {
+		return errors.New("retenção de auditoria inválida")
+	}
 	app.protected, err = protectedPrefixes(os.Getenv("JEKITIK_PROTECTED_CIDRS"))
 	if err != nil {
 		return err
@@ -124,6 +145,14 @@ func openDatabase(dir string) (*sql.DB, error) {
  );
  INSERT OR IGNORE INTO device_identity(mac,first_seen,first_seen_estimated)
  SELECT mac,last_seen,1 FROM devices;
+ CREATE TABLE IF NOT EXISTS protections(kind TEXT,value TEXT,PRIMARY KEY(kind,value));
+ CREATE TABLE IF NOT EXISTS bench_operations(device TEXT,id TEXT,actor TEXT,target TEXT,state TEXT,prior TEXT,created INTEGER DEFAULT(unixepoch()),PRIMARY KEY(device,id));
+ CREATE UNIQUE INDEX IF NOT EXISTS bench_owner_lock ON bench_operations(device) WHERE state IN ('running','review');
+ CREATE TABLE IF NOT EXISTS bench_events(device TEXT,id TEXT,address TEXT,present INTEGER,rollback INTEGER,result TEXT,created INTEGER DEFAULT(unixepoch()),FOREIGN KEY(device,id) REFERENCES bench_operations(device,id) ON DELETE CASCADE);
+ CREATE TABLE IF NOT EXISTS policy_audit(device TEXT,operation TEXT,actor TEXT,created INTEGER,prior TEXT,desired TEXT,applied TEXT,objects TEXT,result TEXT,attempt INTEGER,PRIMARY KEY(device,operation));
+ CREATE INDEX IF NOT EXISTS audit_created ON policy_audit(created);
+ CREATE TABLE IF NOT EXISTS sync_runs (id INTEGER PRIMARY KEY, report TEXT NOT NULL);
+ CREATE TRIGGER IF NOT EXISTS sync_retention AFTER INSERT ON sync_runs BEGIN DELETE FROM sync_runs WHERE id <= NEW.id-120; END;
  CREATE TABLE IF NOT EXISTS monitored_interfaces (name TEXT PRIMARY KEY, enabled INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS access_history (
   id TEXT NOT NULL, device_id TEXT NOT NULL REFERENCES device_identity(id),
@@ -176,6 +205,9 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/login", a.credentials(false))
 	mux.HandleFunc("POST /api/logout", a.logout)
 	mux.HandleFunc("GET /api/router", a.routerStatus)
+	mux.HandleFunc("GET /api/protections", a.admin(a.protectionSettings))
+	mux.HandleFunc("POST /api/protections", a.admin(a.protectionSettings))
+	mux.HandleFunc("GET /api/sync", a.admin(a.syncStatus))
 	mux.HandleFunc("GET /api/interfaces", a.admin(a.interfaces))
 	mux.HandleFunc("POST /api/interfaces", a.admin(a.interfaces))
 	mux.HandleFunc("GET /api/devices", a.admin(a.listDevices))

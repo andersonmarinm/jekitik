@@ -28,3 +28,7 @@ Controle de acesso em Dry Run, com histórico, períodos rápidos, proteção po
 Configurações permite selecionar interfaces descobertas via REST e consultar VLAN, sub-redes e contagem de dispositivos. A seleção individual persiste em SQLite e substitui a preferência inicial definida no ambiente.
 
 A revisão de homologação R2 foi publicada para ARM64 e AMD64 com SBOM SPDX. O ensaio físico confirmou HTTPS, descoberta em interfaces selecionadas, montagem de segredos, persistência de identificação na recriação e inicialização automática.
+
+## Revisão técnica V3.7 R1
+
+Correlação Wi-Fi por dispositivo, diagnóstico por ciclo de descoberta, proteção cadastrável por ID e CIDR, auditoria do Dry Run e geração opcional de identidade TLS em armazenamento privado. Inclui definições experimentais de MikroTik Apps. Produto Jekitik V1.0 Beta1 sob GPL-3.0-only.

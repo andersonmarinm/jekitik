@@ -1,0 +1,26 @@
+name: jekitik
+descr: Jekitik V1.0 Beta1 — inventário de rede
+category: networking
+page: https://github.com/andersonmarinm/jekitik
+auto-update: false
+supported-archs: [arm64, x86]
+default-credentials: none
+services:
+  portal:
+    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.7-r1
+    user: "65532:65532"
+    restart: unless-stopped
+    expose: ["8443"]
+    environment:
+      JEKITIK_TLS_HOST: "[containerIP]"
+      JEKITIK_SETUP_TOKEN_FILE: /run/secrets/bootstrap
+    secrets: [bootstrap]
+    volumes: ["data:/data"]
+secrets:
+  bootstrap:
+volumes:
+  data:
+networks:
+  default:
+    name: lan
+    external: true

@@ -15,3 +15,11 @@ O inventário exige a sessão da conta administrativa. Alterações locais de id
 ## V3.5
 
 O Dry Run exige sessão administrativa e checagem de origem nas mutações. Grava apenas no SQLite e recusa simular bloqueios para endereços protegidos. O Chrome de teste do CI roda em um runner efêmero para exercitar a aplicação local.
+
+## Identidade TLS persistente
+
+Ao definir `JEKITIK_TLS_HOST`, o processo não privilegiado gera um par ECDSA P-256 em um subdiretório privado de `JEKITIK_DATA`. A geração exige propriedade do diretório persistente pelo processo e ausência de escrita por grupo ou outros. O par aparece por renomeação de diretório, com chave 0600 e diretório 0700. Reutilizar o volume preserva a identidade. Distribua somente o certificado público e confira sua impressão digital em canal confiável.
+
+Antes de migrar, valide a visão do kernel do container com `/jekitik tls-metadata <caminho-da-chave>` e um ensaio de abertura por outro UID em bancada. O comando informa metadados e tenta abrir o arquivo sem ler seu conteúdo. O administrador do host mantém acesso ao armazenamento. Quando o sistema de arquivos ou a separação entre identidades impedirem comprovar a proteção, termine TLS em um serviço dedicado com controle de chave comprovado e canal autenticado até a aplicação, sujeito a projeto e autorização próprios.
+
+Para rotacionar, prepare um novo diretório protegido e um novo certificado, valide SAN, prazo e confiança nos clientes, troque o par em janela controlada e mantenha a referência anterior apenas conforme a política de revogação. A validade da identidade gerada é de três meses. A configuração por arquivos de certificado e chave continua disponível.

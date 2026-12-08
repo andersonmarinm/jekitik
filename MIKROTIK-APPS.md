@@ -24,3 +24,7 @@ O manual oficial consultado documenta Apps no RouterOS 7.26. Ele descreve um YAM
 Parametrizar bridge, disco, endereçamento, certificados e resolução da origem REST no destino. Conferir o arquivo hosts materializado e o SNI usado pelo cliente. Retirar o token de instalação após o primeiro acesso.
 
 Para gerar os YAMLs definitivos, ainda é preciso fechar os requisitos de DNS e testar o catálogo em bancada. Conferir os objetos que Apps gera, o proxy com o listener HTTPS próprio, a atualização e a remoção com backup. As referências de imagem estão em [Homologação](HOMOLOGATION.md).
+
+## Definições de bancada V3.7
+
+A [definição individual](deploy/apps/jekitik.yaml) e o [catálogo](deploy/apps/apps.yaml) usam rede LAN externa, volume nomeado, segredo de bootstrap em arquivo, TLS próprio e exposição de 8443 na VETH. Antes de habilitar, importar como app desabilitado em bancada separada, revisar a bridge resolvida, as permissões POSIX e os objetos gerados. Depois de aceitar o certificado, configurar o leitor REST e as interfaces no destino. Testar reinício, atualização, remoção e restauração do volume nessa bancada. A homologação física do menu Apps continua pendente. [Especificação oficial](https://manual.mikrotik.com/docs/containers/apps/)

@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log"
+
 	"net"
 	"net/http"
 	"net/netip"
@@ -20,15 +20,17 @@ import (
 )
 
 type observation struct {
-	Hostname   string   `json:"hostname"`
-	Vendor     string   `json:"vendor"`
-	Kind       string   `json:"kind"`
-	Confidence string   `json:"confidence"`
-	Private    bool     `json:"private"`
-	Addresses  []string `json:"addresses"`
-	Interfaces []string `json:"interfaces"`
-	SSIDs      []string `json:"ssids"`
-	VLANs      []string `json:"vlans"`
+	PreviousWiFi *wifiObservation `json:"previousWiFi,omitempty"`
+	WiFi         *wifiObservation `json:"wifi,omitempty"`
+	Hostname     string           `json:"hostname"`
+	Vendor       string           `json:"vendor"`
+	Kind         string           `json:"kind"`
+	Confidence   string           `json:"confidence"`
+	Private      bool             `json:"private"`
+	Addresses    []string         `json:"addresses"`
+	Interfaces   []string         `json:"interfaces"`
+	SSIDs        []string         `json:"ssids"`
+	VLANs        []string         `json:"vlans"`
 }
 
 type deviceOverrides struct {
@@ -50,13 +52,14 @@ type device struct {
 }
 
 type inventory struct {
-	db       *sql.DB
-	router   *router
-	managed  map[string]bool
-	oui      map[string]string
-	mu       sync.RWMutex
-	state    string
-	lastSync time.Time
+	db         *sql.DB
+	router     *router
+	managed    map[string]bool
+	oui        map[string]string
+	mu         sync.RWMutex
+	state      string
+	lastSync   time.Time
+	collecting sync.Mutex
 }
 
 func configuredInventory(db *sql.DB, router *router) (*inventory, error) {
@@ -140,33 +143,7 @@ func (i *inventory) poll(ctx context.Context) {
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
 	for {
-		scan, cancel := context.WithTimeout(ctx, 25*time.Second)
-		i.mu.RLock()
-		enabled := len(i.managed) > 0
-		var rows map[string]observation
-		var partial bool
-		var err error
-		if enabled {
-			rows, partial, err = i.discover(scan)
-		}
-		if err == nil && enabled {
-			err = i.save(scan, rows, !partial, time.Now().UTC())
-		}
-		i.mu.RUnlock()
-		cancel()
-		i.mu.Lock()
-		switch {
-		case !enabled:
-			i.state = "unconfigured"
-		case err != nil:
-			i.state = "error"
-			log.Print("Falha na sincronização do inventário RouterOS")
-		case partial:
-			i.state, i.lastSync = "partial", time.Now().UTC()
-		default:
-			i.state, i.lastSync = "connected", time.Now().UTC()
-		}
-		i.mu.Unlock()
+		i.syncOnce(ctx)
 		select {
 		case <-ctx.Done():
 			return
@@ -179,26 +156,33 @@ type discoverySource struct {
 	path, properties string
 }
 
-func (i *inventory) discover(ctx context.Context) (map[string]observation, bool, error) {
+func (i *inventory) discover(ctx context.Context, metrics ...*syncReport) (map[string]observation, bool, error) {
 	sources := []discoverySource{
 		{"ip/dhcp-server", "name,interface"},
 		{"interface/vlan", "name,vlan-id"},
 		{"ip/dhcp-server/lease", "active-address,active-mac-address,active-server,server,host-name,status"},
 		{"ip/arp", "address,mac-address,interface,status,complete,invalid,dynamic"},
 		{"ipv6/neighbor", "address,mac-address,interface,status"},
-		{"interface/wifi/registration-table", "mac-address,interface,ssid"},
-		{"interface/wireless/registration-table", "mac-address,interface,ssid"},
+		{"interface/wifi/registration-table", "mac-address,interface,ssid,ap-name,frequency,band,signal,signal-strength,tx-rate,rx-rate,uptime,vlan-id"},
+		{"caps-man/registration-table", "mac-address,interface,ssid,ap-name,frequency,band,signal,signal-strength,tx-rate,rx-rate,uptime,vlan-id"},
+		{"interface/wireless/registration-table", "mac-address,interface,ssid,ap-name,frequency,band,signal,signal-strength,tx-rate,rx-rate,uptime,vlan-id"},
 	}
 	results := make([][]map[string]string, len(sources))
 	failures := make([]error, len(sources))
+	times := make([]endpointMetric, len(sources))
 	var group sync.WaitGroup
 	for index, source := range sources {
 		group.Go(func() {
+			start := time.Now()
 			results[index], failures[index] = i.router.read(ctx, "/rest/"+source.path, source.properties)
+			times[index] = endpointMetric{source.path, time.Since(start).Milliseconds(), endpointResult(failures[index])}
 		})
 	}
 	group.Wait()
-	if failures[2] != nil && failures[3] != nil && failures[4] != nil && failures[5] != nil && failures[6] != nil {
+	if len(metrics) > 0 {
+		metrics[0].Endpoints = times
+	}
+	if !slices.ContainsFunc(failures[2:], func(e error) bool { return e == nil }) {
 		return nil, false, errors.New("fontes de inventário indisponíveis")
 	}
 	servers, vlans := map[string]string{}, map[string]string{}
@@ -259,10 +243,14 @@ func (i *inventory) discover(ctx context.Context) (map[string]observation, bool,
 			collect(row["mac-address"], row["interface"], row["address"], "", "")
 		}
 	}
-	for _, index := range []int{5, 6} {
+	for index := 5; index < len(results); index++ {
 		for _, row := range results[index] {
-			collect(row["mac-address"], row["interface"], "", "", row["ssid"])
+			collect(row["mac-address"], row["interface"], "", "", "")
 		}
+	}
+	counts := enrichWiFi(devices, results[5:], time.Now().UTC())
+	if len(metrics) > 0 {
+		metrics[0].WiFi = counts
 	}
 	partial := slices.ContainsFunc(failures[:5], func(err error) bool { return err != nil })
 	return devices, partial, nil
@@ -285,12 +273,18 @@ func addUnique(values []string, value string) []string {
 	return append(values, value)
 }
 
-func (i *inventory) save(ctx context.Context, rows map[string]observation, complete bool, now time.Time) error {
+func (i *inventory) save(ctx context.Context, rows map[string]observation, complete bool, now time.Time, metrics ...*syncReport) error {
 	tx, err := i.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	var before int
+	if len(metrics) > 0 {
+		if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM devices").Scan(&before); err != nil {
+			return err
+		}
+	}
 	if complete {
 		if _, err := tx.ExecContext(ctx, "UPDATE devices SET online=0 WHERE online=1 AND last_seen < ?", now.Add(-3*time.Minute).Unix()); err != nil {
 			return err
@@ -306,13 +300,27 @@ func (i *inventory) save(ctx context.Context, rows map[string]observation, compl
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO devices(mac,observed,last_seen,online) VALUES(?,?,?,1)
-  ON CONFLICT(mac) DO UPDATE SET observed=excluded.observed,last_seen=excluded.last_seen,online=1`, mac, raw, now.Unix()); err != nil {
+  ON CONFLICT(mac) DO UPDATE SET observed=json_patch(excluded.observed,
+ CASE WHEN json_extract(devices.observed,'$.wifi') IS NOT NULL AND
+ (json_extract(devices.observed,'$.wifi.Radio') IS NOT json_extract(excluded.observed,'$.wifi.Radio')
+ OR json_extract(devices.observed,'$.wifi.SSID') IS NOT json_extract(excluded.observed,'$.wifi.SSID'))
+ THEN json_object('previousWiFi',json_extract(devices.observed,'$.wifi'))
+ ELSE json_object('previousWiFi',json_extract(devices.observed,'$.previousWiFi')) END),
+ last_seen=excluded.last_seen,online=1`, mac, raw, now.Unix()); err != nil {
 			return err
 		}
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO device_identity(mac,first_seen)
  SELECT mac,last_seen FROM devices WHERE last_seen=?`, now.Unix()); err != nil {
 		return err
+	}
+	if len(metrics) > 0 {
+		var after int
+		if err := tx.QueryRowContext(ctx, "SELECT COUNT(*),COALESCE(SUM(online=0),0) FROM devices").Scan(&after, &metrics[0].Offline); err != nil {
+			return err
+		}
+		metrics[0].New = after - before
+		metrics[0].Updated = len(rows) - metrics[0].New
 	}
 	return tx.Commit()
 }

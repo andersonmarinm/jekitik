@@ -19,6 +19,8 @@ type Overrides = { name: string; vendor: string; kind: string; icon: string }
 type Device = {
   id: string; firstSeen: string; firstSeenEstimated: boolean; ssids: string[]; mac: string; hostname: string; vendor: string; kind: string; confidence: string; private: boolean
   addresses: string[]; interfaces: string[]; vlans: string[]; online: boolean; lastSeen: string
+  previousWiFi?: { Radio:string; SSID:string; Seen:string }
+  wifi?: { Radio: string; AP: string; SSID: string; Frequency: string; Band: string; Signal: string; TX: string; RX: string; Uptime: string; Seen: string }
   overrides: Overrides
 }
 type Inventory = { devices: Device[]; state: string; lastSync: string }
@@ -65,7 +67,7 @@ function DeviceDetails({ device, back, save }: { device: Device; back: () => voi
     }
   }
   const properties = [
-    ['MAC', device.mac], ['IPv4 e IPv6', device.addresses.join(', ')], ['Interfaces', device.interfaces.join(', ')],
+    ['ID do dispositivo', device.id], ['MAC', device.mac], ['IPv4 e IPv6', device.addresses.join(', ')], ['Interfaces', device.interfaces.join(', ')],
     ['VLANs', device.vlans.join(', ')], ['SSIDs', device.ssids.join(', ')],
     [device.firstSeenEstimated ? 'Primeiro registro disponível' : 'Primeira observação', when(device.firstSeen)], ['Última observação', when(device.lastSeen)], ['Confiança', device.confidence],
     ['Fabricante', vendorOf(device)], ['Tipo', typeOf(device)], ['Endereço MAC', device.private ? 'Localmente administrado' : 'Global'],
@@ -74,6 +76,8 @@ function DeviceDetails({ device, back, save }: { device: Device; back: () => voi
     <button className="icon" onClick={back} aria-label="Voltar para dispositivos"><ArrowLeft size={18} /></button>
     <div className="card-heading detail-title"><DeviceIcon device={device} /><div><h2>{nameOf(device)}</h2><p>{device.online ? 'Online na última coleta' : 'Offline'}</p></div></div>
     <dl>{properties.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Indisponível'}</dd></div>)}</dl>
+    {device.previousWiFi && <p>Associação anterior: {device.previousWiFi.SSID || "SSID indisponível"} · {device.previousWiFi.Radio} · {when(device.previousWiFi.Seen)}</p>}
+    {device.wifi && <section><h3>Última associação Wi-Fi observada</h3><p>{when(device.wifi.Seen)}</p><dl>{Object.entries({Rádio:device.wifi.Radio,SSID:device.wifi.SSID,AP:device.wifi.AP,Frequência:device.wifi.Frequency,Banda:device.wifi.Band,Sinal:device.wifi.Signal,TX:device.wifi.TX,RX:device.wifi.RX,Conexão:device.wifi.Uptime}).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v || 'Indisponível'}</dd></div>)}</dl></section>}
     <form onSubmit={submit}>
       <h2>Editar identificação</h2>
       <label>Nome amigável<input name="name" maxLength={120} defaultValue={device.overrides.name} placeholder={device.hostname || device.mac} /></label>

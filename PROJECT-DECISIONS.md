@@ -23,3 +23,5 @@ Repositório público andersonmarinm/jekitik em main. Tag experimental do GHCR 1
 ## Homologação V3.6
 
 Usar o TAR nativo de plataforma para importação manual. Conservar as referências das revisões no GHCR. Montar arquivos de segredos no container e configurar apenas seus caminhos no RouterOS. Os testes de escrita da Fase 3 ficam em bancada isolada da integração de leitura em campo.
+
+A V3.7 mantém a R2 como referência funcional. O ensaio de atualização exige aprovação do manifesto ARM64 e um backup consistente. Na janela, parar exclusivamente o Jekitik, copiar o diretório SQLite com seus arquivos auxiliares, executar backup SQLite e integrity_check na cópia, registrar soma e testar restauração isolada. Validar a migração aditiva em uma cópia antes de apontar a candidata ao volume. Preservar VETH, configuração, identidade, regras de proteção e seleção de interfaces. Em rollback, parar o processo e restaurar o conjunto consistente se a compatibilidade retroativa não estiver comprovada. Verificar a confiança TLS independentemente da versão restaurada.

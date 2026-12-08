@@ -26,3 +26,25 @@ func TestConnectionIsolation(t *testing.T) {
 		t.Fatal("ambiguous ownership")
 	}
 }
+
+func TestFastTrackPrecedence(t *testing.T) {
+	protected := []netip.Prefix{netip.MustParsePrefix("198.51.100.0/24")}
+	a := netip.MustParseAddr("192.0.2.1")
+	flow := FlowSnapshot{Connection{"fixture", a, netip.MustParseAddr("203.0.113.2"), "device", true, false, true}, "wan"}
+	rules := []ForwardRule{{Action: "fasttrack-connection", Scope: "established"}, {Action: "drop", Scope: "owned-device-to-internet"}}
+	plan := func() (ConnectionPlan, error) {
+		return PlanEstablished("device", map[netip.Addr]string{a: "device"}, protected, []FlowSnapshot{flow}, map[string]bool{"wan": true}, rules)
+	}
+	if _, err := plan(); err == nil {
+		t.Fatal("unsafe precedence accepted")
+	}
+	rules[0], rules[1] = rules[1], rules[0]
+	got, err := plan()
+	if err != nil || len(got.FastTracked) != 1 {
+		t.Fatal(got, err)
+	}
+	flow.Egress = "management"
+	if _, err = plan(); err == nil {
+		t.Fatal("unverified egress accepted")
+	}
+}

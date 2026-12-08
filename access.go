@@ -215,7 +215,32 @@ func (a *application) access(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := time.Now().UTC()
-	preview := previewAccess(observed.Addresses, a.protected...)
+	rules, err := a.protections(ctx)
+	if err != nil {
+		deviceDBError(w)
+		return
+	}
+	prefixes := slices.Clone(a.protected)
+	byID := false
+	for _, rule := range rules {
+		if rule.Kind == "device" && rule.Value == id {
+			byID = true
+		}
+		if rule.Kind == "cidr" {
+			prefix, err := netip.ParsePrefix(rule.Value)
+			if err != nil {
+				deviceDBError(w)
+				return
+			}
+			prefixes = append(prefixes, prefix)
+		}
+	}
+	if remote, err := netip.ParseAddrPort(r.RemoteAddr); err == nil {
+		ip := remote.Addr().Unmap()
+		prefixes = append(prefixes, netip.PrefixFrom(ip, ip.BitLen()))
+	}
+	preview := previewAccess(observed.Addresses, prefixes...)
+	preview.Protected = preview.Protected || byID
 	if r.Method == http.MethodPost {
 		var input struct {
 			Desired, Period, RequestID string
@@ -247,8 +272,11 @@ func (a *application) access(w http.ResponseWriter, r *http.Request) {
 			respond(w, 401, map[string]string{"error": "Sessão expirada."})
 			return
 		}
-		if _, err := a.db.ExecContext(ctx, `INSERT INTO access_history(id,device_id,desired,created,expires,actor) VALUES(?,?,?,?,?,?) ON CONFLICT(device_id,id) DO NOTHING`,
-			input.RequestID, id, input.Desired, now.Unix(), expiry, actor); err != nil {
+		if err := a.recordPolicy(ctx, actor, id, input.RequestID, input.Desired, expiry, now, preview); err != nil {
+			if errors.Is(err, errRequestConflict) {
+				respond(w, 409, map[string]string{"error": "Identificador de operação já utilizado."})
+				return
+			}
 			deviceDBError(w)
 			return
 		}

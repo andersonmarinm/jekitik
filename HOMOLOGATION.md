@@ -115,3 +115,7 @@ O RB5009 executou o manifesto ARM64 da revisão R2. O importador aceitou o TAR p
 No build 7.26rc1 ensaiado, o argumento `hosts=nome:IPv4` gerou a entrada correta em `/etc/hosts`. Conferir o arquivo e o destino da conexão no equipamento alvo antes da homologação. A aplicação preservou a conta, o ID de dispositivo e a correção manual após reinício e recriação com o mesmo volume. A correção temporária foi desfeita e o autostart habilitado.
 
 O ensaio registrou primeiro acesso, login, dashboard, cartões, tabela, pesquisa, ficha individual e viewport móvel no Chrome. As capturas com dados reais e as contagens por origem ficam em relatório privado. Registros de rádio cujo nome de interface está fora da seleção ficam excluídos da coleta, mesmo que o dispositivo seja conhecido por uma VLAN.
+
+## V3.7 R1
+
+A homologação da R2 permanece como referência de execução física. A candidata adiciona testes de permissões por UID em containers de bancada, correlação de rádio, métricas por ciclo e persistência de operações. O aceite físico dentro do RB5009 exige autorização da imagem, backup e verificação de propriedade e acesso à chave dentro do namespace Linux. Os registros reais de topologia e resultados particulares ficam no relatório privado.

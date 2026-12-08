@@ -27,7 +27,7 @@ export function Interfaces({request}: {request: <T>(path: string, payload?: obje
     {!!catalog?.unavailable.length && <p>Fontes indisponíveis: {catalog.unavailable.join(', ')}</p>}
     {catalog?.interfaces.map(i => <article key={i.name}>
       <label className="checkbox"><input type="checkbox" checked={i.enabled} disabled={saving} onChange={e => void toggle(i.name, e.target.checked)} />{i.name}</label>
-      <p>{i.comment && i.comment + ' · '}{i.type}{i.vlan && ' · VLAN ' + i.vlan} · {i.devices} dispositivos identificados · {i.enabled ? 'Monitorada' : 'Desabilitada'}</p>
+      <p>{i.comment && i.comment + ' · '}{i.type}{i.vlan && ' · VLAN ' + i.vlan} · {i.devices} dispositivos identificados · {i.enabled ? 'Monitorada' : ['wifi','wlan','cap'].includes(i.type.toLowerCase()) ? 'Fonte auxiliar de rádio' : 'Não monitorada'}</p>
       <p>IPv4: {i.ipv4?.join(', ') || '—'} · IPv6: {i.ipv6?.join(', ') || '—'}</p>
     </article>)}
   </section>
