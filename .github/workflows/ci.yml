@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_beta:
-        description: Publicar imagem de desenvolvimento 1.0.0-beta.1-v3.6 no GHCR
+        description: Publicar imagem de desenvolvimento 1.0.0-beta.1-v3.6-r2 no GHCR
         type: boolean
         default: false
 permissions:
@@ -99,7 +99,7 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.licenses=GPL-3.0-only
-          tags: ${{ steps.name.outputs.image }}:1.0.0-beta.1-v3.6
+          tags: ${{ steps.name.outputs.image }}:1.0.0-beta.1-v3.6-r2
       - name: Identificar digest e código-fonte
         env:
           IMAGE: ${{ steps.name.outputs.image }}

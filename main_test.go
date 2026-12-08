@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -108,5 +110,25 @@ func TestResourceResponseVariants(t *testing.T) {
 		if (err == nil) != tc.valid {
 			t.Errorf("status=%d body=%q err=%v", tc.status, tc.body, err)
 		}
+	}
+}
+
+func TestMountedSecret(t *testing.T) {
+	const key = "JEKITIK_ROUTER_PASSWORD"
+	t.Setenv(key, "")
+	path := filepath.Join(t.TempDir(), "mounted")
+	t.Setenv(key+"_FILE", path)
+	if _, err := configuredSecret(key); err == nil {
+		t.Fatal("missing mount accepted")
+	}
+	if err := os.WriteFile(path, []byte(" fixture value \r\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := configuredSecret(key); err != nil || got != " fixture value " {
+		t.Fatal("mounted credential was altered")
+	}
+	t.Setenv(key, "fixture")
+	if _, err := configuredSecret(key); err == nil {
+		t.Fatal("ambiguous secret sources")
 	}
 }

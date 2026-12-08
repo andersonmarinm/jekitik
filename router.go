@@ -20,7 +20,11 @@ type router struct {
 }
 
 func configuredRouter() (*router, error) {
-	raw, user, password := os.Getenv("JEKITIK_ROUTER_URL"), os.Getenv("JEKITIK_ROUTER_USER"), os.Getenv("JEKITIK_ROUTER_PASSWORD")
+	raw, user := os.Getenv("JEKITIK_ROUTER_URL"), os.Getenv("JEKITIK_ROUTER_USER")
+	password, err := configuredSecret("JEKITIK_ROUTER_PASSWORD")
+	if err != nil {
+		return nil, err
+	}
 	if raw == "" && user == "" && password == "" {
 		return nil, nil
 	}

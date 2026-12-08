@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"log"
@@ -69,7 +70,11 @@ func run() error {
 			return errors.New("TLS é obrigatório fora da interface de loopback")
 		}
 	}
-	app := &application{db: db, router: router, secure: cert != "", bootstrap: os.Getenv("JEKITIK_SETUP_TOKEN"), attempts: make(chan struct{}, 1)}
+	bootstrap, err := configuredSecret("JEKITIK_SETUP_TOKEN")
+	if err != nil {
+		return err
+	}
+	app := &application{db: db, router: router, secure: cert != "", bootstrap: bootstrap, attempts: make(chan struct{}, 1)}
 	app.protected, err = protectedPrefixes(os.Getenv("JEKITIK_PROTECTED_CIDRS"))
 	if err != nil {
 		return err
@@ -130,6 +135,31 @@ func openDatabase(dir string) (*sql.DB, error) {
 		return nil, err
 	}
 	return db, nil
+}
+
+// Mounted files keep secret values out of router configuration change logs.
+func configuredSecret(key string) (string, error) {
+	value, path := os.Getenv(key), os.Getenv(key+"_FILE")
+	if path == "" {
+		return value, nil
+	}
+	if value != "" {
+		return "", fmt.Errorf("configure apenas uma origem para %s", key)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return "", fmt.Errorf("arquivo de %s indisponível", key)
+	}
+	defer file.Close()
+	raw, err := io.ReadAll(io.LimitReader(file, 4097))
+	if err != nil || len(raw) > 4096 {
+		return "", fmt.Errorf("arquivo de %s inválido", key)
+	}
+	value = strings.TrimSuffix(strings.TrimSuffix(string(raw), "\n"), "\r")
+	if value == "" || strings.ContainsAny(value, "\r\n\x00") {
+		return "", fmt.Errorf("conteúdo de %s inválido", key)
+	}
+	return value, nil
 }
 
 func config(key, fallback string) string {
