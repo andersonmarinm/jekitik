@@ -1,5 +1,7 @@
 # Integração RouterOS
 
+**Pré-requisito de toda instalação:** criar o usuário REST dedicado `jekitik`, no grupo `jekitik-read` com `read,api,rest-api`, senha única por roteador e acesso HTTPS restrito ao IP do container. O procedimento completo, incluindo variáveis e teste de leitura, está no [README](README.md#configuração-obrigatória--rest-api-do-mikrotik). Não existe senha padrão universal. O nome do usuário deve ser configurado explicitamente no container.
+
 A fundação usa GET /rest/system/resource com usuário dedicado de leitura, REST seguro e certificado confiável. Configure JEKITIK_ROUTER_URL, JEKITIK_ROUTER_USER e JEKITIK_ROUTER_PASSWORD. Para autoridade privada, use JEKITIK_ROUTER_CA com caminho para o PEM. As credenciais são fornecidas ao processo e redirecionamentos são recusados.
 
 A próxima fase consultará DHCP, ARP e vizinhança IPv6. Para fases de escrita, implementar prévia, backup, gerenciamento por objetos próprios, teste de conectividade e rollback. Preservar regras existentes e acesso administrativo. Políticas com impacto operacional exigem autorização no ambiente de implantação.

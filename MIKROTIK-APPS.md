@@ -1,5 +1,7 @@
 # MikroTik Apps
 
+**Configuração obrigatória após instalar:** a definição YAML não cria a conta REST nem configura automaticamente o leitor RouterOS. Crie `jekitik` no grupo dedicado `jekitik-read` (`read,api,rest-api`), escolha uma senha exclusiva e configure a URL HTTPS, o usuário e o arquivo de senha conforme o [passo a passo do README](README.md#configuração-obrigatória--rest-api-do-mikrotik). O segredo `bootstrap` serve apenas para criar o administrador do portal, não para autenticação REST. O catálogo inclui o pré-requisito no campo `descr` e em comentários YAML; comentários podem não aparecer no WinBox.
+
 ## Situação após a atualização manual do RB5009
 
 O catálogo e a definição individual conservam a imagem versionada e o PNG JekiTik de 192 px. O ensaio concluído usou importação de imagem ARM64 no container existente. Para validar o menu Apps, usar rede, endereço e volume próprios em bancada independente. Registrar instalação, ícone exibido, primeiro acesso, persistência, reinicialização, atualização, rollback e desinstalação.

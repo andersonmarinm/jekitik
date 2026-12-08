@@ -4,6 +4,67 @@
 
 **V1.0 Beta1 em desenvolvimento.** Painel de monitoramento e controle de rede para MikroTik RouterOS v7, com o RB5009 ARM64 como alvo prioritário. A versão atual inclui autenticação, diagnóstico por REST HTTPS e inventário persistente de dispositivos. A coleta consulta somente as interfaces configuradas.
 
+## Configuração obrigatória — REST API do MikroTik
+
+A instalação do container, inclusive pelo menu **Apps**, não cria automaticamente a conta no RouterOS nem configura a conexão REST. Sem esta etapa, o portal pode abrir, mas não coleta o inventário.
+
+| Parâmetro | Padrão recomendado |
+| --- | --- |
+| Usuário RouterOS | `jekitik` |
+| Grupo dedicado | `jekitik-read` |
+| Políticas | `read,api,rest-api` |
+| Senha | Única por instalação, definida pelo administrador (não existe senha padrão universal) |
+| Serviço | `www-ssl` (REST sobre HTTPS) |
+| Porta REST | 443 por padrão do RouterOS, ou a porta HTTPS configurada no roteador |
+| Origem permitida | IP do container Jekitik, preferencialmente /32 |
+
+O nome `jekitik` é uma convenção de instalação, não um valor automaticamente preenchido no código atual. A senha da API é independente da senha de administrador do portal e do token de primeiro acesso.
+
+### 1. Criar o usuário de leitura
+
+No WinBox, use **System → Users → Groups** para criar um grupo exclusivo com as três políticas indicadas e **Users** para cadastrar o usuário. Não use o grupo read preexistente, que pode conceder permissões adicionais.
+
+Exemplo para o Terminal do RouterOS. Substitua o IP de documentação pelo endereço real do container e o marcador de senha por uma senha forte e exclusiva antes de executar. Prefira preencher a senha pelo formulário do WinBox em uma sessão confiável para evitar registrá-la no histórico do terminal. Se o grupo ou usuário já existir, revise suas permissões em vez de recriá-lo.
+
+```routeros
+/user/group/add name=jekitik-read policy=read,api,rest-api
+/user/add name=jekitik group=jekitik-read address=192.0.2.10/32 password="SUBSTITUA_POR_SENHA_UNICA"
+```
+
+Gere uma senha aleatória, por exemplo com `openssl rand -hex 24`, em sua estação administrativa. Guarde-a em local seguro. Não use o marcador acima como senha real e não reutilize a senha em outros roteadores.
+
+### 2. Habilitar e verificar o REST HTTPS
+
+Em **IP → Services**, confira `www-ssl`: habilitado, com certificado válido para o hostname/IP escolhido e TLS 1.2. Restrinja o serviço e o firewall de entrada às origens administrativas autorizadas e ao IP do container, preservando os acessos existentes. Não abra o REST na WAN. O serviço `api` na porta 8728 não precisa ser habilitado para usar REST HTTPS; a política `api` do grupo é necessária juntamente com `rest-api`. Na versão que disponibiliza `/ip/service/webserver`, confirme também `rest-secure=yes`. Consulte [REST API](https://manual.mikrotik.com/docs/developer-guides/rest-api/) e [User](https://manual.mikrotik.com/docs/authentication-authorization-accounting/user/).
+
+Teste de uma origem autorizada (o curl solicita a senha interativamente; adapte o hostname à sua instalação):
+
+```sh
+curl --fail --user jekitik https://router.example.com/rest/system/resource
+```
+
+Para uma CA privada, acrescente `--cacert /caminho/ca-router.pem`. Não use `-k`. Uma resposta JSON de recursos confirma a leitura. Não altere a porta ou as origens permitidas de um serviço existente sem avaliar o impacto.
+
+### 3. Configurar a integração no container
+
+A versão V3.9 R1 lê estes parâmetros na inicialização, não em um assistente de configuração do portal:
+
+```dotenv
+JEKITIK_ROUTER_URL=https://router.example.com
+JEKITIK_ROUTER_USER=jekitik
+JEKITIK_ROUTER_PASSWORD_FILE=/run/secrets/router-password
+# Se a CA do RouterOS for privada, monte o PEM e informe:
+# JEKITIK_ROUTER_CA=/run/secrets/router-ca.pem
+```
+
+Adapte a URL à porta real do REST do RouterOS (não à porta do portal Jekitik). Use a origem HTTPS sem o sufixo /rest. A resolução DNS e o certificado devem corresponder ao endereço usado.
+
+Em **Container → Mounts**, prepare uma montagem dedicada somente leitura com o arquivo da senha, acessível ao UID 65532; monte o arquivo no caminho informado acima (ou ajuste a variável ao caminho real). Se usar CA privada, monte também seu certificado público. Em **Container → Envs**, crie ou ajuste uma lista de ambiente e associe-a ao container Jekitik, preservando as variáveis, listas e montagens já existentes. Configure a URL, o usuário e o caminho do arquivo de senha juntos. Não grave a senha diretamente no YAML público ou no histórico do RouterOS. O código também aceita `JEKITIK_ROUTER_PASSWORD`, mas não configure esta variável em conjunto com `JEKITIK_ROUTER_PASSWORD_FILE`; o arquivo é o método recomendado.
+
+Pare somente a instância Jekitik para ajustar sua configuração, preserve o volume /data e os secrets do primeiro acesso e reinicie-a após conferir os parâmetros. No portal, verifique o diagnóstico RouterOS e configure as interfaces monitoradas. Se a instalação for gerenciada por Apps, confira se as configurações complementares persistem após recriação ou atualização: essa homologação ainda está pendente na Beta1. Não pressuponha que o instalador as preserva automaticamente. Se necessário, siga a [instalação manual](INSTALLATION.md).
+
+A conta de leitura não autoriza bloqueios, mudanças de firewall ou Simple Queues. A autenticação REST de escrita será tratada separadamente após homologação. Consulte [Integração RouterOS](ROUTEROS-INTEGRATION.md) e [MikroTik Apps](MIKROTIK-APPS.md) para detalhes.
+
 ## Executar localmente
 
 Requisitos de desenvolvimento: Go 1.26.11 ou superior e Node.js 24 com npm.

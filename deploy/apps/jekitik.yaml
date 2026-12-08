@@ -1,5 +1,14 @@
+# Pré-requisito obrigatório: crie no RouterOS uma conta REST dedicada.
+# Usuário recomendado: jekitik | grupo: jekitik-read | policies: read,api,rest-api.
+# Senha: forte e única, definida pelo administrador; não há senha universal.
+# Habilite www-ssl com certificado confiável e restrinja o acesso ao IP do container.
+# Configure JEKITIK_ROUTER_URL, JEKITIK_ROUTER_USER e JEKITIK_ROUTER_PASSWORD_FILE
+# conjuntamente no container (veja o README). Não inclua credenciais neste YAML.
+# O token bootstrap do primeiro acesso ao portal é independente da senha REST.
+# Esta definição instala o portal; não cria o usuário RouterOS automaticamente.
+# Guia: https://github.com/andersonmarinm/jekitik#configuração-obrigatória--rest-api-do-mikrotik
 name: jekitik
-descr: Jekitik V1.0 Beta1 — inventário de rede
+descr: "Jekitik V1.0 Beta1 — requer REST HTTPS e usuário jekitik de leitura (senha própria); consulte o README."
 category: networking
 icon: https://raw.githubusercontent.com/andersonmarinm/jekitik/main/web/public/icons/jekitik-192.png
 page: https://github.com/andersonmarinm/jekitik
