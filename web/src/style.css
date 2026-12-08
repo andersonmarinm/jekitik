@@ -474,3 +474,5 @@ footer {
   background: var(--panel);
   color: var(--text);
 }
+
+.schedule {display:grid;gap:1rem}.schedule .card {padding:1.25rem;min-width:0}.schedule form,.schedule fieldset {display:flex;flex-wrap:wrap;gap:.75rem;align-items:end}.schedule label {display:grid;gap:.35rem}.schedule fieldset label {display:flex;align-items:center}.week-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:.4rem}.week-grid p,.schedule p[class^="policy-"] {padding:.45rem;border-radius:.35rem}.policy-allow {background:#d2f3dd;color:#144c30}.policy-block {background:#ffe0df;color:#792321}.policy-default {background:#e6e9ed;color:#364152}

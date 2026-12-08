@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -60,6 +61,8 @@ type inventory struct {
 	state      string
 	lastSync   time.Time
 	collecting sync.Mutex
+	active     atomic.Bool
+	nextPoll   atomic.Int64
 }
 
 func configuredInventory(db *sql.DB, router *router) (*inventory, error) {
@@ -140,16 +143,29 @@ func (i *inventory) poll(ctx context.Context) {
 	if i.router == nil {
 		return
 	}
-	ticker := time.NewTicker(time.Minute)
-	defer ticker.Stop()
-	for {
+	startupRetries := 0
+	for ctx.Err() == nil {
 		i.syncOnce(ctx)
+		i.mu.RLock()
+		state := i.state
+		i.mu.RUnlock()
+		delay := time.Minute
+		if startupRetries < 2 && (state == "error" || state == "partial") {
+			delay = time.Duration(2<<startupRetries) * time.Second
+			startupRetries++
+		} else {
+			startupRetries = 2
+		}
+		i.nextPoll.Store(time.Now().Add(delay).UnixMilli())
+		timer := time.NewTimer(delay)
 		select {
 		case <-ctx.Done():
+			timer.Stop()
 			return
-		case <-ticker.C:
+		case <-timer.C:
 		}
 	}
+
 }
 
 type discoverySource struct {

@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"math/big"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -138,4 +139,19 @@ func tlsMetadata(path string) error {
 		f.Close()
 	}
 	return json.NewEncoder(os.Stdout).Encode(report)
+}
+
+func (a *application) certificateStatus(w http.ResponseWriter, r *http.Request) {
+	c := a.certificate
+	if c == nil {
+		respond(w, 200, map[string]bool{"enabled": false})
+		return
+	}
+	if r.URL.Query().Get("download") == "1" {
+		w.Header().Set("Content-Type", "application/x-pem-file")
+		w.Header().Set("Content-Disposition", `attachment; filename="jekitik-public.pem"`)
+		w.Write(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: c.Raw}))
+		return
+	}
+	respond(w, 200, map[string]any{"enabled": true, "expires": c.NotAfter, "warning": time.Until(c.NotAfter) <= 30*24*time.Hour})
 }

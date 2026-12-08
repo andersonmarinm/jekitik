@@ -30,3 +30,7 @@ O adaptador de bancada já reconcilia entradas próprias de address-list por fam
 O primeiro boot físico e os testes de persistência do portal foram concluídos na Beta1 R2. Medir o tempo interno de cada coleta, ampliar a matriz de versões e estudar correlação de registros de rádio com MACs já identificadas no escopo são próximos passos da homologação de inventário. A validação do catálogo Apps será uma etapa própria, incluindo revisão dos objetos de rede que o instalador cria.
 
 A candidata V3.7 inclui o enriquecimento por rádio, métricas de sincronização e o executor isolado de bancada. A R1 foi instalada em ARM64 com backup validado e a proteção da chave gerenciada foi verificada no volume físico. O ensaio de bloqueio e a validação física do catálogo Apps são marcos separados.
+
+## V3.8
+
+Fase 3 em bancada de software: precedência, isolamento de fluxos, recuperação e prazo local no adaptador de listas. O aceite de encaminhamento ainda requer um RouterOS isolado com clientes LAN e WAN. Fase 4 disponível em simulação, com agenda persistente e recomputação da política prevista após reinício. A aplicação de horários no roteador depende do aceite do executor.

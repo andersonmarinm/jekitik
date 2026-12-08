@@ -4,10 +4,9 @@ category: networking
 page: https://github.com/andersonmarinm/jekitik
 auto-update: false
 supported-archs: [arm64, x86]
-default-credentials: none
 services:
   portal:
-    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.7-r1
+    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.8-r1
     user: "65532:65532"
     restart: unless-stopped
     expose: ["8443"]

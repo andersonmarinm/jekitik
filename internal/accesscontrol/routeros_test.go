@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"testing"
+	"time"
 )
 
 func TestRouterOSScopedOperations(t *testing.T) {
@@ -27,6 +28,10 @@ func TestRouterOSScopedOperations(t *testing.T) {
 			var v map[string]string
 			if json.NewDecoder(r.Body).Decode(&v) != nil || v["comment"] != "jekitik:"+owner || v["list"] != blockedList {
 				t.Error("invalid write")
+			}
+			ttl, err := time.ParseDuration(v["timeout"])
+			if err != nil || ttl <= 0 || ttl > 5*time.Minute {
+				t.Fatal("timeout ausente ou fora da janela", v["timeout"])
 			}
 			row = []listRecord{{"*1", v["list"], v["address"], v["comment"]}}
 			writes++
@@ -53,6 +58,10 @@ func TestRouterOSScopedOperations(t *testing.T) {
 	}
 	if writes != 2 {
 		t.Fatal(writes)
+	}
+	client.expires = time.Now().Add(-time.Second)
+	if client.Set(t.Context(), owner, ip, true) == nil || writes != 2 {
+		t.Fatal("entrada criada após expiração")
 	}
 	row = []listRecord{{"*2", blockedList, ip.String(), "someone else"}}
 	if err := client.Set(t.Context(), owner, ip, false); err == nil || writes != 2 {

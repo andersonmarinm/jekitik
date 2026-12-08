@@ -6,6 +6,8 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
+	"crypto/tls"
+	"crypto/x509"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
@@ -31,14 +33,15 @@ import (
 const cookieName = "jekitik_session"
 
 type application struct {
-	auditDays int
-	db        *sql.DB
-	router    *router
-	secure    bool
-	bootstrap string
-	attempts  chan struct{}
-	inventory *inventory
-	protected []netip.Prefix
+	certificate *x509.Certificate
+	auditDays   int
+	db          *sql.DB
+	router      *router
+	secure      bool
+	bootstrap   string
+	attempts    chan struct{}
+	inventory   *inventory
+	protected   []netip.Prefix
 }
 
 func main() {
@@ -111,7 +114,16 @@ func run() error {
 		ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Printf("Jekitik V1.0 Beta1 em %s", addr)
 	if app.secure {
-		return srv.ListenAndServeTLS(cert, key)
+		pair, err := tls.LoadX509KeyPair(cert, key)
+		if err != nil {
+			return err
+		}
+		app.certificate, err = x509.ParseCertificate(pair.Certificate[0])
+		if err != nil {
+			return err
+		}
+		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{pair}}
+		return srv.ListenAndServeTLS("", "")
 	}
 	return srv.ListenAndServe()
 }
@@ -145,6 +157,8 @@ func openDatabase(dir string) (*sql.DB, error) {
  );
  INSERT OR IGNORE INTO device_identity(mac,first_seen,first_seen_estimated)
  SELECT mac,last_seen,1 FROM devices;
+ CREATE TABLE IF NOT EXISTS schedule_revisions(revision INTEGER PRIMARY KEY,document BLOB NOT NULL,created INTEGER NOT NULL DEFAULT(unixepoch()));
+ CREATE TRIGGER IF NOT EXISTS schedule_retention AFTER INSERT ON schedule_revisions BEGIN DELETE FROM schedule_revisions WHERE revision<=NEW.revision-100; END;
  CREATE TABLE IF NOT EXISTS protections(kind TEXT,value TEXT,PRIMARY KEY(kind,value));
  CREATE TABLE IF NOT EXISTS bench_operations(device TEXT,id TEXT,actor TEXT,target TEXT,state TEXT,prior TEXT,applied TEXT,attempts INTEGER NOT NULL DEFAULT 1,created INTEGER DEFAULT(unixepoch()),PRIMARY KEY(device,id));
  CREATE UNIQUE INDEX IF NOT EXISTS bench_owner_lock ON bench_operations(device) WHERE state IN ('running','review');
@@ -205,8 +219,11 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/login", a.credentials(false))
 	mux.HandleFunc("POST /api/logout", a.logout)
 	mux.HandleFunc("GET /api/router", a.routerStatus)
+	mux.HandleFunc("GET /api/schedules", a.admin(a.schedules))
+	mux.HandleFunc("POST /api/schedules", a.admin(a.schedules))
 	mux.HandleFunc("GET /api/protections", a.admin(a.protectionSettings))
 	mux.HandleFunc("POST /api/protections", a.admin(a.protectionSettings))
+	mux.HandleFunc("GET /api/certificate", a.admin(a.certificateStatus))
 	mux.HandleFunc("GET /api/sync", a.admin(a.syncStatus))
 	mux.HandleFunc("GET /api/interfaces", a.admin(a.interfaces))
 	mux.HandleFunc("POST /api/interfaces", a.admin(a.interfaces))

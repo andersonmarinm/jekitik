@@ -2,11 +2,15 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"log"
+	"net"
 	"net/http"
 	"slices"
+	"strconv"
+	"syscall"
 	"time"
 )
 
@@ -29,6 +33,8 @@ func (i *inventory) syncOnce(parent context.Context) {
 		return
 	}
 	defer i.collecting.Unlock()
+	i.active.Store(true)
+	defer i.active.Store(false)
 	m := syncReport{Start: time.Now().UTC(), State: "unconfigured"}
 	ctx, cancel := context.WithTimeout(parent, 25*time.Second)
 	defer cancel()
@@ -104,8 +110,11 @@ func (a *application) syncStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res := map[string]any{"latest": latest, "samples": len(durations)}
-	if latest != nil {
-		res["next"] = latest.Start.Add(time.Minute)
+	if a.inventory != nil {
+		res["inProgress"] = a.inventory.active.Load()
+		if n := a.inventory.nextPoll.Load(); n > 0 {
+			res["next"] = time.UnixMilli(n)
+		}
 	}
 	if n := len(durations); n > 0 {
 		slices.Sort(durations)
@@ -124,5 +133,24 @@ func endpointResult(err error) string {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return "timeout"
 	}
-	return "unavailable"
+	var dns *net.DNSError
+	var cert *tls.CertificateVerificationError
+	var status routerHTTPError
+	var op *net.OpError
+	switch {
+	case errors.As(err, &status):
+		return "http_" + strconv.Itoa(int(status))
+	case errors.As(err, &cert):
+		return "tls"
+	case errors.As(err, &dns):
+		return "dns"
+	case errors.Is(err, syscall.ECONNREFUSED):
+		return "refused"
+	case errors.As(err, &op):
+		return "network"
+	case errors.Is(err, context.Canceled):
+		return "canceled"
+	default:
+		return "invalid_response"
+	}
 }

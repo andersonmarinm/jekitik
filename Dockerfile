@@ -12,7 +12,7 @@ ARG TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
-COPY main.go router.go devices.go interfaces.go access.go policy_audit.go protections.go sync.go wifi.go tls_identity.go ./
+COPY main.go router.go devices.go interfaces.go access.go policy_audit.go protections.go sync.go wifi.go tls_identity.go schedules.go ./
 COPY internal/accesscontrol internal/accesscontrol
 COPY internal/ui/ui.go internal/ui/
 COPY --from=frontend /src/internal/ui/dist/ internal/ui/dist/

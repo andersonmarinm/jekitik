@@ -11,6 +11,8 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"strconv"
+	"time"
 )
 
 // RouterLists only manages entries in the dedicated blocked list. It is
@@ -19,6 +21,7 @@ type RouterLists struct {
 	endpoint           url.URL
 	client             http.Client
 	username, password string
+	expires            time.Time
 }
 
 func NewRouterLists(origin, username, password string, client http.Client) (*RouterLists, error) {
@@ -27,7 +30,7 @@ func NewRouterLists(origin, username, password string, client http.Client) (*Rou
 		return nil, errors.New("origem ou credenciais inválidas")
 	}
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &RouterLists{*u, client, username, password}, nil
+	return &RouterLists{*u, client, username, password, time.Now().Add(5 * time.Minute)}, nil
 }
 
 const blockedList = "JEKITIK-BLOCKED"
@@ -142,7 +145,11 @@ func (r *RouterLists) Set(ctx context.Context, owner string, addr netip.Addr, pr
 		}
 	}
 	if present && !found {
-		_, err = r.request(ctx, http.MethodPut, path, nil, map[string]string{"list": blockedList, "address": addr.String(), "comment": "jekitik:" + owner})
+		seconds := int(time.Until(r.expires) / time.Second)
+		if seconds < 1 {
+			return errors.New("janela de laboratório expirada")
+		}
+		_, err = r.request(ctx, http.MethodPut, path, nil, map[string]string{"list": blockedList, "address": addr.String(), "comment": "jekitik:" + owner, "timeout": strconv.Itoa(seconds) + "s"})
 	}
 	return err
 }

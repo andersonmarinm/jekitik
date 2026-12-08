@@ -14,6 +14,10 @@ import (
 	"time"
 )
 
+type routerHTTPError int
+
+func (e routerHTTPError) Error() string { return fmt.Sprintf("RouterOS respondeu HTTP %d", int(e)) }
+
 type router struct {
 	endpoint, username, password string
 	client                       *http.Client
@@ -83,7 +87,7 @@ func (r *router) read(ctx context.Context, path, properties string) ([]map[strin
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("RouterOS respondeu HTTP %d", response.StatusCode)
+		return nil, routerHTTPError(response.StatusCode)
 	}
 	const limit = 4 << 20
 	data, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
