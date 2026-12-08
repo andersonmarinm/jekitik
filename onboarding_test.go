@@ -75,3 +75,49 @@ func TestOnboardingAuthenticatedGeneration(t *testing.T){
  post("/api/onboarding/connect","{}",cookie,409)
  if _,err=os.Stat(filepath.Join(dir,"router-connection.json"));!errors.Is(err,os.ErrNotExist){t.Fatal("untested credential activated")}
 }
+
+func TestCustomRESTUserAndManualSecret(t *testing.T) {
+ c:=onboardingConfig{URL:"https://router.example.local:8443",Source:"192.168.190.201",Username:"jekitik-lab",Password:strings.Repeat("b",64)}
+ if err:=validateOnboarding(c);err!=nil{t.Fatal(err)}
+ script:=integrationScript(c)
+ for _,part:=range []string{`name="jekitik-lab"`,`name="jekitik-lab-read"`,`group="jekitik-lab-read"`, "policy=read,api,rest-api"} {
+  if !strings.Contains(script,part){t.Fatalf("missing custom identity: %s",part)}
+ }
+ if strings.Contains(script,`name="jekitik"`)||strings.Contains(script,"/ip/service/set")||strings.Contains(script,"policy=read,write"){t.Fatal("production or service mutation")}
+ bad:=c;bad.Username=`lab"; /user/remove`
+ if validateOnboarding(bad)==nil||integrationScript(bad)!=""{t.Fatal("unsafe username accepted")}
+ c.Manual=true
+ if integrationScript(c)!=""{t.Fatal("manual secret must never appear in a script")}
+ candidate,err:=onboardingRouter(c);if err!=nil{t.Fatal(err)}
+ if candidate.username!="jekitik-lab"||candidate.password!=c.Password{t.Fatal("credential selection failed")}
+ if candidate.client.Transport.(*http.Transport).TLSClientConfig.InsecureSkipVerify {t.Fatal("TLS verification disabled")}
+ if !strings.Contains(restConnectionError(routerHTTPError(401)),"401")||!strings.Contains(restConnectionError(routerHTTPError(403)),"403"){t.Fatal("authentication errors not distinguished")}
+}
+
+func TestManualCredentialStagingNoEcho(t *testing.T) {
+ dir:=t.TempDir()
+ db,err:=openDatabase(dir);if err!=nil{t.Fatal(err)};defer db.Close()
+ inv,err:=configuredInventory(db,nil);if err!=nil{t.Fatal(err)}
+ app:=&application{db:db,secure:true,dataDir:dir,inventory:inv,bootstrap:"fixture-installation-token-only",attempts:make(chan struct{},1)}
+ handler:=app.handler()
+ const origin="https://portal.example"
+ post:=func(path,body string,cookie *http.Cookie,want int)*httptest.ResponseRecorder{
+  t.Helper();req:=httptest.NewRequest(http.MethodPost,origin+path,strings.NewReader(body))
+  req.Header.Set("Origin",origin);req.Header.Set("Content-Type","application/json")
+  if cookie!=nil{req.AddCookie(cookie)}
+  w:=httptest.NewRecorder();handler.ServeHTTP(w,req)
+  if w.Code!=want{t.Fatalf("%s: expected %d got %d",path,want,w.Code)}
+  return w
+ }
+ cookie:=post("/api/setup",`{"username":"operator","password":"test-password-only","token":"fixture-installation-token-only"}`,nil,200).Result().Cookies()[0]
+ manual:=strings.Repeat("c",64)
+ c:=onboardingConfig{URL:"https://router.example.local:8443",Source:"192.168.190.201",Username:"jekitik-lab",Password:manual}
+ raw,_:=json.Marshal(c)
+ w:=post("/api/onboarding/generate",string(raw),cookie,200)
+ if strings.Contains(w.Body.String(),manual){t.Fatal("manual password echoed")}
+ stored,err:=readOnboarding(dir,"router-pending.json")
+ if err!=nil||!stored.Manual||stored.Password!=manual||stored.Username!=c.Username{t.Fatal("manual config not staged")}
+ c.Password="";raw,_=json.Marshal(c)
+ post("/api/onboarding/generate",string(raw),cookie,409)
+ if _,err=os.Stat(filepath.Join(dir,"router-connection.json"));!errors.Is(err,os.ErrNotExist){t.Fatal("untested credential promoted")}
+}
