@@ -132,6 +132,41 @@ try {
   await click('Dashboard')
   await click('Horários')
   await retry(()=>evalPage('document.body.innerText.includes("Revisão 2") && document.body.innerText.includes("Desassociar")'))
+  await retry(()=>evalPage('Boolean(navigator.serviceWorker.controller)'))
+  for(const width of [320,360,390,430,768,1024,1366,1920]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height:width<600?844:900,deviceScaleFactor:1,mobile:width<600})
+    await click('Dashboard')
+    await retry(()=>evalPage('Boolean(document.querySelector(".distribution svg"))'))
+    if(!await evalPage('document.documentElement.scrollWidth <= innerWidth'))throw Error('Dashboard excedeu '+width)
+    if(!evidenceDir||![390,768,1366].includes(width))continue
+    for(const theme of ['light','dark']){
+      await evalPage(`{const el=document.querySelector('select[aria-label="Tema"]');el.value='${theme}';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
+      for(const [slug,label] of [['dashboard','Dashboard'],['inventario','Dispositivos'],['acesso','Controle de acesso'],['horarios','Horários'],['dns','Filtro DNS'],['banda','Controle de banda'],['config','Configurações']]){
+        await click(label)
+        await retry(()=>evalPage('document.querySelector("h1")?.innerText==='+JSON.stringify(label)))
+        if(slug==='inventario'||slug==='acesso')await retry(()=>evalPage('document.body.innerText.includes("Notebook de laboratório")'))
+        if(slug==='acesso'){await click('Notebook de laboratório');await retry(()=>evalPage('Boolean(document.querySelector(".access-preview form"))'))}
+        await screenshot(width+'-'+theme+'-'+slug+'.png')
+      }
+      if(width===390){await evalPage('document.querySelector(".dock button:last-child").click()');await screenshot(width+'-'+theme+'-mais.png');await evalPage('document.querySelector(".dock button:last-child").click()')}
+      if(width===1366){await click('Dashboard');await evalPage('document.querySelector(".collapse").click()');await screenshot(width+'-'+theme+'-compacto.png');await evalPage('document.querySelector(".collapse").click()')}
+    }
+  }
+  const privateCache=await evalPage("caches.keys().then(async keys=>(await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().some(p=>p.startsWith('/api/')))")
+  if(privateCache)throw Error('API no cache PWA')
+  await send('Network.enable')
+  const connection={latency:0,downloadThroughput:-1,uploadThroughput:-1}
+  await send('Network.emulateNetworkConditions',{...connection,offline:true})
+  await retry(()=>evalPage('document.body.innerText.includes("Portal indisponível")'))
+  if(await evalPage('Boolean(document.querySelector(".device-detail"))'))throw Error('Ficha privada offline')
+  await send('Network.emulateNetworkConditions',{...connection,offline:false})
+  await retry(()=>evalPage('Boolean(document.querySelector(".workspace"))'))
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
+  await evalPage('document.querySelector("button[title=Sair]").click()')
+  await retry(()=>evalPage('Boolean(document.querySelector("input[name=password]"))'))
+  await screenshot('390-login.png')
+  await send('Page.reload')
+  await retry(()=>evalPage('Boolean(document.querySelector("input[name=password]"))'))
   ws.close()
   console.log('Chrome: marca, primeiro acesso, cartões, tabela, edição persistente, Dry Run, tema escuro e viewport móvel verificados.')
 } finally {

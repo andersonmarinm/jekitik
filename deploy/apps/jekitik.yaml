@@ -1,12 +1,13 @@
 name: jekitik
 descr: Jekitik V1.0 Beta1 — inventário de rede
 category: networking
+icon: https://raw.githubusercontent.com/andersonmarinm/jekitik/main/web/public/icons/jekitik-192.png
 page: https://github.com/andersonmarinm/jekitik
 auto-update: false
 supported-archs: [arm64, x86]
 services:
   portal:
-    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.8-r1
+    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.9-r1
     user: "65532:65532"
     restart: unless-stopped
     expose: ["8443"]

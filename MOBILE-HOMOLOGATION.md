@@ -1,0 +1,6 @@
+# Homologação mobile
+A matriz automatizada usa Chrome desktop e inventário sintético. O teste verifica o Dashboard em 320, 360, 390, 430, 768, 1024, 1366 e 1920 px, a ausência de rolagem horizontal nessa tela, o controle do worker e a ausência de URLs de API em Cache Storage. Com JEKITIK_TEST_EVIDENCE_DIR, o teste captura os módulos em temas claro e escuro a 390, 768 e 1366 px.
+
+No iPad autorizado, verificar confiança no certificado, abrir no Safari, instalar, iniciar pelo ícone, autenticar, alternar orientação e temas e percorrer todos os módulos. Desligar a rede com uma ficha aberta e conferir o estado desconectado; reconectar e verificar a sessão. Testar logout, voltar no navegador e atualizar a PWA. Registrar separadamente modelo, versão, navegador e resultado. Repetir em iPhone, Android e Edge. O ensaio físico de acesso à internet depende de autorização própria. A comparação final das capturas com as três referências cabe ao proprietário.
+
+A execução local confirmou desconexão, retorno da sessão ao reconectar e formulário de login após logout e recarga. A inspeção visual das capturas de dashboard escuro e DNS claro comparou hierarquia, navegação e densidade com as referências fornecidas. As telas de DNS e banda ainda usam estados indisponíveis. A aprovação visual final e a instalação física continuam pendentes.

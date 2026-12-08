@@ -32,7 +32,7 @@ type scheduleConfig struct {
 }
 
 var scheduleZone = func() *time.Location {
-	z, err := time.LoadLocation("America/Sao_Paulo")
+	z, err := time.LoadLocation(config("JEKITIK_TIMEZONE", "America/Sao_Paulo"))
 	if err != nil {
 		panic(err)
 	}
@@ -262,5 +262,5 @@ func (a *application) schedules(w http.ResponseWriter, r *http.Request) {
 		deviceDBError(w)
 		return
 	}
-	respond(w, 200, map[string]any{"config": c, "history": history, "preview": preview(c.rulesFor(r.URL.Query().Get("device")), time.Now()), "mode": "simulation"})
+	respond(w, 200, map[string]any{"config": c, "history": history, "preview": preview(c.rulesFor(r.URL.Query().Get("device")), time.Now()), "mode": "simulation", "zone": scheduleZone.String()})
 }

@@ -29,3 +29,7 @@ Em ensaio físico da R1, a aplicação criou uma identidade no volume persistent
 ## Ciclo de vida TLS na V3.8
 
 O diagnóstico autenticado verifica a validade da folha carregada pelo servidor ao abrir o painel e a cada hora enquanto estiver aberto. Exibe alerta nos últimos 30 dias. O download exporta exclusivamente esse certificado público. Para renovar a identidade gerenciada, preparar em bancada um novo par para o mesmo nome em volume privado, confirmar UID, modos e a negativa de leitura sob outro UID, distribuir a nova confiança e validar sua impressão digital. Em janela aprovada, parar somente o portal, substituir o diretório da identidade de forma atômica no mesmo volume e reiniciar. Confirmar o certificado servido e a persistência antes de retirar a confiança antiga. Reservar a identidade anterior com acesso restrito durante o rollback. Esse isolamento inclui usuários comuns dentro do container; administradores do host constituem uma fronteira de confiança distinta.
+
+## V3.9 R1
+
+A PWA usa cache de caminhos públicos selecionados e exclui as APIs autenticadas. Confiar na CA interna antes da instalação.

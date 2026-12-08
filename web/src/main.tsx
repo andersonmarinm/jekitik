@@ -1,3 +1,4 @@
+import { Overview, FutureModule, Install, Update } from './mobile'
 import {Schedules} from './schedules'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Activity, ArrowRight, CalendarClock, CircleHelp, Gauge, LayoutDashboard, ListFilter, LockKeyhole, LogOut, Menu, MonitorSmartphone, Moon, Router, ShieldBan, Sun, X } from 'lucide-react'
@@ -30,6 +31,7 @@ async function api<T>(path: string, payload?: object): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
+  if(response.status===401 && path!=='login')window.dispatchEvent(new Event('session-expired'))
   const data = await response.json()
   if (!response.ok) throw new Error(data.error ?? 'Não foi possível concluir a operação.')
   return data
@@ -125,6 +127,9 @@ function Footer() {
 function App() {
   const [session, setSession] = useState<Session>()
   const [failure, setFailure] = useState('')
+  const [initialDevice,initDevice]=useState('')
+  const [compact, setCompact]=useState(false)
+  const [down,setDown]=useState(false)
   const [active, setActive] = useState(0)
   const [open, setOpen] = useState(false)
   const [theme, setTheme] = useState<Theme>(() => {
@@ -132,7 +137,12 @@ function App() {
     return stored === 'light' || stored === 'dark' ? stored : 'auto'
   })
   useEffect(() => {
-    api<Session>('session').then(setSession).catch(() => setFailure('Não foi possível consultar a sessão.'))
+    let live=true,seq=0
+    const check=async()=>{const n=++seq;try{const r=await fetch('/api/session',{cache:'no-store',signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error();const v=await r.json();if(live&&n===seq){setSession(v);setDown(false)}}catch{if(live&&n===seq)setDown(true)}}
+    const offline=()=>{seq++;setDown(true)}
+    const expired=()=>{setSession(s=>s&&({...s,username:''}));setActive(0)}
+    void check();const timer=setInterval(check,15000);window.addEventListener('online',check);window.addEventListener('offline',offline);window.addEventListener('pageshow',check);window.addEventListener('session-expired',expired)
+    return()=>{live=false;clearInterval(timer);window.removeEventListener('online',check);window.removeEventListener('offline',offline);window.removeEventListener('pageshow',check);window.removeEventListener('session-expired',expired)}
   }, [])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -148,24 +158,25 @@ function App() {
       setFailure('Não foi possível encerrar a sessão.')
     }
   }
+  if(down)return <main className="entry"><Brand/><h1>Portal indisponível</h1><p>Confira a rede e a confiança no certificado HTTPS do portal.</p><button onClick={()=>location.reload()}>Reconectar</button></main>
   if (!session) return <main className="entry"><p role="status">{failure || 'Carregando Jekitik…'}</p></main>
   if (!session.username) return <Access session={session} onLogin={username => setSession({ ...session, username, setup: false })} />
   const current = modules[active]
   const CurrentIcon = current.icon
-  return <div className="shell">
+  return <div className={compact?"shell compact":"shell"}>
     <aside id="navigation" className={open ? 'side open' : 'side'}>
       <Brand />
       <nav aria-label="Módulos principais">{modules.map(({ name, icon: Icon, color }, index) =>
-        <button type="button" key={name} aria-current={active === index ? 'page' : undefined} onClick={() => { setActive(index); setOpen(false) }}>
-          <span className={'tile ' + color}><Icon size={18} /></span>{name}
+        <button type="button" title={name} aria-label={name} key={name} aria-current={active === index ? 'page' : undefined} onClick={() => { initDevice('');setActive(index); setOpen(false) }}>
+          <span className={'tile ' + color}><Icon size={18} /></span><span className="nav-label">{name}</span>
         </button>)}</nav>
-      <div className="side-bottom"><CircleHelp size={17} /> Jekitik V1.0 Beta1</div>
+      <div className="more-info"><details><summary>Diagnóstico</summary><button onClick={()=>{setActive(0);setOpen(false);setTimeout(()=>document.querySelector('.diagnostic')?.scrollIntoView(),50)}}>Abrir diagnóstico do RouterOS</button></details><details><summary>Perfil e administração</summary><p>{session.username} · Administrador</p><button onClick={logout}>Encerrar sessão</button></details><details><summary>Sobre o Jekitik</summary><p>V1.0 Beta1 · GNU GPLv3</p></details></div><div className="side-bottom"><CircleHelp size={17} /> Jekitik V1.0 Beta1</div>
     </aside>
     <div className="workspace">
       <header>
         <img className="compact-brand" src="/icons/jekitik-32.png" width={32} height={32} alt="JekiTik" />
         <button className="icon mobile" type="button" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls="navigation" onClick={() => setOpen(!open)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
-        <div className="breadcrumb">Jekitik <span>/</span> {current.name}</div>
+        <button className="icon collapse" aria-label="Alternar menu compacto" onClick={()=>setCompact(!compact)}><Menu size={18}/></button><div className="breadcrumb">Jekitik <span>/</span> {current.name}</div>
         <div className="actions">
           {theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
           <select aria-label="Tema" value={theme} onChange={event => setTheme(event.target.value as Theme)}>
@@ -178,11 +189,12 @@ function App() {
       <main className="content">
         <div className="title"><span className={'tile ' + current.color}><CurrentIcon size={26} /></span><div><h1>{current.name}</h1><p>{current.description}</p></div></div>
         {failure && <p role="alert" className="error">{failure}</p>}
-        {active === 0 ? <><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices key={active} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /></> : <section className="card pending"><h2>Em desenvolvimento</h2><p>Este módulo será disponibilizado na fase correspondente do projeto.</p></section>}
+        {active === 0 ? <><Overview load={api} open={id=>{initDevice(id);setActive(1)}}/><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} key={active} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><Install/></> : <FutureModule dns={active===4}/>}
       </main>
       <Footer />
+      <nav className="dock" aria-label="Navegação rápida">{[0,1,2,4,6].map((v,i)=>{const Icon=i===4?Menu:modules[v].icon;return <button key={v} aria-current={(i===4?open||[3,5,6].includes(active):active===v)?'page':undefined} onClick={()=>{if(i===4)setOpen(!open);else{initDevice('');setActive(v);setOpen(false)}window.scrollTo(0,0)}}><Icon size={19}/>{['Início','Dispositivos','Acesso','DNS','Mais'][i]}</button>})}</nav>
     </div>
   </div>
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<><Update/><App /></>)

@@ -38,3 +38,7 @@ O Jekitik é gratuito e seu código é licenciado sob [GNU GPLv3](LICENSE) (`GPL
 O painel Controle de acesso registra decisões e expiração no histórico local da ficha do dispositivo. A prévia mostra endereços, objetos previstos e rollback. JEKITIK_PROTECTED_CIDRS aceita CIDRs separados por vírgula para recusar simulações de bloqueio de redes protegidas.
 
 A imagem experimental multiarch está disponível como `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1`. Consulte os [digests e testes da imagem](HOMOLOGATION.md#resultado-do-ci-e-distribuição) e o [código-fonte correspondente](https://github.com/andersonmarinm/jekitik/tree/0475fc8ce6be97186277274e308e010c4e04d1c2). A homologação física permanece pendente.
+
+## V3.9 R1
+
+A interface inclui navegação mobile e instalação como PWA. Consulte [Instalação PWA](PWA-GUIDE.md) e [Homologação mobile](MOBILE-HOMOLOGATION.md).

@@ -31,3 +31,7 @@ Na V3.7, consultar o diagnóstico de sincronização para início, fim, duraçã
 A primeira amostragem física da R1 registrou sete leituras ao longo de 30 segundos. O container utilizou entre 9,2 e 12,1 MiB de RAM, com CPU de 0 a 0,6%. A janela curta descreve a carga observada durante o aceite e não sustenta uma comparação de desempenho com janelas diferentes da R2. O custo de encaminhamento com políticas ativas continua reservado à bancada de rede.
 
 Na V3.8, as falhas de partida registradas na janela da R1 ocorreram em múltiplas fontes simultaneamente; uma coleta subsequente voltou a completar todas as consultas. A instrumentação anterior não guardava a causa de transporte. A nova discriminação deve ser conferida numa próxima atualização autorizada. O teste de 130 ciclos acelerados usa HTTPS e SQLite de bancada; seu tempo não representa o encaminhamento pelo roteador.
+
+## V3.9 R1
+
+Separar bytes do bundle e armazenamento do cache no cliente de consumo no RB5009. Repetir as amostras de CPU e RAM após aprovação do digest.

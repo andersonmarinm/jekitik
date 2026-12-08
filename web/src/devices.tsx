@@ -93,10 +93,10 @@ function DeviceDetails({ device, back, save }: { device: Device; back: () => voi
   </section>
 }
 
-export function Devices({ request }: { request: Request }) {
+export function Devices({ request, initial="" }: { request: Request; initial?:string }) {
   const [inventory, setInventory] = useState<Inventory>()
   const [failure, setFailure] = useState('')
-  const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useState(initial)
   const [layout, setLayout] = useState('cards')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
@@ -146,7 +146,7 @@ export function Devices({ request }: { request: Request }) {
         <button key={device.id} className="card device-card" onClick={() => setSelected(device.id)}>
           <DeviceIcon device={device} /><strong>{nameOf(device)}</strong>
           <span>{vendorOf(device)} · {typeOf(device)}</span><span>{device.mac} · {device.online ? 'Online' : 'Offline'}</span>
-          <span>{device.addresses.join(', ') || 'IP indisponível'}</span>
+          <span>{device.ssids?.join(', ') || 'SSID indisponível'}</span><span>{device.addresses.join(', ') || 'IP indisponível'}</span>
           <span>{device.interfaces.join(', ') || 'Interface indisponível'}{device.vlans.length > 0 && ' · VLAN ' + device.vlans.join(', ')}</span>
           <span>{when(device.lastSeen)} · {device.confidence}</span>
         </button>)}</div> : <div className="card device-table" tabIndex={0}><table>

@@ -27,3 +27,7 @@ Usar o TAR nativo de plataforma para importação manual. Conservar as referênc
 A V3.7 mantém a R2 como referência funcional. O ensaio de atualização exige aprovação do manifesto ARM64 e um backup consistente. Na janela, parar exclusivamente o Jekitik, copiar o diretório SQLite com seus arquivos auxiliares, executar backup SQLite e integrity_check na cópia, registrar soma e testar restauração isolada. Validar a migração aditiva em uma cópia antes de apontar a candidata ao volume. Preservar VETH, configuração, identidade, regras de proteção e seleção de interfaces. Em rollback, parar o processo e restaurar o conjunto consistente se a compatibilidade retroativa não estiver comprovada. Verificar a confiança TLS independentemente da versão restaurada.
 
 A agenda é civil no fuso America/Sao_Paulo. Faixas terminam no instante final exclusivo; o dia selecionado é o dia de início quando a faixa cruza meia-noite. Uma exceção datada prevalece sobre a semana, e o bloqueio prevalece entre políticas de mesma prioridade. A configuração tem revisão otimista e histórico limitado a 100 versões; a interface lista as 20 mais recentes. A prévia é calculada para o dispositivo a partir do instante atual e não despacha operações. O adaptador de bancada limita cada nova entrada de bloqueio ao prazo restante de uma janela de cinco minutos; validar a expiração independente em RouterOS antes de uso físico.
+
+## V3.9 R1
+
+JEKITIK_TIMEZONE aceita o identificador IANA de fuso da agenda no processo; o padrão é America/Sao_Paulo. O portal exibe o fuso configurado.

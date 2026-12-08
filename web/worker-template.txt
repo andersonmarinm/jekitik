@@ -1,0 +1,15 @@
+const CACHE = 'jekitik-static-' + '__BUILD__'
+const FILES = __FILES__
+self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES))))
+self.addEventListener('message', event => {
+  if (event.data === 'activate') self.skipWaiting()
+})
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  for (const key of await caches.keys()) if (key.startsWith('jekitik-static-') && key !== CACHE) await caches.delete(key)
+  await self.clients.claim()
+})()))
+self.addEventListener('fetch', event => {
+  const u = new URL(event.request.url)
+  if (event.request.method !== 'GET' || u.origin !== self.location.origin || u.search || !FILES.includes(u.pathname)) return
+  event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(u.pathname)) || fetch(event.request)))
+})

@@ -27,3 +27,7 @@ A candidata consulta registros de WiFi, Wireless legado e CAPsMAN por capacidade
 ## Operações de bancada da V3.8
 
 O inventário usa a conta dedicada somente leitura. Para um futuro ensaio de escrita, criar outra conta, restringir a origem à máquina de teste, exigir HTTPS validado e ensaiar o grupo mínimo candidato com as políticas rest-api, read e write. Determinar na versão ensaiada se cada GET, PUT e DELETE de listas funciona e registrar recusas de operações fora do escopo. As políticas RouterOS concedem capacidades por grupo e não isolam uma única lista. O adaptador fixa a origem HTTPS, as duas rotas de listas, o nome da lista e a identificação do proprietário; valida IDs de registros antes da remoção e recusa redirecionamentos. A conta de escrita não é carregada pelo portal operacional. [Manual de contas RouterOS](https://manual.mikrotik.com/docs/authentication-authorization-accounting/user/)
+
+## V3.9 R1
+
+A revisão visual usa o inventário existente. O ambiente operacional mantém a conta REST de leitura.

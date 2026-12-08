@@ -16,6 +16,9 @@ export function AccessPolicy({ id, request }: { id: string; request: <T>(path: s
   const [failure, setFailure] = useState('')
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [now,setNow]=useState(Date.now())
+  const expiry=result?.history[0]?.expires
+  useEffect(()=>{if(!expiry)return;const id=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(id)},[expiry])
   const [period, setPeriod] = useState('15m')
   const [desired, setDesired] = useState('block')
   useEffect(() => {
@@ -56,6 +59,7 @@ export function AccessPolicy({ id, request }: { id: string; request: <T>(path: s
     <p className="notice">Modo de simulação. Estado da internet no RouterOS: não verificado.</p>
     {result && <>
       <p>Política solicitada: <strong>{names[result.desired]}</strong></p>
+      {expiry&&new Date(expiry).getTime()>now&&<p>Prazo da simulação · {Math.ceil((new Date(expiry).getTime()-now)/1000)} s restantes</p>}
       {result.preview.protected && <p role="status">Dispositivo protegido contra simulação de bloqueio.</p>}
       <details>
         <summary>Prévia do plano de aplicação</summary>
@@ -69,9 +73,7 @@ export function AccessPolicy({ id, request }: { id: string; request: <T>(path: s
         <ul>{result.preview.risks.map(risk => <li key={risk}>{risk}</li>)}</ul>
       </details>
       <form onSubmit={submit}>
-        <label>Política<select value={desired} onChange={event => setDesired(event.target.value)}>
-          <option value="block">Simular bloqueio</option><option value="allow">Simular liberação</option><option value="default">Retornar à política padrão</option>
-        </select></label>
+        <fieldset className="access-actions"><legend>Política desejada em simulação</legend>{[['allow','Liberar'],['block','Bloquear'],['default','Padrão']].map(([value,title])=><button key={value} className={'choice-'+value} type="button" aria-pressed={desired===value} onClick={()=>setDesired(value)}>{title}</button>)}</fieldset>
         {desired !== 'default' && <label>Período<select value={period} onChange={event => setPeriod(event.target.value)}>
           <option value="15m">15 minutos</option><option value="30m">30 minutos</option><option value="1h">1 hora</option>
           <option value="2h">2 horas</option><option value="4h">4 horas</option><option value="tomorrow">Até amanhã</option>

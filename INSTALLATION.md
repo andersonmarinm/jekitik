@@ -33,3 +33,7 @@ O pipeline prepara a distribuição multiarch no GitHub Container Registry. A pu
 Na V3.6, defina a seleção inicial em `JEKITIK_MANAGED_INTERFACES`. Em Configurações, use Interfaces monitoradas para ajustar a coleta. Cada alteração é salva no banco do volume persistente e passa a valer na próxima coleta. Desabilitar uma interface preserva os registros existentes.
 
 Para instalar no RouterOS, use `JEKITIK_SETUP_TOKEN_FILE` e `JEKITIK_ROUTER_PASSWORD_FILE` com caminhos em uma montagem dedicada somente leitura. Transfira os arquivos por canal autenticado. O RouterOS pode registrar o valor de variáveis de ambiente no histórico de configuração. Forneça somente os caminhos por esse mecanismo. Configure cada segredo por uma única origem.
+
+## V3.9 R1
+
+Para instalar o portal na tela inicial e estabelecer confiança no certificado, consulte o [guia PWA](PWA-GUIDE.md).

@@ -17,6 +17,7 @@ type Config = {
   Groups: Group[] | null
 }
 type Data = {
+ zone:string
   config: Config
   preview: { At: string; Action: string }[]
   history: [number, number][]
@@ -34,14 +35,13 @@ const label: Record<string, string> = {
   block: 'Bloqueado',
   default: 'Padrão',
 }
-const time = (s: string) =>
-  new Date(s).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+
 const name = (d: Device) => d.overrides.name || d.hostname || d.mac
 // Civil times entered for current/future Brazilian schedules use São Paulo time.
-function localInstant(input: string) {
+function localInstant(input: string, timeZone:string) {
   const target = Date.parse(input + 'Z')
   const fmt = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -99,6 +99,8 @@ export function Schedules({ request }: { request: Request }) {
     }
   }, [request, path])
   if (!data) return <p role="status">{error || 'Carregando horários…'}</p>
+  const zone=data.zone || 'America/Sao_Paulo'
+  const time=(s:string)=>new Date(s).toLocaleString('pt-BR',{timeZone:zone})
   const c = data.config,
     rules = c.Rules || [],
     groups = c.Groups || [],
@@ -122,8 +124,8 @@ export function Schedules({ request }: { request: Request }) {
     try {
       const r: Rule = { Profile: v('profile').trim(), Action: v('action') }
       if (temporary) {
-        r.From = localInstant(v('from'))
-        r.Until = localInstant(v('until'))
+        r.From = localInstant(v('from'),zone)
+        r.Until = localInstant(v('until'),zone)
       } else {
         r.Days = f.getAll('day').map(Number)
         r.Start = v('start')
@@ -136,7 +138,7 @@ export function Schedules({ request }: { request: Request }) {
   }
   return (
     <div className="schedule">
-      <p>Simulação · America/Sao_Paulo</p>
+      <p>Simulação · {zone}</p>
       {error && <p role="alert">{error}</p>}
       <section className="card">
         <h2>Semana por perfil</h2>

@@ -23,3 +23,7 @@ Usar timestamps UTC para eventos e America/Sao_Paulo inicialmente para horários
 A Fase 3 registra solicitações em access_history com chave composta por dispositivo e ID da requisição. O vencimento é avaliado na leitura. O estado aplicado nesta etapa é not_applied.
 
 Na descoberta, as fontes primárias admitem dispositivos pelo escopo monitorado. As tabelas de registro Wi-Fi enriquecem a observação usando MAC normalizado e VLAN quando disponível. Conflitos simultâneos ficam sem atribuição. Cada ciclo registra tempos por endpoint e resultado em SQLite; o banco retém os últimos 120 ciclos. Transações serializam o registro de solicitações simuladas e a auditoria correspondente. A bancada de escrita tem proprietário exclusivo por dispositivo, verificação de identidade e releitura após falhas.
+
+## V3.9 R1
+
+O build Vite gera um worker com lista explícita dos ativos públicos; sessões, inventário e alterações permanecem na API Go.

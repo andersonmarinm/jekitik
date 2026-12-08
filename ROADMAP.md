@@ -34,3 +34,7 @@ A candidata V3.7 inclui o enriquecimento por rádio, métricas de sincronizaçã
 ## V3.8
 
 Fase 3 em bancada de software: precedência, isolamento de fluxos, recuperação e prazo local no adaptador de listas. O aceite de encaminhamento ainda requer um RouterOS isolado com clientes LAN e WAN. Fase 4 disponível em simulação, com agenda persistente e recomputação da política prevista após reinício. A aplicação de horários no roteador depende do aceite do executor.
+
+## V3.9 R1
+
+O design mobile e a PWA são transversais às dez fases. Permanecem pendentes telemetria WAN, ranking DNS, listas externas e aplicação de banda.

@@ -32,3 +32,7 @@ A [definição individual](deploy/apps/jekitik.yaml) e o [catálogo](deploy/apps
 ## Revisão para a V3.8
 
 O manual 7.26 documenta supported-archs arm64 e x86 (para o manifesto OCI linux/amd64), user no serviço, named volumes, secrets montados em /run/secrets, política unless-stopped e expose. A definição individual e o catálogo referenciam a mesma candidata. A rede LAN externa depende da bridge configurada em Apps; a substituição de [containerIP], a disponibilidade de 8443 na VETH e o autostart após reinício precisam de teste na versão alvo. O aceite inclui verificar que o segredo produzido tem ao menos 24 bytes, é legível pelo UID dedicado no primeiro acesso, que /data preserva propriedade adequada e que a recriação conserva o certificado. Reservar endereço e orçamento de RAM/disco próprios e registrar quaisquer objetos de firewall ou proxy gerados antes de habilitar. A instalação manual continua disponível. [Referência YAML do MikroTik Apps](https://manual.mikrotik.com/docs/containers/apps/)
+
+## V3.9 R1
+
+O catálogo de ensaio referencia a revisão V3.9 R1. A instalação pelo menu Apps permanece pendente de bancada independente.

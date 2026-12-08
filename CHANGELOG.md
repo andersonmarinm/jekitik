@@ -38,3 +38,7 @@ Correlação Wi-Fi por dispositivo, diagnóstico por ciclo de descoberta, prote�
 ## Revisão técnica V3.8 R1
 
 O diagnóstico discrimina falhas de transporte, TLS, DNS, timeout e status HTTP. A partida permite duas retentativas com espera crescente e conserva cada resultado. Horários permite simular perfis, grupos, faixas semanais e exceções temporárias com prévia de sete dias. O dashboard monitora a validade do certificado servido e disponibiliza seu certificado público.
+
+## V3.9 R1
+
+Dashboard de inventário, anel interativo, dispositivos recentes, navegação inferior, instalação PWA, cache estático versionado e fuso de horários configurável.

@@ -143,3 +143,7 @@ Imagem pública `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.8-r1` do commit 
 | Índice | `sha256:ec4a512598085eca3f725ad303fdba6f7c29486d0e29af22060f40b21ba4f6d9` | — |
 | arm64 | `sha256:8d22f918c6d4e04d6d7e551d85488b1f73c44d6f686bc41333f85ec8994d937e` | 6503849 |
 | amd64 | `sha256:c9497bfa8ca6a08dccc7bdbd53588c5f36d522e35027a044dd27eb61782eecf8` | 6885890 |
+
+## V3.9 R1
+
+A avaliação V3.9 distingue capturas sintéticas em Chrome, aprovação visual pelo proprietário e testes físicos futuros. [Matriz mobile](MOBILE-HOMOLOGATION.md).
