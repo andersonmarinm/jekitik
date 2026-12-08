@@ -100,6 +100,13 @@ func integrationScript(c onboardingConfig)string{
   "  :if ([:len $svc] != 1) do={ :error \"Jekitik: confira www-ssl\"; }\n"+
   "  :if ([/ip/service/get $svc disabled] = true) do={ :error \"Jekitik: habilite HTTPS seguro antes de continuar\"; }\n"+
   "  :local cert [/ip/service/get $svc certificate];\n"+
+  "  :if ([/ip/service/webserver/get rest-secure] != true) do={ :error \"Jekitik: habilite REST HTTPS\"; }\n"+
+  "  :if ([/ip/service/webserver/get rest-plain] = true) do={ :error \"Jekitik: desabilite REST HTTP\"; }\n"+
+  "  :local allowed [/ip/service/get $svc available-from];\n"+
+  "  :if ([:len $allowed] = 0) do={ :error \"Jekitik: restrinja origens do www-ssl antes de continuar\"; }\n"+
+  "  :local permitted false;\n"+
+  "  :foreach prefix in=$allowed do={ :if ($source in $prefix) do={ :set permitted true; } }\n"+
+  "  :if (!$permitted) do={ :error \"Jekitik: autorize o IP do container em www-ssl\"; }\n"+
   "  :if (($cert = \"\") || ($cert = \"none\")) do={ :error \"Jekitik: configure certificado HTTPS\"; }\n"+
   "  :if (([:len [/user/find where name=\"jekitik\"]] > 0) || ([:len [/user/group/find where name=\"jekitik-read\"]] > 0)) do={ :error \"Jekitik: conta ou grupo existente; nao sobrescrito. Teste a conexao se ja executou este script.\"; }\n"+
   "  /user/group/add name=jekitik-read policy=read,api,rest-api;\n"+
@@ -128,7 +135,10 @@ func (a *application) generateOnboarding(w http.ResponseWriter,r *http.Request){
  c.URL=strings.TrimSpace(c.URL);c.Source=strings.TrimSpace(c.Source)
  if err:=validateOnboarding(c);err!=nil{respond(w,400,map[string]string{"error":err.Error()});return}
  old,err:=readOnboarding(a.dataDir,"router-pending.json")
- if err==nil{c.Password=old.Password}else if errors.Is(err,os.ErrNotExist){
+ if err==nil{
+  if old.Source!=c.Source {respond(w,409,map[string]string{"error":"Já existe um script pendente para outro IP de origem. Revise a instalação anterior antes de trocar o endereço."});return}
+  c.Password=old.Password
+ }else if errors.Is(err,os.ErrNotExist){
   raw:=make([]byte,32);if _,err=rand.Read(raw);err!=nil{respond(w,500,map[string]string{"error":"Falha ao gerar senha."});return};c.Password=hex.EncodeToString(raw)
  }else{respond(w,500,map[string]string{"error":"Configuração pendente inválida."});return}
  candidate,err:=onboardingRouter(c)

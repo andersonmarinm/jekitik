@@ -6,7 +6,7 @@
 
 ## Assistente de primeiro acesso — em desenvolvimento
 
-A candidata `preview/portal-onboarding` gera um script personalizado após o administrador entrar no portal HTTPS. Informe a URL REST, IPv4 de origem e CA privada opcional, copie o script para a RB e teste a conexão. A senha aleatória fica no volume local com modo 0600; o script é confidencial. Nenhuma alteração do YAML é necessária para esse fluxo quando a nova imagem for homologada. O script não habilita serviços compartilhados, não modifica firewall e não sobrescreve contas existentes. A conexão exige destino IPv4 privado e TLS válido. A configuração externa existente tem prioridade e não é substituída. A publicação OCI e o teste físico ainda estão pendentes.
+A candidata `preview/portal-onboarding` gera um script personalizado após o administrador entrar no portal HTTPS. Informe a URL REST, IPv4 de origem e CA privada opcional, copie o script para a RB e teste a conexão. A senha aleatória fica no volume local com modo 0600; o script é confidencial. Nenhuma alteração do YAML é necessária para esse fluxo quando a nova imagem for homologada. O script é destinado ao RouterOS 7.26, verifica REST HTTPS e a origem permitida no www-ssl, mas não habilita serviços compartilhados, não modifica firewall e não sobrescreve contas existentes. A conexão exige destino IPv4 privado e TLS válido. A configuração externa existente tem prioridade e não é substituída. A publicação OCI e o teste físico ainda estão pendentes.
 
 ## Instalação simplificada por script (prévia de bancada)
 
