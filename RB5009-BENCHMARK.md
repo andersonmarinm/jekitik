@@ -35,3 +35,5 @@ Na V3.8, as falhas de partida registradas na janela da R1 ocorreram em múltipla
 ## V3.9 R1
 
 Separar bytes do bundle e armazenamento do cache no cliente de consumo no RB5009. Repetir as amostras de CPU e RAM após aprovação do digest.
+
+No smoke test ARM64 nativo do CI, a amostra V3.9 R1 registrou 3,875 MiB de RAM e 0,00% de CPU; a V3.8 registrou 3,848 MiB e 0,00%. No AMD64 os valores foram 3,988 MiB e 0,00%, contra 3,996 MiB e 0,00%. As leituras pontuais são de bancada com inventário de teste. A imagem local ARM64 passou de 13.398.982 para 13.530.054 bytes. Os ativos públicos do build destinados ao cache do navegador somam 2.108.615 bytes antes de compressão e sobrecarga do navegador.

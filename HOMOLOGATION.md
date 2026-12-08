@@ -147,3 +147,11 @@ Imagem pública `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.8-r1` do commit 
 ## V3.9 R1
 
 A avaliação V3.9 distingue capturas sintéticas em Chrome, aprovação visual pelo proprietário e testes físicos futuros. [Matriz mobile](MOBILE-HOMOLOGATION.md).
+
+Imagem `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.9-r1`, commit `4f95448da8a2f64ebeadc0487155cd0a6a6874f7`. Build e testes publicados no [GitHub Actions](https://github.com/andersonmarinm/jekitik/actions/runs/48137215183). Camadas e SBOM SPDX 2.3 conferidos por download anônimo.
+
+| Artefato | Digest | Bytes comprimidos |
+|---|---|---:|
+| Índice | `sha256:ed42e474e5cf6decd6c181f1b57495035a4e505ff46e86bd6cfbcb73ee1d006d` | — |
+| arm64 | `sha256:d4654dcf2ab04b13218a9f5ad5c6febb7133ec4c795515ca9d135a57d80d338c` | 6657109 |
+| amd64 | `sha256:32007c2f1e81496408349961a820a0daacd24fd84ac5e191450e0384bb12af08` | 7038116 |
