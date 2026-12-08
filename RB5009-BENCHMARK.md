@@ -19,3 +19,7 @@ Preencher variante, build RouterOS e digest da imagem. Registrar CPU/RAM com a m
 ## V3.5
 
 A pré-verificação registrou CPU, memória livre, espaço no USB e latência REST em uma amostra pontual. As medições durante e após a instalação, o tempo de sincronização e o consumo próprio do container dependem de sua execução física.
+
+## V3.6
+
+Antes do primeiro boot, foram coletadas onze amostras ao longo de cinco minutos. O registro privado inclui latência REST, CPU, RAM e espaço disponível. A primeira partida física respondeu por HTTPS, ainda com a integração de inventário desabilitada. Esse consumo de repouso deve ser comparado separadamente à carga durante a descoberta.

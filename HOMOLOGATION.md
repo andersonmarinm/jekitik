@@ -94,3 +94,16 @@ A pré-verificação física somente leitura foi concluída e o plano está em d
 A pré-verificação identificou uma incompatibilidade no diagnóstico da imagem aprovada. O endpoint de recursos pode retornar um objeto JSON individual. A correção no código aceita esse formato e o formato em lista. O digest citado acima corresponde à revisão anterior à correção.
 
 A homologação física do portal exige registrar primeiro acesso, login, inventário por fonte, visualizações desktop e mobile, persistência após reinício e recriação e estabilidade dos serviços vizinhos. As capturas reais ficam sob guarda privada do operador.
+
+## V3.6 · primeiro boot físico
+
+A imagem do commit `72855fe` iniciou em um RB5009 ARM64 com RouterOS 7.26rc1. O cliente validou o certificado dedicado do portal e recebeu a resposta de sessão em HTTPS. O importador aceitou o TAR nativo de `docker save` obtido após pull do digest ARM64. Um arquivo montado manualmente em formato legado foi rejeitado na verificação das camadas.
+
+Um ensaio com valor fictício confirmou que o registro de alterações do RouterOS pode conter valores de `/container/envs`. A revisão R2 aceita arquivos para a senha de leitura e o token de primeiro acesso. O índice multiarch e os SBOM SPDX 2.3 de ambas as plataformas foram verificados após publicação.
+
+| Imagem Beta1 | Commit | ARM64 |
+|---|---|---|
+| `1.0.0-beta.1-v3.6` | `72855fe` | `sha256:27082bc6127d85a1efe687f2a430409554401dfa61f23bf7ddf0fa42f6d6fd57` |
+| `1.0.0-beta.1-v3.6-r2` | `730b011` | `sha256:764e839f9783a0ef5723372e3a703c11adcfaa3035c5a32403863c8739a4169e` |
+
+[CI e publicação da R2](https://github.com/andersonmarinm/jekitik/actions/runs/48104019286)

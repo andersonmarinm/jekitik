@@ -19,3 +19,5 @@ A imagem experimental V3.5 já tem pull anônimo verificado. O catálogo permane
 Para preparar `jekitik.yaml` e `apps.yaml`, registrar o comportamento do UID/GID 65532 na montagem persistente `/data`, a montagem de TLS, o listener HTTPS 8443 e o acesso direto pela VETH. Validar a sobrevivência dos dados à recriação e o resultado da inicialização automática. Parametrizar bridge, disco, endereçamento e certificados no destino. Manter o catálogo pendente até verificar a instalação física e os requisitos de DNS.
 
 O ensaio V3.6 utiliza a instalação manual. A homologação de `jekitik.yaml` e `apps.yaml` depende de confirmar as portas, os volumes persistentes, o certificado dedicado e o comportamento da rede na instalação física.
+
+Na primeira partida física foram confirmados o TAR nativo de ARM64, o listener HTTPS 8443, a VETH dedicada em bridge existente e as montagens de dados e TLS em armazenamento EXT4. O catálogo deve contemplar arquivos de segredo em montagem somente leitura e TLS próprio. A importação dos YAMLs e a interação com o proxy do menu Apps requerem ensaio próprio.
