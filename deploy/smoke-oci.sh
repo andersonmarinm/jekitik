@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+image="${1:?informe a imagem local}"
+work="$(mktemp -d)"
+container="jekitik-smoke-$(basename "$work" | tr '[:upper:]' '[:lower:]')"
+volume="${container}-data"
+cleanup() {
+  docker rm -f "$container" >/dev/null 2>&1 || true
+  docker volume rm "$volume" >/dev/null 2>&1 || true
+  rm -rf "$work"
+}
+trap cleanup EXIT
+docker volume create "$volume" >/dev/null
+mkdir -m 755 "$work/tls"
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost'   -addext 'subjectAltName=DNS:localhost' -keyout "$work/tls/key.pem" -out "$work/tls/cert.pem" 2>/dev/null
+# The certificate and key are disposable fixtures used only by the smoke test.
+chmod 644 "$work/tls/key.pem"
+setup_token="$(openssl rand -hex 24)"
+test_password="$(openssl rand -hex 20)"
+start() {
+  docker create --name "$container" -p 127.0.0.1::8443 -v "$volume:/data"     -e JEKITIK_TLS_CERT=/fixture/cert.pem -e JEKITIK_TLS_KEY=/fixture/key.pem     -e "JEKITIK_SETUP_TOKEN=$1" "$image" >/dev/null
+  docker cp "$work/tls" "$container:/fixture"
+  docker start "$container" >/dev/null
+  for attempt in {1..30}; do
+    local port
+    port="$(docker inspect --format '{{with (index .NetworkSettings.Ports "8443/tcp")}}{{(index . 0).HostPort}}{{end}}' "$container")"
+    if [[ -z "$port" ]]; then
+      if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" == false ]]; then break; fi
+      sleep 1
+      continue
+    fi
+    origin="https://localhost:$port"
+    if curl -fsS --cacert "$work/tls/cert.pem" "$origin/api/session" > "$work/session.json" 2>/dev/null; then return; fi
+    sleep 1
+  done
+  docker logs "$container"
+  return 1
+}
+post() {
+  curl -fsS --cacert "$work/tls/cert.pem" -c "$work/cookies" -H "Origin: $origin"     -H 'Content-Type: application/json' --data "$2" "$origin/api/$1"
+}
+start "$setup_token"
+jq -e '.setup == true' "$work/session.json" >/dev/null
+post setup "$(jq -cn --arg password "$test_password" --arg token "$setup_token" '{username:"smoke-admin", $password, $token}')"   | jq -e '.username == "smoke-admin"' >/dev/null
+curl -fsS --cacert "$work/tls/cert.pem" -b "$work/cookies" "$origin/api/devices" | jq -e '.devices == []' >/dev/null
+docker stats "$container" --no-stream --format 'CPU={{.CPUPerc}} Memória={{.MemUsage}}'
+docker image inspect "$image" --format 'Arquitetura={{.Architecture}} Tamanho local={{.Size}} bytes'
+docker rm -f "$container" >/dev/null
+start ""
+jq -e '.setup == false' "$work/session.json" >/dev/null
+post login "$(jq -cn --arg password "$test_password" '{username:"smoke-admin", $password}')"   | jq -e '.username == "smoke-admin"' >/dev/null

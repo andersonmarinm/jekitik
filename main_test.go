@@ -1,0 +1,79 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestAccessLifecycle(t *testing.T) {
+	dir := t.TempDir()
+	db, err := openDatabase(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	app := &application{db: db, bootstrap: "test-installation-token-only", attempts: make(chan struct{}, 1)}
+	handler := app.handler()
+	const origin = "http://127.0.0.1:8080"
+	request := func(method, path, body, source string, cookie *http.Cookie, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRequest(method, origin+path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Origin", source)
+		if cookie != nil {
+			r.AddCookie(cookie)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("%s %s returned %d, expected %d: %s", method, path, w.Code, want, w.Body)
+		}
+		return w
+	}
+	const login = `{"username":"operador","password":"test-password-only"}`
+	const setup = `{"username":"operador","password":"test-password-only","token":"test-installation-token-only"}`
+	request("GET", "/api/router", "", "", nil, 401)
+	request("POST", "/api/setup", setup, "https://other.example", nil, 403)
+	request("POST", "/api/setup", login, origin, nil, 403)
+	created := request("POST", "/api/setup", setup, origin, nil, 200)
+	cookie := created.Result().Cookies()[0]
+	if !cookie.HttpOnly || cookie.SameSite != http.SameSiteStrictMode {
+		t.Fatal("session cookie is missing protections")
+	}
+	request("POST", "/api/setup", setup, origin, nil, 409)
+	request("GET", "/api/router", "", "", cookie, 200)
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := openDatabase(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	app.db = reopened
+	request("GET", "/api/router", "", "", cookie, 200)
+	request("POST", "/api/logout", "{}", origin, cookie, 200)
+	request("GET", "/api/router", "", "", cookie, 401)
+	request("POST", "/api/login", login, origin, nil, 200)
+}
+
+func TestRouterDiagnosis(t *testing.T) {
+	upstream := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, password, ok := r.BasicAuth()
+		if r.Method != http.MethodGet || r.URL.Path != "/rest/system/resource" || !ok || user != "reader" || password != "fixture" {
+			t.Error("unexpected upstream request")
+			w.WriteHeader(400)
+			return
+		}
+		_ = json.NewEncoder(w).Encode([]map[string]string{{"board-name": "RB5009 fixture", "version": "7.x", "architecture-name": "arm64"}})
+	}))
+	defer upstream.Close()
+	client := &router{endpoint: upstream.URL + "/rest/system/resource", username: "reader", password: "fixture", client: upstream.Client()}
+	result, err := client.resource(t.Context())
+	if err != nil || result["architecture-name"] != "arm64" {
+		t.Fatalf("unexpected response: %v, %v", result, err)
+	}
+}

@@ -1,0 +1,14 @@
+{
+  "id": "/",
+  "name": "Jekitik · Smart Network Control",
+  "short_name": "Jekitik",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2f5fa",
+  "theme_color": "#111d34",
+  "icons": [
+    {"src": "/icons/jekitik-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icons/jekitik-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

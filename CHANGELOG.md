@@ -1,0 +1,17 @@
+# Changelog
+
+## V1.0 Beta1 — em desenvolvimento
+
+- Fundação do repositório, modelo de dados e trilha de homologação.
+- Autenticação inicial, sessões, menu e temas.
+- Diagnóstico de recursos RouterOS e configuração de build OCI multi-arquitetura.
+- Logotipo fornecido pelo proprietário incorporado às telas de acesso e ao menu principal.
+- Inventário somente de leitura com DHCP, ARP, IPv6, VLAN e Wi-Fi, cadastro persistente e identificação manual.
+- Cartões, tabela, pesquisa, filtros e ficha individual de dispositivos.
+- Ícones do símbolo JekiTik, manifesto PWA e marca adaptada ao tema.
+- Preparação do repositório público e pipeline de verificação e publicação multiarch no GHCR.
+- Atualização da toolchain para Go 1.26.11 após auditoria de vulnerabilidades.
+- Imagens OCI ARM64 e AMD64 validadas em VM Docker, com volume persistente e HTTPS.
+- Licença do código original documentada como GNU GPLv3 (`GPL-3.0-only`).
+- Identidade persistente de dispositivos, primeira observação e SSIDs fornecidos pelo RouterOS.
+- Planejamento de ensaio no RB5009 e integração futura pelo menu Apps.

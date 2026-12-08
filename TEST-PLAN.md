@@ -1,0 +1,26 @@
+# Plano de testes
+
+## Fundação
+
+- Compilar a interface TypeScript/Vite e o binário Go com os assets incorporados.
+- Testar instalação única, login, sessão, logout, rejeição de origem e persistência.
+- Simular RouterOS HTTPS, testar respostas válidas, inválidas e estados de erro.
+- Verificar build Linux ARM64 e AMD64. Testar imagem e volume em runtime OCI.
+- Verificar telas de primeiro acesso e Dashboard em viewport desktop e móvel, nos três temas.
+
+## Fases seguintes
+
+Validar políticas, descoberta, DNS, listas, contadores, recuperação, backups e integração real conforme o checklist de homologação. Reproduzir as falhas em bancada antes de prosseguir para redes operacionais.
+
+## Inventário
+
+- Exercitar DHCP bound, ARP alcançável, IPv6, interface VLAN, estações Wi-Fi e ausência do pacote wireless.
+- Confirmar escopo explícito por interface e validar a rejeição de certificados desconhecidos.
+- Confirmar correlação IPv4/IPv6 por MAC, identificação OUI e ausência de atribuição OUI para MAC local.
+- Exercitar coletas parciais, perda de comunicação, transição para offline e preservação das correções.
+- Confirmar que inventário e edição exigem sessão e que a edição observa o controle de origem.
+- Verificar cartões, tabela, filtros e ficha em desktop e celular.
+
+O script `deploy/smoke-oci.sh` mede o tamanho local e uma amostra de CPU/RAM. Verifica TLS, criação do administrador, autenticação, inventário vazio e preservação da conta após recriar o container com o mesmo volume. Execute em runner nativo ARM64 e AMD64.
+
+Na revisão V3.4, repetir a queda e recuperação do endpoint simulado, mudança de IPv4, conservação de IPv6, SSID e estabilidade do ID, da primeira observação e da edição manual. Ao migrar uma base antiga, conferir a indicação de que o primeiro registro disponível é estimado.

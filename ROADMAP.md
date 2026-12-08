@@ -1,0 +1,20 @@
+# Plano de implementação
+
+1. Fundação — SQLite, autenticação inicial, navegação, temas, OCI e consulta de recursos.
+2. Dispositivos — DHCP, ARP, IPv6, OUI e histórico de identidade.
+3. Acesso — proteção administrativa, política desejada/aplicada e rollback.
+4. Horários — calendário, escopos e recuperação após reinício.
+5. DNS — UDP/TCP, categorias, diagnóstico e contingência.
+6. Listas externas — formatos, catálogo, precedência, atualização atômica e rollback.
+7. Banda — Simple Queues, deltas sem duplicação e validação do FastTrack.
+8. Dashboard — indicadores reais, rankings DNS, gráficos e relatórios.
+9. Administração — MFA, RBAC, auditoria, backup, retenção e PWA.
+10. Homologação física e benchmarks progressivos no RB5009.
+
+Avançar após testar as entregas da fase precedente.
+
+## Estado atual
+
+A validação local da fundação e o primeiro incremento de Dispositivos passaram em testes automatizados. A próxima validação é executar o inventário somente de leitura em bancada RB5009, incluindo a correlação entre DHCP, VLAN e Wi-Fi, antes de qualquer mudança de políticas no roteador.
+
+A publicação Beta1 usa GHCR. A distribuição futura pelo MikroTik Apps usa `jekitik.yaml` e `apps.yaml`, conforme o [plano de Apps](MIKROTIK-APPS.md). A validação inicial manual segue o [plano RB5009](RB5009-FIRST-INSTALL.md).

@@ -1,0 +1,17 @@
+# Decisões do projeto
+
+## Aprovadas na V3.4
+
+- Jekitik V1.0 Beta1, grafia visual JekiTik, gratuito e open source sob GNU GPLv3 (`GPL-3.0-only`).
+- Repositório público `andersonmarinm/jekitik`, GHCR e distribuição ARM64 prioritária e AMD64 complementar.
+- RB5009 com armazenamento externo já preparado pelo proprietário, sujeito à pré-verificação técnica.
+- Aplicação mobile-first, pt-BR, fuso America/Sao_Paulo, temas claro, escuro e automático, logotipo original e seis módulos.
+- Listas externas, incluindo catálogo StevenBlack quando revisado. Preparar `jekitik.yaml` e `apps.yaml` quando a configuração tiver sido validada no RouterOS.
+
+## Implementado e verificável
+
+A Fase 1 passou em testes locais em VM. O inventário da Fase 2 é somente leitura, com ID interno, registros persistentes e correções manuais. As imagens OCI da rodada anterior são mantidas com seus hashes. Uma distribuição atualizada deve apontar para a revisão de código correspondente.
+
+## Pendências de validação
+
+Benchmarks físicos, referência visual completa, configuração do catálogo Apps e publicação das imagens atualizadas. A instalação física depende da pré-verificação do equipamento e da autorização para as alterações propostas.

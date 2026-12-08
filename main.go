@@ -1,0 +1,329 @@
+package main
+
+import (
+	"context"
+	"crypto/pbkdf2"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"database/sql"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"io/fs"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"jekitik/internal/ui"
+	_ "modernc.org/sqlite"
+)
+
+const cookieName = "jekitik_session"
+
+type application struct {
+	db        *sql.DB
+	router    *router
+	secure    bool
+	bootstrap string
+	attempts  chan struct{}
+	inventory *inventory
+}
+
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+	dir := config("JEKITIK_DATA", "data")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	db, err := openDatabase(dir)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	router, err := configuredRouter()
+	if err != nil {
+		return err
+	}
+	addr := config("JEKITIK_LISTEN", "127.0.0.1:8080")
+	cert, key := os.Getenv("JEKITIK_TLS_CERT"), os.Getenv("JEKITIK_TLS_KEY")
+	if (cert == "") != (key == "") {
+		return errors.New("configure o certificado e a chave TLS juntos")
+	}
+	if cert == "" {
+		host, _, err := net.SplitHostPort(addr)
+		if err != nil || !net.ParseIP(host).IsLoopback() {
+			return errors.New("TLS é obrigatório fora da interface de loopback")
+		}
+	}
+	app := &application{db: db, router: router, secure: cert != "", bootstrap: os.Getenv("JEKITIK_SETUP_TOKEN"), attempts: make(chan struct{}, 1)}
+	app.inventory, err = configuredInventory(db, router)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go app.inventory.poll(ctx)
+	srv := &http.Server{Addr: addr, Handler: app.handler(), ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
+	log.Printf("Jekitik V1.0 Beta1 em %s", addr)
+	if app.secure {
+		return srv.ListenAndServeTLS(cert, key)
+	}
+	return srv.ListenAndServe()
+}
+
+func openDatabase(dir string) (*sql.DB, error) {
+	db, err := sql.Open("sqlite", filepath.Join(dir, "jekitik.db"))
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	if _, err := db.Exec(`PRAGMA journal_mode=WAL;
+ PRAGMA foreign_keys=ON;
+ CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY CHECK(id=1), username TEXT NOT NULL UNIQUE,
+  salt BLOB NOT NULL, password_hash BLOB NOT NULL
+ );
+ CREATE TABLE IF NOT EXISTS sessions (
+  token_hash BLOB PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+  expires_at INTEGER NOT NULL
+ );
+ CREATE TABLE IF NOT EXISTS devices (
+  mac TEXT PRIMARY KEY, observed TEXT NOT NULL, last_seen INTEGER NOT NULL,
+  online INTEGER NOT NULL DEFAULT 0, overrides TEXT NOT NULL DEFAULT '{}'
+
+ );
+ CREATE TABLE IF NOT EXISTS device_identity (
+  mac TEXT PRIMARY KEY REFERENCES devices(mac) ON DELETE CASCADE,
+  id TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+  first_seen INTEGER NOT NULL,
+  first_seen_estimated INTEGER NOT NULL DEFAULT 0
+ );
+ INSERT OR IGNORE INTO device_identity(mac,first_seen,first_seen_estimated)
+ SELECT mac,last_seen,1 FROM devices;`); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return db, nil
+}
+
+func config(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
+}
+
+func (a *application) handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/session", a.session)
+	mux.HandleFunc("POST /api/setup", a.credentials(true))
+	mux.HandleFunc("POST /api/login", a.credentials(false))
+	mux.HandleFunc("POST /api/logout", a.logout)
+	mux.HandleFunc("GET /api/router", a.routerStatus)
+	mux.HandleFunc("GET /api/devices", a.admin(a.listDevices))
+	mux.HandleFunc("POST /api/devices/{key}", a.admin(a.updateDevice))
+	assets := ui.Files()
+	mux.Handle("GET /", http.FileServerFS(assets))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !a.secure {
+			host, _, err := net.SplitHostPort(r.Host)
+			if err != nil || (host != "localhost" && !net.ParseIP(host).IsLoopback()) {
+				http.Error(w, "Host inválido.", http.StatusBadRequest)
+				return
+			}
+		}
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; form-action 'self'")
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			w.Header().Set("Cache-Control", "no-store")
+			if r.Method == http.MethodPost {
+				origin, err := url.Parse(r.Header.Get("Origin"))
+				scheme := "http"
+				if a.secure {
+					scheme = "https"
+				}
+				if err != nil || origin.Scheme != scheme || !strings.EqualFold(origin.Host, r.Host) || r.Header.Get("Content-Type") != "application/json" {
+					respond(w, 403, map[string]string{"error": "Origem da solicitação inválida."})
+					return
+				}
+			}
+		} else if r.URL.Path == "/" {
+			if _, err := fs.Stat(assets, "index.html"); err != nil {
+				http.Error(w, "Compile a interface com npm --prefix web run build.", 503)
+				return
+			}
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+func respond(w http.ResponseWriter, code int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(data)
+}
+
+func (a *application) username(r *http.Request) string {
+	cookie, err := r.Cookie(cookieName)
+	if err != nil {
+		return ""
+	}
+	digest := sha256.Sum256([]byte(cookie.Value))
+	var name string
+	_ = a.db.QueryRowContext(r.Context(), `SELECT username FROM users JOIN sessions ON users.id=sessions.user_id
+ WHERE token_hash=? AND expires_at>?`, digest[:], time.Now().Unix()).Scan(&name)
+	return name
+}
+
+func (a *application) session(w http.ResponseWriter, r *http.Request) {
+	var count int
+	if err := a.db.QueryRowContext(r.Context(), "SELECT count(*) FROM users").Scan(&count); err != nil {
+		respond(w, 500, map[string]string{"error": "Banco indisponível."})
+		return
+	}
+	respond(w, 200, map[string]any{"username": a.username(r), "setup": count == 0, "setupEnabled": len(a.bootstrap) >= 24})
+}
+
+func (a *application) credentials(setup bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case a.attempts <- struct{}{}:
+			defer func() { <-a.attempts }()
+		default:
+			respond(w, 429, map[string]string{"error": "Aguarde antes de tentar novamente."})
+			return
+		}
+		var input struct{ Username, Password, Token string }
+		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+		if err := decoder.Decode(&input); err != nil || decoder.Decode(new(any)) != io.EOF {
+			respond(w, 400, map[string]string{"error": "Formulário inválido."})
+			return
+		}
+		input.Username = strings.TrimSpace(input.Username)
+		if len(input.Username) < 3 || len(input.Username) > 64 || len(input.Password) < 12 || len(input.Password) > 256 {
+			respond(w, 400, map[string]string{"error": "Use um usuário de 3 a 64 caracteres e uma senha de 12 a 256 bytes."})
+			return
+		}
+		var salt = make([]byte, 16)
+		var expected = make([]byte, 32)
+		if setup {
+			if len(a.bootstrap) < 24 || subtle.ConstantTimeCompare([]byte(input.Token), []byte(a.bootstrap)) != 1 {
+				respond(w, 403, map[string]string{"error": "Token de instalação inválido."})
+				return
+			}
+			rand.Read(salt)
+		} else {
+			err := a.db.QueryRowContext(r.Context(), "SELECT salt,password_hash FROM users WHERE username=?", input.Username).Scan(&salt, &expected)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				respond(w, 500, map[string]string{"error": "Banco indisponível."})
+				return
+			}
+		}
+		derived, err := pbkdf2.Key(sha256.New, input.Password, salt, 600000, 32)
+		if err != nil {
+			respond(w, 500, map[string]string{"error": "Falha na autenticação."})
+			return
+		}
+		if !setup && subtle.ConstantTimeCompare(derived, expected) != 1 {
+			timer := time.NewTimer(time.Second)
+			defer timer.Stop()
+			select {
+			case <-timer.C:
+			case <-r.Context().Done():
+				return
+			}
+			respond(w, 401, map[string]string{"error": "Usuário ou senha inválidos."})
+			return
+		}
+		if err := a.issueSession(r.Context(), w, input.Username, setup, salt, derived); err != nil {
+			if errors.Is(err, errSetupDone) {
+				respond(w, 409, map[string]string{"error": "O primeiro acesso já foi configurado."})
+				return
+			}
+			respond(w, 500, map[string]string{"error": "Falha ao gravar a sessão."})
+			return
+		}
+		respond(w, 200, map[string]string{"username": input.Username})
+	}
+}
+
+var errSetupDone = errors.New("first access already configured")
+
+func (a *application) issueSession(ctx context.Context, w http.ResponseWriter, name string, setup bool, salt, hash []byte) error {
+	raw := make([]byte, 32)
+	rand.Read(raw)
+	token := base64.RawURLEncoding.EncodeToString(raw)
+	digest := sha256.Sum256([]byte(token))
+	expires := time.Now().Add(12 * time.Hour)
+	tx, err := a.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if setup {
+		result, err := tx.ExecContext(ctx, "INSERT INTO users VALUES(1,?,?,?) ON CONFLICT(id) DO NOTHING", name, salt, hash)
+		if err != nil {
+			return err
+		}
+		if rows, err := result.RowsAffected(); err != nil || rows != 1 {
+			return errSetupDone
+		}
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE expires_at<=?", time.Now().Unix()); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "INSERT INTO sessions VALUES(?,1,?)", digest[:], expires.Unix()); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	a.setCookie(w, token, expires, 0)
+	return nil
+}
+
+func (a *application) setCookie(w http.ResponseWriter, value string, expires time.Time, maxAge int) {
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: value, Path: "/", HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteStrictMode, Expires: expires, MaxAge: maxAge})
+}
+
+func (a *application) logout(w http.ResponseWriter, r *http.Request) {
+	if cookie, err := r.Cookie(cookieName); err == nil {
+		digest := sha256.Sum256([]byte(cookie.Value))
+		if _, err := a.db.ExecContext(r.Context(), "DELETE FROM sessions WHERE token_hash=?", digest[:]); err != nil {
+			respond(w, 500, map[string]string{"error": "Falha ao revogar a sessão."})
+			return
+		}
+	}
+	a.setCookie(w, "", time.Unix(0, 0), -1)
+	respond(w, 200, map[string]bool{"ok": true})
+}
+
+func (a *application) routerStatus(w http.ResponseWriter, r *http.Request) {
+	if a.username(r) == "" {
+		respond(w, 401, map[string]string{"error": "Entre para consultar o diagnóstico."})
+		return
+	}
+	if a.router == nil {
+		respond(w, 200, map[string]string{"status": "unconfigured"})
+		return
+	}
+	resource, err := a.router.resource(r.Context())
+	if err != nil {
+		respond(w, 502, map[string]string{"error": "Não foi possível consultar o RouterOS. Verifique a conexão, o certificado e a conta de leitura."})
+		return
+	}
+	respond(w, 200, map[string]any{"status": "connected", "resource": resource})
+}

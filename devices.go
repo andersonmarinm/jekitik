@@ -1,0 +1,383 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"encoding/csv"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/netip"
+	"os"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+)
+
+type observation struct {
+	Hostname   string   `json:"hostname"`
+	Vendor     string   `json:"vendor"`
+	Kind       string   `json:"kind"`
+	Confidence string   `json:"confidence"`
+	Private    bool     `json:"private"`
+	Addresses  []string `json:"addresses"`
+	Interfaces []string `json:"interfaces"`
+	SSIDs      []string `json:"ssids"`
+	VLANs      []string `json:"vlans"`
+}
+
+type deviceOverrides struct {
+	Name   string `json:"name"`
+	Vendor string `json:"vendor"`
+	Kind   string `json:"kind"`
+	Icon   string `json:"icon"`
+}
+
+type device struct {
+	ID                 string    `json:"id"`
+	MAC                string    `json:"mac"`
+	FirstSeen          time.Time `json:"firstSeen"`
+	FirstSeenEstimated bool      `json:"firstSeenEstimated"`
+	observation
+	Overrides deviceOverrides `json:"overrides"`
+	Online    bool            `json:"online"`
+	LastSeen  time.Time       `json:"lastSeen"`
+}
+
+type inventory struct {
+	db       *sql.DB
+	router   *router
+	managed  map[string]bool
+	oui      map[string]string
+	mu       sync.RWMutex
+	state    string
+	lastSync time.Time
+}
+
+func configuredInventory(db *sql.DB, router *router) (*inventory, error) {
+	i := &inventory{db: db, router: router, managed: map[string]bool{}, state: "unconfigured"}
+	for name := range strings.SplitSeq(os.Getenv("JEKITIK_MANAGED_INTERFACES"), ",") {
+		if name = strings.TrimSpace(name); name != "" {
+			i.managed[name] = true
+		}
+	}
+	if path := os.Getenv("JEKITIK_OUI_CSV"); path != "" {
+		file, err := os.Open(path)
+		if err != nil {
+			return nil, err
+		}
+		defer file.Close()
+		i.oui, err = readOUI(file)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return i, nil
+}
+
+func readOUI(input io.Reader) (map[string]string, error) {
+	const maxSize = 16 << 20
+	limited := &io.LimitedReader{R: input, N: maxSize + 1}
+	rows := csv.NewReader(limited)
+	header, err := rows.Read()
+	if err != nil {
+		return nil, err
+	}
+	assignment := slices.Index(header, "Assignment")
+	vendor := slices.Index(header, "Organization Name")
+	if assignment < 0 || vendor < 0 {
+		return nil, errors.New("CSV OUI precisa de Assignment e Organization Name")
+	}
+	result := map[string]string{}
+	for {
+		row, err := rows.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		prefix := strings.ToUpper(strings.TrimSpace(row[assignment]))
+		if decoded, err := hex.DecodeString(prefix); err == nil && len(decoded) == 3 {
+			result[prefix] = strings.TrimSpace(row[vendor])
+		}
+	}
+	if limited.N <= 0 {
+		return nil, errors.New("CSV OUI excede o limite de 16 MiB")
+	}
+	return result, nil
+}
+
+func (i *inventory) poll(ctx context.Context) {
+	if i.router == nil || len(i.managed) == 0 {
+		return
+	}
+	ticker := time.NewTicker(time.Minute)
+	defer ticker.Stop()
+	for {
+		scan, cancel := context.WithTimeout(ctx, 25*time.Second)
+		rows, partial, err := i.discover(scan)
+		if err == nil {
+			err = i.save(scan, rows, !partial, time.Now().UTC())
+		}
+		cancel()
+		i.mu.Lock()
+		switch {
+		case err != nil:
+			i.state = "error"
+			log.Print("Falha na sincronização do inventário RouterOS")
+		case partial:
+			i.state, i.lastSync = "partial", time.Now().UTC()
+		default:
+			i.state, i.lastSync = "connected", time.Now().UTC()
+		}
+		i.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+type discoverySource struct {
+	path, properties string
+}
+
+func (i *inventory) discover(ctx context.Context) (map[string]observation, bool, error) {
+	sources := []discoverySource{
+		{"ip/dhcp-server", "name,interface"},
+		{"interface/vlan", "name,vlan-id"},
+		{"ip/dhcp-server/lease", "active-address,active-mac-address,active-server,server,host-name,status"},
+		{"ip/arp", "address,mac-address,interface,status,complete,invalid,dynamic"},
+		{"ipv6/neighbor", "address,mac-address,interface,status"},
+		{"interface/wifi/registration-table", "mac-address,interface,ssid"},
+		{"interface/wireless/registration-table", "mac-address,interface,ssid"},
+	}
+	results := make([][]map[string]string, len(sources))
+	failures := make([]error, len(sources))
+	var group sync.WaitGroup
+	for index, source := range sources {
+		group.Go(func() {
+			results[index], failures[index] = i.router.read(ctx, "/rest/"+source.path, source.properties)
+		})
+	}
+	group.Wait()
+	if failures[2] != nil && failures[3] != nil && failures[4] != nil && failures[5] != nil && failures[6] != nil {
+		return nil, false, errors.New("fontes de inventário indisponíveis")
+	}
+	servers, vlans := map[string]string{}, map[string]string{}
+	for _, row := range results[0] {
+		servers[row["name"]] = row["interface"]
+	}
+	for _, row := range results[1] {
+		vlans[row["name"]] = row["vlan-id"]
+	}
+	devices := map[string]observation{}
+	collect := func(mac, iface, address, hostname, ssid string) {
+		hardware, err := net.ParseMAC(mac)
+		if !i.managed[iface] || err != nil || len(hardware) != 6 || hardware[0]&1 != 0 || hardware.String() == "00:00:00:00:00:00" {
+			return
+		}
+		key := hardware.String()
+		o, found := devices[key]
+		if !found {
+			o = observation{Private: hardware[0]&2 != 0, Confidence: "desconhecido", Addresses: []string{}, Interfaces: []string{}, VLANs: []string{}, SSIDs: []string{}}
+			if !o.Private {
+				o.Vendor = i.oui[strings.ToUpper(hex.EncodeToString(hardware[:3]))]
+				if o.Vendor != "" {
+					o.Confidence = "provável"
+				}
+			}
+		}
+		if ip, err := netip.ParseAddr(address); err == nil && (ip.IsGlobalUnicast() || ip.IsLinkLocalUnicast()) {
+			o.Addresses = addUnique(o.Addresses, ip.String())
+		}
+		o.Interfaces = addUnique(o.Interfaces, iface)
+		o.VLANs = addUnique(o.VLANs, vlans[iface])
+		o.SSIDs = addUnique(o.SSIDs, strings.TrimSpace(ssid))
+		if o.Hostname == "" {
+			o.Hostname = strings.TrimSpace(hostname)
+			if kind := hostnameKind(o.Hostname); kind != "" {
+				o.Kind = kind
+				o.Confidence = "provável"
+			}
+		}
+		devices[key] = o
+	}
+	for _, row := range results[2] {
+		if row["status"] == "bound" {
+			server := row["active-server"]
+			if server == "" {
+				server = row["server"]
+			}
+			collect(row["active-mac-address"], servers[server], row["active-address"], row["host-name"], "")
+		}
+	}
+	for _, row := range results[3] {
+		if row["invalid"] != "true" && (row["status"] == "reachable" || row["status"] == "" && row["complete"] == "true" && row["dynamic"] == "true") {
+			collect(row["mac-address"], row["interface"], row["address"], "", "")
+		}
+	}
+	for _, row := range results[4] {
+		if row["status"] == "reachable" {
+			collect(row["mac-address"], row["interface"], row["address"], "", "")
+		}
+	}
+	for _, index := range []int{5, 6} {
+		for _, row := range results[index] {
+			collect(row["mac-address"], row["interface"], "", "", row["ssid"])
+		}
+	}
+	partial := slices.ContainsFunc(failures[:5], func(err error) bool { return err != nil })
+	return devices, partial, nil
+}
+
+func hostnameKind(name string) string {
+	first, _, _ := strings.Cut(strings.ToLower(name), ".")
+	for _, kind := range []string{"iphone", "ipad", "macbook", "imac", "android", "samsung", "motorola", "xiaomi", "windows10", "windows11", "macos", "linux", "desktop", "notebook", "printer", "server", "camera", "iot", "router", "switch", "xbox", "playstation", "nintendo", "appletv", "smarttv"} {
+		if first == kind || strings.HasPrefix(first, kind+"-") {
+			return kind
+		}
+	}
+	return ""
+}
+
+func addUnique(values []string, value string) []string {
+	if value == "" || slices.Contains(values, value) {
+		return values
+	}
+	return append(values, value)
+}
+
+func (i *inventory) save(ctx context.Context, rows map[string]observation, complete bool, now time.Time) error {
+	tx, err := i.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if complete {
+		if _, err := tx.ExecContext(ctx, "UPDATE devices SET online=0 WHERE online=1 AND last_seen < ?", now.Add(-3*time.Minute).Unix()); err != nil {
+			return err
+		}
+	}
+	for mac, record := range rows {
+		slices.Sort(record.Addresses)
+		slices.Sort(record.Interfaces)
+		slices.Sort(record.VLANs)
+		slices.Sort(record.SSIDs)
+		raw, err := json.Marshal(record)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO devices(mac,observed,last_seen,online) VALUES(?,?,?,1)
+  ON CONFLICT(mac) DO UPDATE SET observed=excluded.observed,last_seen=excluded.last_seen,online=1`, mac, raw, now.Unix()); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO device_identity(mac,first_seen)
+ SELECT mac,last_seen FROM devices WHERE last_seen=?`, now.Unix()); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (a *application) admin(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if a.username(r) == "" {
+			respond(w, 401, map[string]string{"error": "Entre com a conta administrativa."})
+			return
+		}
+		next(w, r)
+	}
+}
+
+func (a *application) listDevices(w http.ResponseWriter, r *http.Request) {
+	rows, err := a.db.QueryContext(r.Context(), `SELECT d.mac,observed,last_seen,online,overrides,i.id,i.first_seen,i.first_seen_estimated FROM devices d JOIN device_identity i ON i.mac=d.mac ORDER BY d.mac`)
+	if err != nil {
+		deviceDBError(w)
+		return
+	}
+	defer rows.Close()
+	devices := []device{}
+	for rows.Next() {
+		var d device
+		var seen, firstSeen int64
+		var observed, overrides []byte
+		if err := rows.Scan(&d.MAC, &observed, &seen, &d.Online, &overrides, &d.ID, &firstSeen, &d.FirstSeenEstimated); err != nil {
+			deviceDBError(w)
+			return
+		}
+		if json.Unmarshal(observed, &d.observation) != nil || json.Unmarshal(overrides, &d.Overrides) != nil {
+			deviceDBError(w)
+			return
+		}
+		d.LastSeen = time.Unix(seen, 0).UTC()
+		d.FirstSeen = time.Unix(firstSeen, 0).UTC()
+		if d.SSIDs == nil {
+			d.SSIDs = []string{}
+		}
+		if d.Overrides.Kind != "" || d.Overrides.Vendor != "" {
+			d.Confidence = "confirmado pelo administrador"
+		}
+		devices = append(devices, d)
+	}
+	if rows.Err() != nil {
+		deviceDBError(w)
+		return
+	}
+	state := "unconfigured"
+	var lastSync time.Time
+	if a.inventory != nil {
+		a.inventory.mu.RLock()
+		state, lastSync = a.inventory.state, a.inventory.lastSync
+		a.inventory.mu.RUnlock()
+	}
+	respond(w, 200, map[string]any{"devices": devices, "state": state, "lastSync": lastSync})
+}
+
+func (a *application) updateDevice(w http.ResponseWriter, r *http.Request) {
+	var input deviceOverrides
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(&input) != nil || decoder.Decode(new(any)) != io.EOF {
+		respond(w, 400, map[string]string{"error": "Identificação inválida."})
+		return
+	}
+	for _, field := range []*string{&input.Name, &input.Vendor, &input.Kind, &input.Icon} {
+		*field = strings.TrimSpace(*field)
+		if len(*field) > 120 {
+			respond(w, 400, map[string]string{"error": "Use até 120 bytes por campo."})
+			return
+		}
+	}
+	raw, err := json.Marshal(input)
+	if err != nil {
+		deviceDBError(w)
+		return
+	}
+	result, err := a.db.ExecContext(r.Context(), "UPDATE devices SET overrides=? WHERE mac=? OR mac=(SELECT mac FROM device_identity WHERE id=?)", raw, r.PathValue("key"), r.PathValue("key"))
+	if err != nil {
+		deviceDBError(w)
+		return
+	}
+	modified, err := result.RowsAffected()
+	if err != nil {
+		deviceDBError(w)
+		return
+	}
+	if modified == 0 {
+		respond(w, 404, map[string]string{"error": "Dispositivo não encontrado."})
+		return
+	}
+	respond(w, 200, input)
+}
+
+func deviceDBError(w http.ResponseWriter) {
+	respond(w, 500, map[string]string{"error": "Inventário indisponível."})
+}

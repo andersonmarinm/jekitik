@@ -1,0 +1,19 @@
+# Integração RouterOS
+
+A fundação usa GET /rest/system/resource com usuário dedicado de leitura, REST seguro e certificado confiável. Configure JEKITIK_ROUTER_URL, JEKITIK_ROUTER_USER e JEKITIK_ROUTER_PASSWORD. Para autoridade privada, use JEKITIK_ROUTER_CA com caminho para o PEM. As credenciais são fornecidas ao processo e redirecionamentos são recusados.
+
+A próxima fase consultará DHCP, ARP e vizinhança IPv6. Para fases de escrita, implementar prévia, backup, gerenciamento por objetos próprios, teste de conectividade e rollback. Preservar regras existentes e acesso administrativo. Políticas com impacto operacional exigem autorização no ambiente de implantação.
+
+[Documentação oficial REST](https://help.mikrotik.com/docs/spaces/ROS/pages/47579162/REST%20API)
+
+## Inventário de dispositivos
+
+Configure `JEKITIK_MANAGED_INTERFACES` como uma lista separada por vírgulas dos nomes exatos das interfaces RouterOS que pertencem à rede gerenciada. A coleta ocorre ao iniciar e a cada minuto. DHCP ativa é associada à interface do servidor. ARP e vizinhança IPv6 usam registros observados como alcançáveis e Wi-Fi usa estações registradas. Consulte também as interfaces VLAN para identificar seus IDs. As duas implementações de Wi-Fi são opcionais. Equipamentos com bridge VLAN filtering, Wi-Fi gerenciado por outro equipamento ou referências por porta precisam de ensaio de topologia.
+
+MAC é a chave dentro desta instalação dedicada a um roteador. IPs são atualizados ao observar o mesmo MAC. MACs localmente administrados não recebem atribuição de fabricante pela OUI, e rotações podem gerar registros separados. Depois de três minutos sem evidência, uma coleta completa marca a entrada offline. Coletas parciais ou falhas mantêm o último estado conhecido. Um lease DHCP ativo indica concessão válida e pode permanecer bound com o cliente ausente. O indicador online representa a última evidência disponível.
+
+Opcionalmente, aponte `JEKITIK_OUI_CSV` para o CSV MA-L obtido pelo administrador, com colunas `Assignment` e `Organization Name`. O produto não inclui a base. OUI indica a entidade registrada. A inferência por nomes de host e por OUI é provável. Correções manuais persistem separadas das observações.
+
+[Manual DHCP Server](https://manual.mikrotik.com/docs/network-management/dhcp/server/) · [Manual Wi-Fi](https://manual.mikrotik.com/docs/wireless/wifi/) · [IEEE Registration Authority](https://standards.ieee.org/products-programs/regauth/)
+
+A API do Jekitik fornece ID interno persistente separado de MAC e IP. A primeira observação é preservada. Em bases anteriores à V3.4, a migração usa a última evidência previamente registrada como estimativa e a interface identifica essa limitação. A descoberta captura o SSID quando o registro Wi‑Fi o fornece.
