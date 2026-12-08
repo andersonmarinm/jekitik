@@ -1,0 +1,77 @@
+package main
+
+import (
+ "context"
+ "errors"
+ "encoding/json"
+ "net/http"
+ "net/http/httptest"
+ "os"
+ "path/filepath"
+ "strings"
+ "testing"
+)
+
+func TestOnboardingValidationAndSecret(t *testing.T){
+ c:=onboardingConfig{URL:"https://router.example.local:8443",Source:"192.168.88.10",Password:strings.Repeat("a",64)}
+ if err:=validateOnboarding(c);err!=nil{t.Fatal(err)}
+ for _, bad:=range []string{"http://router","https://user:pass@router","https://router/rest","https://router?x=1","https://router:99999"} {
+  b:=c;b.URL=bad;if validateOnboarding(b)==nil{t.Fatal("invalid URL accepted")}
+ }
+ b:=c;b.Source="192.168.88.10; /user/remove";if validateOnboarding(b)==nil{t.Fatal("injection accepted")}
+ if _,err:=privateRouterDial(context.Background(),"tcp","127.0.0.1:443");err==nil{t.Fatal("loopback allowed")}
+ if _,err:=privateRouterDial(context.Background(),"tcp","1.1.1.1:443");err==nil{t.Fatal("public destination allowed")}
+ dir:=t.TempDir()
+ if err:=saveOnboarding(dir,"router-pending.json",c);err!=nil{t.Fatal(err)}
+ stored,err:=readOnboarding(dir,"router-pending.json");if err!=nil||stored!=c{t.Fatal("pending not preserved")}
+ if err:=os.Chmod(filepath.Join(dir,"router-pending.json"),0644);err!=nil{t.Fatal(err)}
+ if _,err:=readOnboarding(dir,"router-pending.json");err==nil{t.Fatal("insecure permissions accepted")}
+ if _,err:=readOnboarding(dir,"missing.json");!errors.Is(err,os.ErrNotExist){t.Fatal("missing file not distinguished")}
+ script:=integrationScript(c)
+ for _,expected:=range []string{"policy=read,api,rest-api","192.168.88.10","password=\""+c.Password+"\"","nao sobrescrito"}{if !strings.Contains(script,expected){t.Fatal("script invariant failed")}}
+ if strings.Contains(script,"policy=read,write")||strings.Contains(script,"/ip/service/set"){t.Fatal("unexpected write policy or service change")}
+}
+func TestOnboardingRequiresAuthentication(t *testing.T){
+ db,err:=openDatabase(t.TempDir());if err!=nil{t.Fatal(err)};defer db.Close()
+ app:=&application{db:db,secure:true}
+ req:=httptest.NewRequest(http.MethodPost,"https://portal.example/api/onboarding/generate",strings.NewReader("{}"))
+ req.Header.Set("Origin","https://portal.example");req.Header.Set("Content-Type","application/json")
+ w:=httptest.NewRecorder();app.handler().ServeHTTP(w,req)
+ if w.Code!=401||strings.Contains(w.Body.String(),"password"){t.Fatal("unauthenticated request not rejected")}
+}
+
+func TestOnboardingAuthenticatedGeneration(t *testing.T){
+ dir:=t.TempDir()
+ db,err:=openDatabase(dir);if err!=nil{t.Fatal(err)};defer db.Close()
+ inv,err:=configuredInventory(db,nil);if err!=nil{t.Fatal(err)}
+ app:=&application{db:db,secure:true,dataDir:dir,inventory:inv,bootstrap:"fixture-installation-token-only",attempts:make(chan struct{},1)}
+ handler:=app.handler()
+ const origin="https://portal.example"
+ post:=func(path,body string,cookie *http.Cookie,want int)*httptest.ResponseRecorder{
+  t.Helper()
+  req:=httptest.NewRequest(http.MethodPost,origin+path,strings.NewReader(body))
+  req.Header.Set("Origin",origin);req.Header.Set("Content-Type","application/json")
+  if cookie!=nil{req.AddCookie(cookie)}
+  w:=httptest.NewRecorder();handler.ServeHTTP(w,req)
+  if w.Code!=want{t.Fatalf("%s: expected %d, got %d",path,want,w.Code)}
+  if w.Header().Get("Cache-Control")!="no-store"{t.Fatal("API cacheable")}
+  return w
+ }
+ cookie:=post("/api/setup",`{"username":"operador","password":"test-password-only","token":"fixture-installation-token-only"}`,nil,200).Result().Cookies()[0]
+ const input=`{"URL":"https://router.example.local","Source":"192.168.88.10","CA":""}`
+ generate:=func()string{
+  w:=post("/api/onboarding/generate",input,cookie,200)
+  var output map[string]string
+  if json.Unmarshal(w.Body.Bytes(),&output)!=nil||output["script"]==""{t.Fatal("missing script")}
+  return output["script"]
+ }
+ first:=generate()
+ pending,err:=readOnboarding(dir,"router-pending.json")
+ if err!=nil||!secretPattern.MatchString(pending.Password)||!strings.Contains(first,pending.Password){t.Fatal("generated secret missing")}
+ if second:=generate();second!=first{t.Fatal("retry changed pending secret")}
+ post("/api/onboarding/generate",`{"URL":"https://router.example.local","Source":"192.168.88.11"}`,cookie,409)
+ app.router=&router{}
+ post("/api/onboarding/generate",input,cookie,409)
+ post("/api/onboarding/connect","{}",cookie,409)
+ if _,err=os.Stat(filepath.Join(dir,"router-connection.json"));!errors.Is(err,os.ErrNotExist){t.Fatal("untested credential activated")}
+}

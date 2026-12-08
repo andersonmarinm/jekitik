@@ -52,3 +52,7 @@ O catálogo de ensaio referencia a revisão V3.9 R1. A instalação pelo menu Ap
 ## Integração por script — candidata de bancada
 
 Consulte [o roteiro](deploy/INTEGRATION-SCRIPT.md), [o script](deploy/jekitik-integrate.rsc) e [a definição individual experimental](deploy/apps/jekitik-integration-test.yaml). O catálogo normal permanece inalterado operacionalmente. A candidata usa um segundo secret, exclusivo da API, e não reutiliza bootstrap. O ensaio físico está pendente.
+
+## Candidata consolidada V4.6 R1
+
+Reúne o assistente autenticado e a interface compacta. A publicação e a atualização do catálogo exigem validação do digest; a homologação no RouterOS permanece pendente.

@@ -126,3 +126,7 @@ A imagem experimental multiarch está disponível como `ghcr.io/andersonmarinm/j
 ## V3.9 R1
 
 A interface inclui navegação mobile e instalação como PWA. Consulte [Instalação PWA](PWA-GUIDE.md) e [Homologação mobile](MOBILE-HOMOLOGATION.md).
+
+## Candidata V4.6 R1 — revisão de teste
+
+Esta branch reúne o assistente de primeiro acesso e a interface compacta com navegação por SSID. A publicação da imagem candidata depende da aprovação de todos os jobs CI e do ambiente ghcr-beta. O catálogo operacional permanece na V3.9 R1 até verificação do digest. Descoberta exclusivamente pela Registration Table, base OUI, gráficos reais e homologação física ainda estão pendentes.
