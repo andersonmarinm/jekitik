@@ -1,0 +1,38 @@
+# CANDIDATA DE BANCADA: instalação nova independente; não substituir App existente.
+# O secret REST só é conectado ao processo pelo script após a criação da conta.
+# Pré-requisito obrigatório: crie no RouterOS uma conta REST dedicada.
+# Usuário recomendado: jekitik | grupo: jekitik-read | policies: read,api,rest-api.
+# Senha: forte e única, definida pelo administrador; não há senha universal.
+# Habilite www-ssl com certificado confiável e restrinja o acesso ao IP do container.
+# Configure JEKITIK_ROUTER_URL, JEKITIK_ROUTER_USER e JEKITIK_ROUTER_PASSWORD_FILE
+# conjuntamente no container (veja o README). Não inclua credenciais neste YAML.
+# O token bootstrap do primeiro acesso ao portal é independente da senha REST.
+# Esta definição instala o portal; não cria o usuário RouterOS automaticamente.
+# Guia: https://github.com/andersonmarinm/jekitik#configuração-obrigatória--rest-api-do-mikrotik
+name: jekitik
+descr: "Jekitik Beta1 — candidata de bancada com secret REST separado; execute jekitik-integrate.rsc após instalar."
+category: networking
+icon: https://raw.githubusercontent.com/andersonmarinm/jekitik/main/web/public/icons/jekitik-192.png
+page: https://github.com/andersonmarinm/jekitik
+auto-update: false
+supported-archs: [arm64, x86]
+services:
+  portal:
+    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.9-r1
+    user: "65532:65532"
+    restart: unless-stopped
+    expose: ["8443"]
+    environment:
+      JEKITIK_TLS_HOST: "[containerIP]"
+      JEKITIK_SETUP_TOKEN_FILE: /run/secrets/bootstrap
+    secrets: [bootstrap, router_password]
+    volumes: ["data:/data"]
+secrets:
+  bootstrap:
+  router_password:
+volumes:
+  data:
+networks:
+  default:
+    name: lan
+    external: true

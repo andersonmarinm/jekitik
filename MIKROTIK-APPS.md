@@ -42,3 +42,7 @@ O manual 7.26 documenta supported-archs arm64 e x86 (para o manifesto OCI linux/
 ## V3.9 R1
 
 O catálogo de ensaio referencia a revisão V3.9 R1. A instalação pelo menu Apps permanece pendente de bancada independente.
+
+## Integração por script — candidata de bancada
+
+Consulte [o roteiro](deploy/INTEGRATION-SCRIPT.md), [o script](deploy/jekitik-integrate.rsc) e [a definição individual experimental](deploy/apps/jekitik-integration-test.yaml). O catálogo normal permanece inalterado operacionalmente. A candidata usa um segundo secret, exclusivo da API, e não reutiliza bootstrap. O ensaio físico está pendente.

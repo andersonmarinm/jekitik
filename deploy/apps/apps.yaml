@@ -1,3 +1,5 @@
+# Prévia de integração automatizada (instalação nova de bancada):
+# https://github.com/andersonmarinm/jekitik/blob/main/deploy/INTEGRATION-SCRIPT.md
 # Pré-requisito obrigatório: crie no RouterOS uma conta REST dedicada.
 # Usuário recomendado: jekitik | grupo: jekitik-read | policies: read,api,rest-api.
 # Senha: forte e única, definida pelo administrador; não há senha universal.
