@@ -78,3 +78,15 @@ Amostras de inventário vazio na VM Colima. AMD64 foi executada em tradução no
 ## V3.5
 
 O código está publicado em [andersonmarinm/jekitik](https://github.com/andersonmarinm/jekitik), branch main, com licença reconhecida pelo GitHub. O primeiro CI sinalizou timeout na inicialização do Chrome. O teste foi ajustado para o runner isolado. Os TARs anteriores foram preservados.
+
+### Resultado do CI e distribuição
+
+O [workflow V3.5](https://github.com/andersonmarinm/jekitik/actions/runs/48096970614) passou em verificação, smoke tests ARM64 e AMD64 em runners nativos e envio ao GHCR. O código compilado corresponde ao commit `0475fc8ce6be97186277274e308e010c4e04d1c2`. O download anônimo verificou todas as camadas de ambas as plataformas e a presença de SBOM SPDX e metadados de GPL-3.0-only.
+
+| Referência | Digest OCI |
+|---|---|
+| `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1` | `sha256:7f736c3be4b81695a0894a125f0c1523f74b4cc5d31d3851c7404299b8a0e59d` |
+| Manifest ARM64 | `sha256:15aa463724a86766bae8c490159ff90953fe1ab0be9b984dd7e1a5dedb07a3be` |
+| Manifest AMD64 | `sha256:210cccc5dad9a5f1f9738e99c6bf62c4bba84c8958d87789f563a2e27dd408d3` |
+
+A pré-verificação física somente leitura foi concluída e o plano está em documento privado. A importação da imagem, os testes de execução no RB5009 e a homologação física aguardam autorização de instalação.
