@@ -22,3 +22,5 @@ A publicação Beta1 usa GHCR. A distribuição futura pelo MikroTik Apps usa `j
 ## V3.5
 
 Fase 3 iniciada com prévia, períodos e histórico em Dry Run. O executor em memória reconcilia a lista IPv4/IPv6 do dispositivo e ensaia a reversão dos deltas. O próximo marco é concluir o ensaio físico das fases 1 e 2 com a integração de leitura.
+
+Na Fase 3, o planejamento de conexões estabelecidas considera a origem anterior ao NAT, o vínculo com o dispositivo, a saída para internet, endereços protegidos e FastTrack. A validação usa conexões sintéticas. Restam o adaptador de escrita RouterOS, a comprovação de precedência das regras, releitura de identidade antes de agir e auditoria das operações efetivas. A remoção de conexão estabelecida exige tratamento separado do rollback de regras, pois uma sessão TCP encerrada depende de reconexão pelos clientes.

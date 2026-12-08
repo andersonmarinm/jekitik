@@ -32,6 +32,13 @@ jobs:
       - run: go mod verify
       - run: go vet ./...
       - run: go test -race ./...
+      - name: Preparar Chrome for Testing
+        run: |
+          endpoint=https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json
+          download=$(curl -fsSL --retry 3 "$endpoint" | jq -er '.channels.Stable.downloads.chrome[] | select(.platform=="linux64").url')
+          curl -fsSL --retry 3 "$download" -o "$RUNNER_TEMP/chrome.zip"
+          unzip -q "$RUNNER_TEMP/chrome.zip" -d "$RUNNER_TEMP"
+          echo "CHROME_BIN=$RUNNER_TEMP/chrome-linux64/chrome" >> "$GITHUB_ENV"
       - name: Validar interface no Chrome
         run: |
           go build -o "$RUNNER_TEMP/jekitik" .

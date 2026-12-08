@@ -23,8 +23,8 @@ const chromeArgs = process.env.GITHUB_ACTIONS === 'true' && process.platform ===
   ? ['--no-sandbox', '--disable-dev-shm-usage']
   : []
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
-async function retry(callback) {
-  for (let i = 0; i < 100; i++) {
+async function retry(callback, attempts = 100) {
+  for (let i = 0; i < attempts; i++) {
     try {
       const result = await callback()
       if (result) return result
@@ -60,7 +60,7 @@ try {
     '--user-data-dir=' + root + '/chrome', '--remote-debugging-port=0', 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'inherit'] })
   chrome.on('error', error => console.error('Falha ao iniciar Chrome:', error.message))
-  const debugPort = await retry(() => readFileSync(root + '/chrome/DevToolsActivePort', 'utf8').split('\n')[0])
+  const debugPort = await retry(() => readFileSync(root + '/chrome/DevToolsActivePort', 'utf8').split('\n')[0], 300)
   const pages = await (await fetch('http://127.0.0.1:' + debugPort + '/json/list')).json()
   const ws = new WebSocket(pages.find(page => page.type === 'page').webSocketDebuggerUrl)
   await new Promise((resolve, reject) => {
