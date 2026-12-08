@@ -135,3 +135,11 @@ O ensaio físico autorizado importou a R1 ARM64, comprovou a restauração do ba
 ## V3.8 R1
 
 Os testes de software exercitam falha e recuperação do inventário, banco persistente, agenda semanal, conflitos, limites de tempo e isolamento do adaptador. A janela de partida da V3.7 mostrou falhas simultâneas em todos os endpoints; os registros dessa imagem não distinguem a causa. A comprovação de FastTrack, expiração no equipamento, conexões estabelecidas e throughput depende de encaminhamento real em bancada isolada. O próximo upgrade físico exige aprovação específica do novo manifesto, backup consistente, validação da migração em cópia e preservação da identidade TLS. No aceite, conferir login, seleção de interfaces, ID estável, permissões da chave e sequência de ciclos. Restaurar o volume consistente e a revisão anterior se necessário.
+
+Imagem pública `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.8-r1` do commit `d06e8525d85436eb31e34df38852001692405087`. Testes, builds nativos, verificações de segurança e publicação passaram no [GitHub Actions](https://github.com/andersonmarinm/jekitik/actions/runs/48134084025). Um pull anônimo independente validou as camadas e a referência do SBOM SPDX 2.3 para cada plataforma.
+
+| Artefato | Digest | Bytes comprimidos das camadas |
+|---|---|---:|
+| Índice | `sha256:ec4a512598085eca3f725ad303fdba6f7c29486d0e29af22060f40b21ba4f6d9` | — |
+| arm64 | `sha256:8d22f918c6d4e04d6d7e551d85488b1f73c44d6f686bc41333f85ec8994d937e` | 6503849 |
+| amd64 | `sha256:c9497bfa8ca6a08dccc7bdbd53588c5f36d522e35027a044dd27eb61782eecf8` | 6885890 |
