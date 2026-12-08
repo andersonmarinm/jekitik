@@ -146,7 +146,7 @@ func openDatabase(dir string) (*sql.DB, error) {
  INSERT OR IGNORE INTO device_identity(mac,first_seen,first_seen_estimated)
  SELECT mac,last_seen,1 FROM devices;
  CREATE TABLE IF NOT EXISTS protections(kind TEXT,value TEXT,PRIMARY KEY(kind,value));
- CREATE TABLE IF NOT EXISTS bench_operations(device TEXT,id TEXT,actor TEXT,target TEXT,state TEXT,prior TEXT,created INTEGER DEFAULT(unixepoch()),PRIMARY KEY(device,id));
+ CREATE TABLE IF NOT EXISTS bench_operations(device TEXT,id TEXT,actor TEXT,target TEXT,state TEXT,prior TEXT,applied TEXT,attempts INTEGER NOT NULL DEFAULT 1,created INTEGER DEFAULT(unixepoch()),PRIMARY KEY(device,id));
  CREATE UNIQUE INDEX IF NOT EXISTS bench_owner_lock ON bench_operations(device) WHERE state IN ('running','review');
  CREATE TABLE IF NOT EXISTS bench_events(device TEXT,id TEXT,address TEXT,present INTEGER,rollback INTEGER,result TEXT,created INTEGER DEFAULT(unixepoch()),FOREIGN KEY(device,id) REFERENCES bench_operations(device,id) ON DELETE CASCADE);
  CREATE TABLE IF NOT EXISTS policy_audit(device TEXT,operation TEXT,actor TEXT,created INTEGER,prior TEXT,desired TEXT,applied TEXT,objects TEXT,result TEXT,attempt INTEGER,PRIMARY KEY(device,operation));

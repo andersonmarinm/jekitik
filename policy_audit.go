@@ -63,6 +63,9 @@ func (a *application) recordPolicy(ctx context.Context, actor, id, request, desi
 	if err != nil {
 		return err
 	}
+	if _, err = tx.ExecContext(ctx, "DELETE FROM bench_operations WHERE state IN ('verified','recovered') AND created<?", now.AddDate(0, 0, -days).Unix()); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
@@ -83,7 +86,8 @@ func (e BenchExecutor) Execute(ctx context.Context, actor, device, op string, ta
 	if err != nil {
 		return err
 	}
-	res, err := e.DB.ExecContext(ctx, `INSERT INTO bench_operations(device,id,actor,target,state) VALUES(?,?,?,?,'running') ON CONFLICT(device,id) DO NOTHING`, device, op, actor, string(wanted))
+	res, err := e.DB.ExecContext(ctx, `INSERT INTO bench_operations(device,id,actor,target,state) VALUES(?,?,?,?,'running') ON CONFLICT(device,id) DO UPDATE SET state='running',prior=NULL,applied=NULL,attempts=attempts+1,created=unixepoch()
+ WHERE bench_operations.state='recovered' AND bench_operations.target=excluded.target AND bench_operations.actor=excluded.actor`, device, op, actor, string(wanted))
 	if err != nil {
 		return err
 	}
@@ -124,7 +128,18 @@ func (e BenchExecutor) Execute(ctx context.Context, actor, device, op string, ta
 	if err != nil {
 		state = "review"
 	}
-	_, writeErr := e.DB.ExecContext(context.WithoutCancel(ctx), "UPDATE bench_operations SET state=? WHERE device=? AND id=?", state, device, op)
+	verifyCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	observed, readErr := e.Lists.Addresses(verifyCtx, device)
+	var applied any
+	if readErr != nil {
+		state = "review"
+		err = errors.Join(err, readErr)
+	} else {
+		snapshot, _ := json.Marshal(observed)
+		applied = string(snapshot)
+	}
+	_, writeErr := e.DB.ExecContext(verifyCtx, "UPDATE bench_operations SET state=?,applied=? WHERE device=? AND id=?", state, applied, device, op)
 	return errors.Join(err, writeErr)
 }
 

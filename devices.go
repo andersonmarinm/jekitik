@@ -163,9 +163,14 @@ func (i *inventory) discover(ctx context.Context, metrics ...*syncReport) (map[s
 		{"ip/dhcp-server/lease", "active-address,active-mac-address,active-server,server,host-name,status"},
 		{"ip/arp", "address,mac-address,interface,status,complete,invalid,dynamic"},
 		{"ipv6/neighbor", "address,mac-address,interface,status"},
-		{"interface/wifi/registration-table", "mac-address,interface,ssid,ap-name,frequency,band,signal,signal-strength,tx-rate,rx-rate,uptime,vlan-id"},
-		{"caps-man/registration-table", "mac-address,interface,ssid,ap-name,frequency,band,signal,signal-strength,tx-rate,rx-rate,uptime,vlan-id"},
-		{"interface/wireless/registration-table", "mac-address,interface,ssid,ap-name,frequency,band,signal,signal-strength,tx-rate,rx-rate,uptime,vlan-id"},
+		{"interface/wifi/registration-table", "mac-address,interface,ssid,band,signal,tx-rate,rx-rate,uptime,vlan-id"},
+		{"caps-man/registration-table", "mac-address,interface,ssid,rx-signal,tx-rate,rx-rate,uptime,vlan-id"},
+		{"interface/wireless/registration-table", "mac-address,interface,signal-strength,tx-rate,rx-rate,uptime"},
+		{"interface/wifi", "name,cap,master-interface,datapath.vlan-id,datapath,configuration.ssid"},
+		{"interface/wifi/datapath", "name,vlan-id"},
+		{"interface/bridge/host", "mac-address,on-interface,vid,local"},
+		{"caps-man/interface", "name,current-channel,configuration.ssid,datapath.vlan-id"},
+		{"interface/wireless", "name,ssid"},
 	}
 	results := make([][]map[string]string, len(sources))
 	failures := make([]error, len(sources))
@@ -182,7 +187,7 @@ func (i *inventory) discover(ctx context.Context, metrics ...*syncReport) (map[s
 	if len(metrics) > 0 {
 		metrics[0].Endpoints = times
 	}
-	if !slices.ContainsFunc(failures[2:], func(e error) bool { return e == nil }) {
+	if !slices.ContainsFunc(failures[2:8], func(e error) bool { return e == nil }) {
 		return nil, false, errors.New("fontes de inventário indisponíveis")
 	}
 	servers, vlans := map[string]string{}, map[string]string{}
@@ -243,12 +248,13 @@ func (i *inventory) discover(ctx context.Context, metrics ...*syncReport) (map[s
 			collect(row["mac-address"], row["interface"], row["address"], "", "")
 		}
 	}
-	for index := 5; index < len(results); index++ {
+	for index := 5; index < 8; index++ {
 		for _, row := range results[index] {
 			collect(row["mac-address"], row["interface"], "", "", "")
 		}
 	}
-	counts := enrichWiFi(devices, results[5:], time.Now().UTC())
+	applyRadioContext(results[5:8], results[8:])
+	counts := enrichWiFi(devices, results[5:8], time.Now().UTC())
 	if len(metrics) > 0 {
 		metrics[0].WiFi = counts
 	}

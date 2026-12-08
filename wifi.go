@@ -68,3 +68,73 @@ func enrichWiFi(devices map[string]observation, tables [][]map[string]string, no
 	}
 	return count
 }
+
+// Only request non-secret radio settings. A configured frequency range cannot
+// establish an active frequency; only the current CAPsMAN channel qualifies.
+func applyRadioContext(tables, context [][]map[string]string) {
+	radios := map[string]map[string]string{}
+	profiles := map[string]string{}
+	for _, p := range context[1] {
+		profiles[p["name"]] = p["vlan-id"]
+	}
+	for _, r := range context[0] {
+		radios[r["name"]] = r
+	}
+	bridges := map[string][]string{}
+	for _, h := range context[2] {
+		if h["local"] == "true" || h["vid"] == "" || h["vid"] == "0" {
+			continue
+		}
+		mac, err := net.ParseMAC(h["mac-address"])
+		if err != nil {
+			continue
+		}
+		k := mac.String() + "/" + h["on-interface"]
+		bridges[k] = addUnique(bridges[k], h["vid"])
+	}
+	legacy := map[string]map[string]string{}
+	for _, r := range context[3] {
+		legacy[r["name"]] = r
+	}
+	wireless := map[string]string{}
+	for _, r := range context[4] {
+		wireless[r["name"]] = r["ssid"]
+	}
+	for index, table := range tables {
+		for _, w := range table {
+			r := radios[w["interface"]]
+			switch index {
+			case 0:
+				w["ap-name"] = r["cap"]
+				if w["ap-name"] == "" {
+					w["ap-name"] = radios[r["master-interface"]]["cap"]
+				}
+				if w["vlan-id"] == "" {
+					w["vlan-id"] = r["datapath.vlan-id"]
+					if w["vlan-id"] == "" {
+						w["vlan-id"] = profiles[r["datapath"]]
+					}
+				}
+			case 1:
+				r = legacy[w["interface"]]
+				w["frequency"], _, _ = strings.Cut(r["current-channel"], "/")
+				w["signal"] = w["rx-signal"]
+			case 2:
+				if w["ssid"] == "" {
+					w["ssid"] = wireless[w["interface"]]
+				}
+			}
+			if w["ssid"] == "" && index != 2 {
+				w["ssid"] = r["configuration.ssid"]
+			}
+			mac, err := net.ParseMAC(w["mac-address"])
+			if err != nil {
+				continue
+			}
+			vids := bridges[mac.String()+"/"+w["interface"]]
+			if w["vlan-id"] == "" && len(vids) == 1 {
+				w["vlan-id"] = vids[0]
+			}
+		}
+	}
+}

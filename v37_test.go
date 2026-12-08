@@ -121,3 +121,27 @@ func TestSyncRetention(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
+func TestInterruptedOwnerExcludesConflictAndRecovers(t *testing.T) {
+	db, err := openDatabase(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	a := netip.MustParseAddr("192.0.2.4")
+	l := &labLists{[]netip.Addr{a}}
+	e := BenchExecutor{DB: db, Lists: l, Protected: []netip.Prefix{netip.MustParsePrefix("198.51.100.0/24")}, Identity: func(context.Context, string) ([]netip.Addr, error) { return []netip.Addr{a}, nil }}
+	_, err = db.Exec("INSERT INTO bench_operations(device,id,actor,target,prior,state) VALUES('d','old','admin','[]','[]','running')")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Execute(t.Context(), "admin", "d", "other", nil) == nil {
+		t.Fatal("accepted concurrent execution")
+	}
+	if err = e.RecoverInterrupted(t.Context()); err != nil || len(l.entries) != 0 {
+		t.Fatal(err, l.entries)
+	}
+	if err = e.Execute(t.Context(), "admin", "d", "other", nil); err != nil {
+		t.Fatal(err)
+	}
+}
