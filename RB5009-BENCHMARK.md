@@ -15,3 +15,7 @@ Medir CPU, memória ociosa e de pico, latência DNS, QPS, throughput, espaço, t
 ## Registro do primeiro ensaio
 
 Preencher variante, build RouterOS e digest da imagem. Registrar CPU/RAM com a mesma topologia antes e depois, por cinco minutos em repouso. Medir tempo da partida até o primeiro HTTPS bem-sucedido, duração de três sincronizações e latência da API nas mesmas condições. Registrar o consumo do container e do disco, quantidade por fonte, sobreposição de MACs, descobertas ausentes e erros após reinício e recriação. Manter os resultados de VM em HOMOLOGATION.md; as métricas físicas ainda não foram coletadas.
+
+## V3.5
+
+A V3.5 permanece pendente de acesso somente leitura e autorização de instalação. Nenhuma métrica física foi coletada.

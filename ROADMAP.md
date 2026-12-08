@@ -18,3 +18,7 @@ Avançar após testar as entregas da fase precedente.
 A validação local da fundação e o primeiro incremento de Dispositivos passaram em testes automatizados. A próxima validação é executar o inventário somente de leitura em bancada RB5009, incluindo a correlação entre DHCP, VLAN e Wi-Fi, antes de qualquer mudança de políticas no roteador.
 
 A publicação Beta1 usa GHCR. A distribuição futura pelo MikroTik Apps usa `jekitik.yaml` e `apps.yaml`, conforme o [plano de Apps](MIKROTIK-APPS.md). A validação inicial manual segue o [plano RB5009](RB5009-FIRST-INSTALL.md).
+
+## V3.5
+
+Fase 3 iniciada com prévia, períodos e histórico em Dry Run. Executor RouterOS, aplicação parcial, reconciliação e rollback efetivo seguem pendentes.

@@ -17,3 +17,7 @@ Um processo Go serve a API e o frontend React compilado. A imagem OCI usa /data 
 | audit_events / backups | operador, instante, operação, objeto, resultado e metadados | 9 |
 
 Usar timestamps UTC para eventos e America/Sao_Paulo inicialmente para horários de políticas. A classificação por domínio registra consultas DNS. Volume de tráfego vem das Simple Queues e interfaces WAN.
+
+## V3.5
+
+A Fase 3 registra solicitações em access_history com chave composta por dispositivo e ID da requisição. O vencimento é avaliado na leitura. O estado aplicado nesta etapa é not_applied.

@@ -1,3 +1,4 @@
+import { AccessPolicy } from './access'
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, Camera, CircleHelp, Cpu, Gamepad2, Laptop, Monitor, Printer, Router, Server, Smartphone, Tablet, Tv } from 'lucide-react'
 
@@ -114,10 +115,10 @@ export function Devices({ request }: { request: Request }) {
     return () => { active = false; window.clearInterval(timer) }
   }, [request])
   const current = inventory?.devices.find(device => device.id === selected)
-  if (current) return <DeviceDetails key={current.mac} device={current} back={() => setSelected('')} save={async overrides => {
+  if (current) return <><DeviceDetails key={current.mac} device={current} back={() => setSelected('')} save={async overrides => {
     await request('devices/' + encodeURIComponent(current.id), overrides)
     setInventory(await request<Inventory>('devices'))
-  }} />
+  }} /><AccessPolicy key={current.id} id={current.id} request={request} /></>
   const term = query.trim().toLocaleLowerCase('pt-BR')
   const devices = (inventory?.devices ?? []).filter(device => {
     const search = [nameOf(device), vendorOf(device), typeOf(device), device.mac, ...device.addresses, ...device.interfaces, ...device.vlans, ...device.ssids]

@@ -15,6 +15,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -34,6 +35,7 @@ type application struct {
 	bootstrap string
 	attempts  chan struct{}
 	inventory *inventory
+	protected []netip.Prefix
 }
 
 func main() {
@@ -68,6 +70,10 @@ func run() error {
 		}
 	}
 	app := &application{db: db, router: router, secure: cert != "", bootstrap: os.Getenv("JEKITIK_SETUP_TOKEN"), attempts: make(chan struct{}, 1)}
+	app.protected, err = protectedPrefixes(os.Getenv("JEKITIK_PROTECTED_CIDRS"))
+	if err != nil {
+		return err
+	}
 	app.inventory, err = configuredInventory(db, router)
 	if err != nil {
 		return err
@@ -112,7 +118,13 @@ func openDatabase(dir string) (*sql.DB, error) {
   first_seen_estimated INTEGER NOT NULL DEFAULT 0
  );
  INSERT OR IGNORE INTO device_identity(mac,first_seen,first_seen_estimated)
- SELECT mac,last_seen,1 FROM devices;`); err != nil {
+ SELECT mac,last_seen,1 FROM devices;
+ CREATE TABLE IF NOT EXISTS access_history (
+  id TEXT NOT NULL, device_id TEXT NOT NULL REFERENCES device_identity(id),
+  desired TEXT NOT NULL CHECK(desired IN ('allow','block','default')),
+  created INTEGER NOT NULL, expires INTEGER, actor TEXT NOT NULL,
+  PRIMARY KEY(device_id,id)
+ );`); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -135,6 +147,8 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("GET /api/router", a.routerStatus)
 	mux.HandleFunc("GET /api/devices", a.admin(a.listDevices))
 	mux.HandleFunc("POST /api/devices/{key}", a.admin(a.updateDevice))
+	mux.HandleFunc("GET /api/devices/{id}/access", a.admin(a.access))
+	mux.HandleFunc("POST /api/devices/{id}/access", a.admin(a.access))
 	assets := ui.Files()
 	mux.Handle("GET /", http.FileServerFS(assets))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

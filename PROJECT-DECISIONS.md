@@ -15,3 +15,7 @@ A Fase 1 passou em testes locais em VM. O inventário da Fase 2 é somente leitu
 ## Pendências de validação
 
 Benchmarks físicos, referência visual completa, configuração do catálogo Apps e publicação das imagens atualizadas. A instalação física depende da pré-verificação do equipamento e da autorização para as alterações propostas.
+
+## V3.5
+
+Repositório público andersonmarinm/jekitik em main. Tag experimental do GHCR 1.0.0-beta.1, mantendo V1.0 Beta1 no produto. A primeira etapa da Fase 3 é somente simulação local.

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_beta:
-        description: Publicar imagem de desenvolvimento 1.0-beta1 no GHCR
+        description: Publicar imagem de desenvolvimento 1.0.0-beta.1 no GHCR
         type: boolean
         default: false
 permissions:
@@ -39,7 +39,7 @@ jobs:
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
       - name: Examinar segredos no histórico e checkout
         run: |
-          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.28.0 git /repo --redact
+          docker run --rm -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.28.0 git /repo --redact
           docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.28.0 dir /repo --redact
 
   image:
@@ -92,7 +92,7 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.licenses=GPL-3.0-only
-          tags: ${{ steps.name.outputs.image }}:1.0-beta1
+          tags: ${{ steps.name.outputs.image }}:1.0.0-beta.1
       - name: Identificar digest e código-fonte
         env:
           IMAGE: ${{ steps.name.outputs.image }}

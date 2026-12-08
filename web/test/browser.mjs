@@ -19,6 +19,9 @@ const token = randomBytes(24).toString('hex')
 const password = randomBytes(24).toString('hex')
 const app = spawn(binary, [], { env: { JEKITIK_LISTEN: '127.0.0.1:' + port, JEKITIK_DATA: root, JEKITIK_SETUP_TOKEN: token } })
 let chrome
+const chromeArgs = process.env.GITHUB_ACTIONS === 'true' && process.platform === 'linux'
+  ? ['--no-sandbox', '--disable-dev-shm-usage']
+  : []
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 async function retry(callback) {
   for (let i = 0; i < 100; i++) {
@@ -30,6 +33,14 @@ async function retry(callback) {
   }
   throw new Error('Tempo limite da verificação no navegador')
 }
+async function stopProcess(child) {
+  if (!child?.pid || child.exitCode !== null || child.signalCode !== null) return
+  await new Promise(resolve => {
+    child.once('close', resolve)
+    child.kill()
+  })
+}
+
 try {
   await retry(async () => (await fetch(url + '/api/session')).ok)
   const db = new DatabaseSync(root + '/jekitik.db')
@@ -44,9 +55,11 @@ try {
   db.close()
 
   chrome = spawn(chromeBin, [
+    ...chromeArgs,
     '--headless=new', '--disable-gpu', '--disable-background-networking', '--no-first-run',
     '--user-data-dir=' + root + '/chrome', '--remote-debugging-port=0', 'about:blank',
-  ], { stdio: 'ignore' })
+  ], { stdio: ['ignore', 'ignore', 'inherit'] })
+  chrome.on('error', error => console.error('Falha ao iniciar Chrome:', error.message))
   const debugPort = await retry(() => readFileSync(root + '/chrome/DevToolsActivePort', 'utf8').split('\n')[0])
   const pages = await (await fetch('http://127.0.0.1:' + debugPort + '/json/list')).json()
   const ws = new WebSocket(pages.find(page => page.type === 'page').webSocketDebuggerUrl)
@@ -101,15 +114,17 @@ try {
   await retry(() => evalPage('document.body.innerText.includes("Primeira observação") && document.body.innerText.includes("Rede de teste")'))
   await evalPage(`document.querySelector('input[name=name]').value='Notebook de laboratório'; document.querySelector('.device-detail form').requestSubmit();`)
   await retry(() => evalPage('document.body.innerText.includes("Identificação salva.")'))
+  await retry(() => evalPage('Boolean(document.querySelector(".access-preview form"))'))
+  await evalPage(`document.querySelector('.access-preview input[name=confirm]').checked=true; document.querySelector('.access-preview form').requestSubmit();`)
+  await retry(() => evalPage('document.body.innerText.includes("Simulação registrada no histórico.")'))
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 860, deviceScaleFactor: 1, mobile: true })
   await evalPage(`const theme=document.querySelector('select[aria-label="Tema"]'); theme.value='dark'; theme.dispatchEvent(new Event('change',{bubbles:true}));`)
   await retry(() => evalPage('document.documentElement.dataset.theme === "dark"'))
   if (!await evalPage('document.documentElement.scrollWidth <= innerWidth')) throw new Error('Estouro horizontal em viewport móvel')
   await screenshot('dispositivo-mobile.png')
   ws.close()
-  console.log('Chrome: marca, primeiro acesso, cartões, tabela, edição persistente, tema escuro e viewport móvel verificados.')
+  console.log('Chrome: marca, primeiro acesso, cartões, tabela, edição persistente, Dry Run, tema escuro e viewport móvel verificados.')
 } finally {
-  chrome?.kill()
-  app.kill()
-  rmSync(root, { recursive: true, force: true })
+  await Promise.all([stopProcess(chrome), stopProcess(app)])
+  rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 })
 }

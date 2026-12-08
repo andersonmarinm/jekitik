@@ -14,3 +14,7 @@ Executar [deploy/preflight.rsc](deploy/preflight.rsc) no terminal administrativo
 6. Para reverter, parar o container e desativar os objetos exclusivos criados no ensaio. Preservar o diretório de dados e o acesso administrativo. Qualquer regra de rede adicional deve constar separadamente no plano aprovado.
 
 Os testes não incluem novos bloqueios, regras DNS, DHCP, Simple Queues, FastTrack ou reinício do RouterOS. Registrar as medições previstas em [RB5009-BENCHMARK.md](RB5009-BENCHMARK.md).
+
+## V3.5
+
+Na ficha do dispositivo, use o novo Dry Run apenas para conferir a interface e o histórico. O executor físico está fora do escopo deste ensaio. A pré-verificação requer acesso autorizado somente leitura.

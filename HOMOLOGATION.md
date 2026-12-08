@@ -74,3 +74,7 @@ Amostras de inventário vazio na VM Colima. AMD64 foi executada em tradução no
 |---|---|---|
 | artifacts/jekitik-v34-arm64.tar | `2d57ec9bd7197eab019e28ff00b75fb6763037a0725f23781b44e08d1d4cbc58` | `sha256:2e78262aff4529c6c4614d42602c0fb281933387528478d5c2bd705cb17a92c3` |
 | artifacts/jekitik-v34-amd64.tar | `0f0b7f06ac94cd13267334ef3312099d2eb64d0031c0b9da63661680d32bde6c` | `sha256:6dcec3b2eaad1c5fa6531abe82c76c02b7d5049339964ad49881bfcf9f453d1f` |
+
+## V3.5
+
+O código está publicado em [andersonmarinm/jekitik](https://github.com/andersonmarinm/jekitik), branch main, com licença reconhecida pelo GitHub. O primeiro CI sinalizou timeout na inicialização do Chrome. O teste foi ajustado para o runner isolado. Os TARs anteriores foram preservados.

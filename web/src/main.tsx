@@ -173,7 +173,7 @@ function App() {
       <main className="content">
         <div className="title"><span className={'tile ' + current.color}><CurrentIcon size={26} /></span><div><h1>{current.name}</h1><p>{current.description}</p></div></div>
         {failure && <p role="alert" className="error">{failure}</p>}
-        {active === 0 ? <Dashboard /> : active === 1 ? <Devices request={api} /> : <section className="card pending"><h2>Em desenvolvimento</h2><p>Este módulo será disponibilizado na fase correspondente do projeto.</p></section>}
+        {active === 0 ? <Dashboard /> : (active === 1 || active === 2) ? <Devices key={active} request={api} /> : <section className="card pending"><h2>Em desenvolvimento</h2><p>Este módulo será disponibilizado na fase correspondente do projeto.</p></section>}
       </main>
       <Footer />
     </div>

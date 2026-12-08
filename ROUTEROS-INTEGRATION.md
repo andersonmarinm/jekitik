@@ -17,3 +17,7 @@ Opcionalmente, aponte `JEKITIK_OUI_CSV` para o CSV MA-L obtido pelo administrado
 [Manual DHCP Server](https://manual.mikrotik.com/docs/network-management/dhcp/server/) · [Manual Wi-Fi](https://manual.mikrotik.com/docs/wireless/wifi/) · [IEEE Registration Authority](https://standards.ieee.org/products-programs/regauth/)
 
 A API do Jekitik fornece ID interno persistente separado de MAC e IP. A primeira observação é preservada. Em bases anteriores à V3.4, a migração usa a última evidência previamente registrada como estimativa e a interface identifica essa limitação. A descoberta captura o SSID quando o registro Wi‑Fi o fornece.
+
+## V3.5
+
+O Dry Run projeta JEKITIK-MANAGED, JEKITIK-BLOCKED, JEKITIK-PROTECTED e JEKITIK-FORWARD. O futuro executor deve revalidar MAC/IP, WANs e proteção administrativa, preservar tráfego local, verificar FastTrack e conexões existentes e confirmar separadamente IPv4 e IPv6. O rollback deverá restaurar exclusivamente objetos próprios previamente inventariados.

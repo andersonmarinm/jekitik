@@ -32,3 +32,7 @@ Veja [arquitetura](ARCHITECTURE.md), [instalação OCI](INSTALLATION.md), [fases
 O Jekitik é gratuito e seu código é licenciado sob [GNU GPLv3](LICENSE) (`GPL-3.0-only`). As dependências mantêm suas licenças próprias. Use [.env.example](.env.example) como referência de configuração e mantenha dados reais fora do repositório.
 
 [Segurança](SECURITY.md) · [Contribuição](CONTRIBUTING.md) · [Licenças de terceiros](THIRD-PARTY-LICENSES.md) · [Compatibilidade](HOMOLOGATION.md)
+
+## V3.5
+
+O painel Controle de acesso registra decisões e expiração no histórico local da ficha do dispositivo. A prévia mostra endereços, objetos previstos e rollback. JEKITIK_PROTECTED_CIDRS aceita CIDRs separados por vírgula para recusar simulações de bloqueio de redes protegidas.

@@ -15,3 +15,7 @@
 - Licença do código original documentada como GNU GPLv3 (`GPL-3.0-only`).
 - Identidade persistente de dispositivos, primeira observação e SSIDs fornecidos pelo RouterOS.
 - Planejamento de ensaio no RB5009 e integração futura pelo menu Apps.
+
+## V3.5
+
+Controle de acesso em Dry Run, com histórico, períodos rápidos, proteção por CIDR e prévia IPv4/IPv6. CI ajustado para Chrome no runner isolado. Tag experimental do GHCR 1.0.0-beta.1.

@@ -9,3 +9,7 @@ O manual oficial consultado documenta Apps no RouterOS 7.26. Ele descreve um YAM
 - A distribuição prevista é via catálogo personalizado, sem aprovação registrada no catálogo da MikroTik.
 
 [Manual oficial do RouterOS Apps](https://manual.mikrotik.com/docs/containers/apps/)
+
+## V3.5
+
+A tag proposta do GHCR é 1.0.0-beta.1. Registre o digest e um pull anônimo bem-sucedido antes de incorporar a imagem no catálogo. O formato do YAML depende da versão do RouterOS instalada.
