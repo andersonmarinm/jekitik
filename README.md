@@ -4,6 +4,10 @@
 
 **V1.0 Beta1 em desenvolvimento.** Painel de monitoramento e controle de rede para MikroTik RouterOS v7, com o RB5009 ARM64 como alvo prioritário. A versão atual inclui autenticação, diagnóstico por REST HTTPS e inventário persistente de dispositivos. A coleta consulta somente as interfaces configuradas.
 
+## Assistente de primeiro acesso — em desenvolvimento
+
+A candidata `preview/portal-onboarding` gera um script personalizado após o administrador entrar no portal HTTPS. Informe a URL REST, IPv4 de origem e CA privada opcional, copie o script para a RB e teste a conexão. A senha aleatória fica no volume local com modo 0600; o script é confidencial. Nenhuma alteração do YAML é necessária para esse fluxo quando a nova imagem for homologada. O script é destinado ao RouterOS 7.26, verifica REST HTTPS e a origem permitida no www-ssl, mas não habilita serviços compartilhados, não modifica firewall e não sobrescreve contas existentes. A conexão exige destino IPv4 privado e TLS válido. A configuração externa existente tem prioridade e não é substituída. A publicação OCI e o teste físico ainda estão pendentes.
+
 ## Instalação simplificada por script (prévia de bancada)
 
 Para instalações novas de teste via MikroTik Apps, está disponível o [script de integração](deploy/jekitik-integrate.rsc), acompanhado da [definição YAML de ensaio](deploy/apps/jekitik-integration-test.yaml) e do [passo a passo](deploy/INTEGRATION-SCRIPT.md). Ele prepara a conta REST e os parâmetros do container com um segredo exclusivo por instalação. A prévia é somente leitura por padrão. O ensaio físico está pendente; não substitua o App em produção. A configuração manual abaixo permanece válida.
