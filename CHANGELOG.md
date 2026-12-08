@@ -26,3 +26,5 @@ Controle de acesso em Dry Run, com histórico, períodos rápidos, proteção po
 ## V3.6 · V1.0 Beta1
 
 Configurações permite selecionar interfaces descobertas via REST e consultar VLAN, sub-redes e contagem de dispositivos. A seleção individual persiste em SQLite e substitui a preferência inicial definida no ambiente.
+
+A revisão de homologação R2 foi publicada para ARM64 e AMD64 com SBOM SPDX. O ensaio físico confirmou HTTPS, descoberta em interfaces selecionadas, montagem de segredos, persistência de identificação na recriação e inicialização automática.

@@ -15,14 +15,16 @@ Avançar após testar as entregas da fase precedente.
 
 ## Estado atual
 
-A validação local da fundação e o primeiro incremento de Dispositivos passaram em testes automatizados. A próxima validação é executar o inventário somente de leitura em bancada RB5009, incluindo a correlação entre DHCP, VLAN e Wi-Fi, antes de qualquer mudança de políticas no roteador.
+A validação local da fundação e o primeiro incremento de Dispositivos passaram em testes automatizados. O inventário de leitura já foi exercitado no RB5009 com interfaces selecionadas e preservação de histórico. A associação de rádios a VLANs monitoradas exige testes adicionais.
 
 A publicação Beta1 usa GHCR. A distribuição futura pelo MikroTik Apps usa `jekitik.yaml` e `apps.yaml`, conforme o [plano de Apps](MIKROTIK-APPS.md). A validação inicial manual segue o [plano RB5009](RB5009-FIRST-INSTALL.md).
 
 ## V3.5
 
-Fase 3 iniciada com prévia, períodos e histórico em Dry Run. O executor em memória reconcilia a lista IPv4/IPv6 do dispositivo e ensaia a reversão dos deltas. O próximo marco é concluir o ensaio físico das fases 1 e 2 com a integração de leitura.
+Fase 3 iniciada com prévia, períodos e histórico em Dry Run. O executor em memória reconcilia a lista IPv4/IPv6 do dispositivo e ensaia a reversão dos deltas.
 
-Na Fase 3, o planejamento de conexões estabelecidas considera a origem anterior ao NAT, o vínculo com o dispositivo, a saída para internet, endereços protegidos e FastTrack. A validação usa conexões sintéticas. Restam o adaptador de escrita RouterOS, a comprovação de precedência das regras, releitura de identidade antes de agir e auditoria das operações efetivas. A remoção de conexão estabelecida exige tratamento separado do rollback de regras, pois uma sessão TCP encerrada depende de reconexão pelos clientes.
+Na Fase 3, o planejamento de conexões estabelecidas considera a origem anterior ao NAT, o vínculo com o dispositivo, a saída para internet, endereços protegidos e FastTrack. A validação usa conexões sintéticas. Restam a comprovação de precedência das regras, releitura de identidade antes de agir e auditoria das operações efetivas. A remoção de conexão estabelecida exige tratamento separado do rollback de regras, pois uma sessão TCP encerrada depende de reconexão pelos clientes.
 
 O adaptador de bancada já reconcilia entradas próprias de address-list por família e dispositivo via REST, relê o estado e compensa falhas de escrita com resultado incerto. Os testes usam um servidor TLS local. Para habilitar um executor operacional ainda são necessários exclusão mútua por dispositivo, auditoria durável de cada mudança, validação de regras e FastTrack e homologação do tratamento de conexões. O portal físico usa exclusivamente o cliente de leitura.
+
+O primeiro boot físico e os testes de persistência do portal foram concluídos na Beta1 R2. Medir o tempo interno de cada coleta, ampliar a matriz de versões e estudar correlação de registros de rádio com MACs já identificadas no escopo são próximos passos da homologação de inventário. A validação do catálogo Apps será uma etapa própria, incluindo revisão dos objetos de rede que o instalador cria.

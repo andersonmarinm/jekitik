@@ -107,3 +107,11 @@ Um ensaio com valor fictício confirmou que o registro de alterações do Router
 | `1.0.0-beta.1-v3.6-r2` | `730b011` | `sha256:764e839f9783a0ef5723372e3a703c11adcfaa3035c5a32403863c8739a4169e` |
 
 [CI e publicação da R2](https://github.com/andersonmarinm/jekitik/actions/runs/48104019286)
+
+### Homologação da revisão R2
+
+O RB5009 executou o manifesto ARM64 da revisão R2. O importador aceitou o TAR produzido por `docker save` a partir do manifesto de plataforma. A aplicação leu o token e a senha de integração de arquivos em montagem somente leitura. O TLS do portal foi validado pelo endereço do certificado e o diagnóstico do roteador passou com a conta dedicada de leitura.
+
+No build 7.26rc1 ensaiado, o argumento `hosts=nome:IPv4` gerou a entrada correta em `/etc/hosts`. Conferir o arquivo e o destino da conexão no equipamento alvo antes da homologação. A aplicação preservou a conta, o ID de dispositivo e a correção manual após reinício e recriação com o mesmo volume. A correção temporária foi desfeita e o autostart habilitado.
+
+O ensaio registrou primeiro acesso, login, dashboard, cartões, tabela, pesquisa, ficha individual e viewport móvel no Chrome. As capturas com dados reais e as contagens por origem ficam em relatório privado. Registros de rádio cujo nome de interface está fora da seleção ficam excluídos da coleta, mesmo que o dispositivo seja conhecido por uma VLAN.

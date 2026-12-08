@@ -14,8 +14,12 @@ A Fase 1 passou em testes locais em VM. O inventário da Fase 2 é somente leitu
 
 ## Pendências de validação
 
-Benchmarks do container físico, referência visual completa e configuração do catálogo Apps. O ensaio manual autorizado usa o digest ARM64 fixado, VETH e volumes dedicados e a bridge existente. O controle de acesso continua em simulação, com a integração REST de produção restrita a GET.
+Benchmarks de carga progressiva, referência visual completa e configuração do catálogo Apps. O ensaio manual autorizado usa o digest ARM64 fixado, VETH e volumes dedicados e a bridge existente. O controle de acesso continua em simulação, com a integração REST de produção restrita a GET.
 
 ## V3.5
 
 Repositório público andersonmarinm/jekitik em main. Tag experimental do GHCR 1.0.0-beta.1, mantendo V1.0 Beta1 no produto. A primeira etapa da Fase 3 é somente simulação local.
+
+## Homologação V3.6
+
+Usar o TAR nativo de plataforma para importação manual. Conservar as referências das revisões no GHCR. Montar arquivos de segredos no container e configurar apenas seus caminhos no RouterOS. Os testes de escrita da Fase 3 ficam em bancada isolada da integração de leitura em campo.

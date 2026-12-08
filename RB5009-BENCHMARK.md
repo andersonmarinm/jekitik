@@ -1,6 +1,6 @@
 # Benchmark RB5009
 
-Status: pré-verificação física realizada. A série temporal do ensaio de instalação continua pendente. Registre variante, build RouterOS, tamanho da imagem, SSD, topologia, versões de listas, intervalo de coleta e baseline sem o container.
+Status: pré-verificação física realizada. O primeiro ensaio físico com a Beta1 foi executado. Registre variante, build RouterOS, tamanho da imagem, SSD, topologia, versões de listas, intervalo de coleta e baseline sem o container.
 
 | Dimensão | Cenários |
 |---|---|
@@ -23,3 +23,5 @@ A pré-verificação registrou CPU, memória livre, espaço no USB e latência R
 ## V3.6
 
 Antes do primeiro boot, foram coletadas onze amostras ao longo de cinco minutos. O registro privado inclui latência REST, CPU, RAM e espaço disponível. A primeira partida física respondeu por HTTPS, ainda com a integração de inventário desabilitada. Esse consumo de repouso deve ser comparado separadamente à carga durante a descoberta.
+
+A janela final da R2 cobriu cinco minutos e seis conclusões distintas de sincronização após a recriação. O portal registrou estado conectado nas onze amostras. A instrumentação atual fornece o instante de conclusão de cada coleta; medir a duração individual exige registrar também o instante de início. O detalhamento de recursos, contagens e estados dos demais serviços fica no relatório privado.
