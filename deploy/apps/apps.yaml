@@ -1,16 +1,17 @@
-# Prévia de integração automatizada (instalação nova de bancada):
-# https://github.com/andersonmarinm/jekitik/blob/main/deploy/INTEGRATION-SCRIPT.md
-# Pré-requisito obrigatório: crie no RouterOS uma conta REST dedicada.
-# Usuário recomendado: jekitik | grupo: jekitik-read | policies: read,api,rest-api.
-# Senha: forte e única, definida pelo administrador; não há senha universal.
-# Habilite www-ssl com certificado confiável e restrinja o acesso ao IP do container.
-# Configure JEKITIK_ROUTER_URL, JEKITIK_ROUTER_USER e JEKITIK_ROUTER_PASSWORD_FILE
-# conjuntamente no container (veja o README). Não inclua credenciais neste YAML.
-# O token bootstrap do primeiro acesso ao portal é independente da senha REST.
-# Esta definição instala o portal; não cria o usuário RouterOS automaticamente.
-# Guia: https://github.com/andersonmarinm/jekitik#configuração-obrigatória--rest-api-do-mikrotik
+# JekiTik V1.0 Beta1 — candidata V4.6 R1 (homologação física pendente).
+# Digest OCI multiarch verificado: sha256:469e6bb991f733519b52fb492802a2b3fc210ec20de1b4a23c4df22e6abdb6d3
+# Primeiro acesso: use HTTPS e o token bootstrap para criar o administrador.
+# O assistente gera uma senha exclusiva e o script RouterOS para criar a conta jekitik.
+# Grupo: jekitik-read | policies: read,api,rest-api | origem: IPv4 privado do container.
+# Pré-requisitos: www-ssl e REST HTTPS ativos, certificado confiável,
+# acesso restrito ao IP do container. Não exponha REST na WAN.
+# Informe a URL HTTPS do RouterOS sem /rest, o IPv4 de origem e a CA opcional.
+# Copie o script gerado no portal, execute-o na RB e teste a conexão.
+# Não publique o script personalizado: ele contém uma credencial.
+# Preserve /data e as credenciais existentes; não atualize automaticamente.
+# Guia: https://github.com/andersonmarinm/jekitik/blob/main/INSTALLATION.md
 - name: jekitik
-  descr: "Jekitik V1.0 Beta1 — requer REST HTTPS e usuário jekitik de leitura (senha própria); consulte o README."
+  descr: "Jekitik V1.0 Beta1 — candidata V4.6 R1; assistente REST HTTPS no primeiro acesso. Consulte o manual."
   category: networking
   icon: https://raw.githubusercontent.com/andersonmarinm/jekitik/main/web/public/icons/jekitik-192.png
   page: https://github.com/andersonmarinm/jekitik
@@ -18,7 +19,7 @@
   supported-archs: [arm64, x86]
   services:
     portal:
-      image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.9-r1
+      image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r1
       user: "65532:65532"
       restart: unless-stopped
       expose: ["8443"]

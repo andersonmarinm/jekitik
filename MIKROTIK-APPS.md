@@ -1,12 +1,23 @@
 # MikroTik Apps
 
-**Configuração obrigatória após instalar:** a definição YAML não cria a conta REST nem configura automaticamente o leitor RouterOS. Crie `jekitik` no grupo dedicado `jekitik-read` (`read,api,rest-api`), escolha uma senha exclusiva e configure a URL HTTPS, o usuário e o arquivo de senha conforme o [passo a passo do README](README.md#configuração-obrigatória--rest-api-do-mikrotik). O segredo `bootstrap` serve apenas para criar o administrador do portal, não para autenticação REST. O catálogo inclui o pré-requisito no campo `descr` e em comentários YAML; comentários podem não aparecer no WinBox.
+**Configuração manual alternativa (V3.9 R1):** a definição YAML não cria a conta REST nem configura automaticamente o leitor RouterOS. Crie `jekitik` no grupo dedicado `jekitik-read` (`read,api,rest-api`), escolha uma senha exclusiva e configure a URL HTTPS, o usuário e o arquivo de senha conforme o [passo a passo do README](README.md#configuração-obrigatória--rest-api-do-mikrotik). O segredo `bootstrap` serve apenas para criar o administrador do portal, não para autenticação REST. O catálogo inclui o pré-requisito no campo `descr` e em comentários YAML; comentários podem não aparecer no WinBox.
 
 ## Novo assistente de primeiro acesso (em homologação)
 
 ![Guia visual do novo fluxo de instalação JekiTik](docs/images/installation-flow.svg)
 
-O fluxo preferencial após a homologação será criar o administrador no portal, gerar o script personalizado, executá-lo na RB e testar a conexão. Consulte o [manual de instalação](INSTALLATION.md#novo-fluxo-de-instalação-pelo-portal-em-homologação). A imagem OCI atual não contém o assistente; utilize a configuração manual acima até a atualização do catálogo.
+O fluxo preferencial após a homologação será criar o administrador no portal, gerar o script personalizado, executá-lo na RB e testar a conexão. Consulte o [manual de instalação](INSTALLATION.md#novo-fluxo-de-instalação-pelo-portal-em-homologação). A candidata V4.6 R1 contém o assistente e já está publicada no catálogo para testes; a homologação física continua pendente. A configuração manual permanece disponível para rollback.
+
+## Imagem de teste V4.6 R1
+
+- Imagem: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r1`
+- Digest do índice multiarch: `sha256:469e6bb991f733519b52fb492802a2b3fc210ec20de1b4a23c4df22e6abdb6d3`
+- ARM64: `sha256:f7a2829e39aae085404fc615aace3c02b0dcde1910bde6539abfc216dbcd68a7`
+- AMD64: `sha256:c1a73a6cf6511fa7ccc643c2218d8de4a1180aad6f5e3addab49c461f689d1c8`
+- [Código-fonte exato da imagem](https://github.com/andersonmarinm/jekitik/tree/2553df63878c74f7f576f04b573d88e5ef27ce34) · [CI e publicação](https://github.com/andersonmarinm/jekitik/actions/runs/48163747968)
+- Rollback: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.9-r1` (índice `sha256:ed42e474e5cf6decd6c181f1b57495035a4e505ff46e86bd6cfbcb73ee1d006d`).
+
+O catálogo personalizado [apps.yaml](deploy/apps/apps.yaml) e a definição [jekitik.yaml](deploy/apps/jekitik.yaml) apontam para a nova tag, com atualização automática desativada. A branch main conserva a documentação e o catálogo; o código consolidado desta imagem está em `release/v4.6-r1`. O YAML experimental `jekitik-integration-test.yaml` permanece legado e não é necessário para o novo assistente.
 
 ## Situação após a atualização manual do RB5009
 
@@ -47,7 +58,7 @@ O manual 7.26 documenta supported-archs arm64 e x86 (para o manifesto OCI linux/
 
 ## V3.9 R1
 
-O catálogo de ensaio referencia a revisão V3.9 R1. A instalação pelo menu Apps permanece pendente de bancada independente.
+O catálogo de ensaio anterior referenciava a revisão V3.9 R1. A instalação pelo menu Apps permanece pendente de bancada independente.
 
 ## Integração por script — candidata de bancada
 

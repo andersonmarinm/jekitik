@@ -6,7 +6,7 @@
 
 ## Guia visual — instalação e primeiro acesso
 
-> **Em homologação:** o novo assistente está implementado na [candidata de desenvolvimento (PR #2)](https://github.com/andersonmarinm/jekitik/pull/2). A imagem OCI distribuída atualmente ainda é a V3.9 R1 e requer a configuração manual descrita abaixo. Não procure o assistente nessa imagem até a publicação de uma revisão homologada.
+> **Candidata V4.6 R1 disponível para testes:** imagem ARM64/AMD64 publicada e verificada no GHCR. O catálogo agora referencia essa candidata, com interface compacta, filtro por SSID e assistente de primeiro acesso. A instalação física via Apps, o script RouterOS e o fluxo TLS ainda precisam de homologação. A V3.9 R1 permanece disponível para rollback.
 
 ![Guia visual: instalar o App, criar administrador, gerar script personalizado, colar no terminal RouterOS, testar REST HTTPS e selecionar interfaces](docs/images/installation-flow.svg)
 
@@ -23,11 +23,24 @@ O script contém uma credencial: não o compartilhe, não o publique e evite arm
 
 [Manual de instalação completo](INSTALLATION.md) · [MikroTik Apps](MIKROTIK-APPS.md) · [Integração RouterOS](ROUTEROS-INTEGRATION.md)
 
-## Alternativa experimental: script externo de bancada
+## Imagem de teste V4.6 R1
+
+- Imagem: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r1`
+- Digest do índice multiarch: `sha256:469e6bb991f733519b52fb492802a2b3fc210ec20de1b4a23c4df22e6abdb6d3`
+- ARM64: `sha256:f7a2829e39aae085404fc615aace3c02b0dcde1910bde6539abfc216dbcd68a7`
+- AMD64: `sha256:c1a73a6cf6511fa7ccc643c2218d8de4a1180aad6f5e3addab49c461f689d1c8`
+- [Código-fonte exato da imagem](https://github.com/andersonmarinm/jekitik/tree/2553df63878c74f7f576f04b573d88e5ef27ce34) · [CI e publicação](https://github.com/andersonmarinm/jekitik/actions/runs/48163747968)
+- Rollback: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.9-r1` (índice `sha256:ed42e474e5cf6decd6c181f1b57495035a4e505ff46e86bd6cfbcb73ee1d006d`).
+
+O catálogo personalizado [apps.yaml](deploy/apps/apps.yaml) e a definição [jekitik.yaml](deploy/apps/jekitik.yaml) apontam para a nova tag, com atualização automática desativada. A branch main conserva a documentação e o catálogo; o código consolidado desta imagem está em `release/v4.6-r1`. O YAML experimental `jekitik-integration-test.yaml` permanece legado e não é necessário para o novo assistente.
+
+## Alternativa experimental: script externo de bancada (legado)
 
 Para instalações novas de teste via MikroTik Apps, está disponível o [script de integração](deploy/jekitik-integrate.rsc), acompanhado da [definição YAML de ensaio](deploy/apps/jekitik-integration-test.yaml) e do [passo a passo](deploy/INTEGRATION-SCRIPT.md). Ele prepara a conta REST e os parâmetros do container com um segredo exclusivo por instalação. A prévia é somente leitura por padrão. O ensaio físico está pendente; não substitua o App em produção. A configuração manual abaixo permanece válida.
 
 ## Configuração obrigatória — REST API do MikroTik
+
+Na V4.6 R1, o assistente gera a conta e a credencial e configura a conexão após o teste. As instruções manuais a seguir se destinam à V3.9 R1 ou à configuração externa deliberada.
 
 A instalação do container, inclusive pelo menu **Apps**, não cria automaticamente a conta no RouterOS nem configura a conexão REST. Sem esta etapa, o portal pode abrir, mas não coleta o inventário.
 
