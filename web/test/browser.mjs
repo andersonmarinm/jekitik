@@ -1,0 +1,115 @@
+import { spawn } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { randomBytes, randomInt } from 'node:crypto'
+import { DatabaseSync } from 'node:sqlite'
+
+const binary = process.argv[2]
+if (!binary) throw new Error('Informe o caminho do executável Jekitik')
+
+const root = mkdtempSync(join(tmpdir(), 'jekitik-ui-'))
+const port = randomInt(19000, 29000)
+const evidenceDir = process.env.JEKITIK_TEST_EVIDENCE_DIR
+const chromeBin = process.env.CHROME_BIN ?? (process.platform === 'darwin'
+  ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  : 'google-chrome')
+const url = 'http://127.0.0.1:' + port
+const token = randomBytes(24).toString('hex')
+const password = randomBytes(24).toString('hex')
+const app = spawn(binary, [], { env: { JEKITIK_LISTEN: '127.0.0.1:' + port, JEKITIK_DATA: root, JEKITIK_SETUP_TOKEN: token } })
+let chrome
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+async function retry(callback) {
+  for (let i = 0; i < 100; i++) {
+    try {
+      const result = await callback()
+      if (result) return result
+    } catch {}
+    await sleep(100)
+  }
+  throw new Error('Tempo limite da verificação no navegador')
+}
+try {
+  await retry(async () => (await fetch(url + '/api/session')).ok)
+  const db = new DatabaseSync(root + '/jekitik.db')
+  const insert = db.prepare('INSERT INTO devices VALUES (?, ?, ?, ?, ?)')
+  for (const [index, name, kind] of [[1, 'iPhone de teste', 'iphone'], [2, 'Notebook de teste', 'windows'], [3, 'TV de teste', 'tv']]) {
+    insert.run('02:00:00:00:00:0' + index, JSON.stringify({
+      hostname: name, vendor: 'Fabricante de teste', kind, confidence: 'provável', private: true,
+      ssids: ['Rede de teste'], addresses: ['192.0.2.' + index, '2001:db8::' + index], interfaces: ['vlan-lab'], vlans: ['10'],
+    }), Math.floor(Date.now() / 1000), index === 3 ? 0 : 1, '{}')
+  }
+  db.exec("INSERT INTO device_identity(mac,first_seen) SELECT mac,last_seen FROM devices")
+  db.close()
+
+  chrome = spawn(chromeBin, [
+    '--headless=new', '--disable-gpu', '--disable-background-networking', '--no-first-run',
+    '--user-data-dir=' + root + '/chrome', '--remote-debugging-port=0', 'about:blank',
+  ], { stdio: 'ignore' })
+  const debugPort = await retry(() => readFileSync(root + '/chrome/DevToolsActivePort', 'utf8').split('\n')[0])
+  const pages = await (await fetch('http://127.0.0.1:' + debugPort + '/json/list')).json()
+  const ws = new WebSocket(pages.find(page => page.type === 'page').webSocketDebuggerUrl)
+  await new Promise((resolve, reject) => {
+    ws.addEventListener('open', resolve, { once: true })
+    ws.addEventListener('error', reject, { once: true })
+  })
+  let next = 0
+  const pending = new Map()
+  ws.addEventListener('message', event => {
+    const message = JSON.parse(event.data)
+    const waiter = pending.get(message.id)
+    if (waiter) {
+      pending.delete(message.id)
+      if (message.error) waiter.reject(message.error)
+      else waiter.resolve(message.result)
+    }
+  })
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++next
+    pending.set(id, { resolve, reject })
+    ws.send(JSON.stringify({ id, method, params }))
+  })
+  const evalPage = async expression => {
+    const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+    if (result.exceptionDetails) throw new Error('Falha na execução de comando no navegador')
+    return result.result.value
+  }
+  const click = label => evalPage(`[...document.querySelectorAll('button')].find(el=>el.textContent.includes(${JSON.stringify(label)})).click()`)
+  const screenshot = async file => {
+    if (!evidenceDir) return
+    await evalPage('document.fonts.ready.then(() => true)')
+    const shot = await send('Page.captureScreenshot', { format: 'png' })
+    writeFileSync(join(evidenceDir, file), Buffer.from(shot.data, 'base64'))
+  }
+  await send('Page.enable')
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
+  await send('Page.navigate', { url })
+  await retry(() => evalPage('Boolean(document.querySelector("form input[name=token]"))'))
+  await retry(() => evalPage('document.querySelector(".brand img").naturalWidth > 0'))
+  await screenshot('primeiro-acesso.png')
+  await evalPage(`for(const [name,value] of Object.entries(${JSON.stringify({ username: 'teste', password, token })})) {
+    document.querySelector('input[name='+name+']').value=value;
+  } document.querySelector('form').requestSubmit();`)
+  await retry(() => evalPage('Boolean(document.querySelector("nav"))'))
+  await click('Dispositivos')
+  await retry(() => evalPage('document.body.innerText.includes("Notebook de teste")'))
+  await screenshot('dispositivos-desktop.png')
+  await evalPage(`const view=[...document.querySelectorAll('select')].find(el=>el.value==='cards'); view.value='table'; view.dispatchEvent(new Event('change',{bubbles:true}));`)
+  await retry(() => evalPage('Boolean(document.querySelector("table tbody tr"))'))
+  await click('Notebook de teste')
+  await retry(() => evalPage('document.body.innerText.includes("Primeira observação") && document.body.innerText.includes("Rede de teste")'))
+  await evalPage(`document.querySelector('input[name=name]').value='Notebook de laboratório'; document.querySelector('.device-detail form').requestSubmit();`)
+  await retry(() => evalPage('document.body.innerText.includes("Identificação salva.")'))
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 860, deviceScaleFactor: 1, mobile: true })
+  await evalPage(`const theme=document.querySelector('select[aria-label="Tema"]'); theme.value='dark'; theme.dispatchEvent(new Event('change',{bubbles:true}));`)
+  await retry(() => evalPage('document.documentElement.dataset.theme === "dark"'))
+  if (!await evalPage('document.documentElement.scrollWidth <= innerWidth')) throw new Error('Estouro horizontal em viewport móvel')
+  await screenshot('dispositivo-mobile.png')
+  ws.close()
+  console.log('Chrome: marca, primeiro acesso, cartões, tabela, edição persistente, tema escuro e viewport móvel verificados.')
+} finally {
+  chrome?.kill()
+  app.kill()
+  rmSync(root, { recursive: true, force: true })
+}

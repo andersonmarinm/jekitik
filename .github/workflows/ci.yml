@@ -32,6 +32,10 @@ jobs:
       - run: go mod verify
       - run: go vet ./...
       - run: go test -race ./...
+      - name: Validar interface no Chrome
+        run: |
+          go build -o "$RUNNER_TEMP/jekitik" .
+          node web/test/browser.mjs "$RUNNER_TEMP/jekitik"
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
       - name: Examinar segredos no histórico e checkout
         run: |

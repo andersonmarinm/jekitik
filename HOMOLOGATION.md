@@ -49,3 +49,28 @@ Amostra obtida com `docker stats --no-stream` em instalação vazia, após auten
 | artifacts/jekitik-amd64.tar | `3f6fea926d4a98c15a2164461ac383b392527914d38fbd5d4a4dbc59aee292fb` |
 
 A auditoria npm encontrou zero alertas. Após atualizar Go para 1.26.11, o govulncheck apontou zero vulnerabilidades alcançáveis. O único alerta indireto identificado é específico de Windows em uma função não usada.
+
+## Revalidação V3.4
+
+- [x] Commit de código `7ae3121b1e46ad2c447541302ba6485af2b84d3e`, GNU GPLv3 (`GPL-3.0-only`).
+- [x] Build React, `go vet`, `go test -race` e Govulncheck. Zero vulnerabilidades alcançáveis neste scan. O alerta indireto Windows permanece fora dos alvos Linux.
+- [x] Testes de migração SQLite, IDs persistentes, primeira observação, SSID, deduplicação, endereços IPv4/IPv6, falha e recuperação do RouterOS simulado.
+- [x] Chrome desktop e móvel com dados sintéticos.
+- [x] Gitleaks sem alertas no checkout, staged e no primeiro commit.
+- [x] Novas imagens locais com licença, testadas em HTTPS e recriação do container.
+- [ ] CI remoto e publicação GHCR.
+- [ ] Importação no RouterOS e medições físicas.
+
+Os TARs da rodada anterior foram preservados com os mesmos SHA-256. As novas imagens incluem a licença no container e o rótulo OCI da revisão de código.
+
+| Imagem V3.4 | Bytes do TAR | RAM | CPU |
+|---|---:|---:|---:|
+| ARM64 | 5.932.032 | 2,398 MiB | 0,00% |
+| AMD64 | 6.298.112 | 42,3 MiB | 0,00% |
+
+Amostras de inventário vazio na VM Colima. AMD64 foi executada em tradução no host ARM64.
+
+| Arquivo | SHA-256 do TAR | Digest OCI local |
+|---|---|---|
+| artifacts/jekitik-v34-arm64.tar | `2d57ec9bd7197eab019e28ff00b75fb6763037a0725f23781b44e08d1d4cbc58` | `sha256:2e78262aff4529c6c4614d42602c0fb281933387528478d5c2bd705cb17a92c3` |
+| artifacts/jekitik-v34-amd64.tar | `0f0b7f06ac94cd13267334ef3312099d2eb64d0031c0b9da63661680d32bde6c` | `sha256:6dcec3b2eaad1c5fa6531abe82c76c02b7d5049339964ad49881bfcf9f453d1f` |

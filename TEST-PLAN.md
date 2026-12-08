@@ -24,3 +24,5 @@ Validar políticas, descoberta, DNS, listas, contadores, recuperação, backups 
 O script `deploy/smoke-oci.sh` mede o tamanho local e uma amostra de CPU/RAM. Verifica TLS, criação do administrador, autenticação, inventário vazio e preservação da conta após recriar o container com o mesmo volume. Execute em runner nativo ARM64 e AMD64.
 
 Na revisão V3.4, repetir a queda e recuperação do endpoint simulado, mudança de IPv4, conservação de IPv6, SSID e estabilidade do ID, da primeira observação e da edição manual. Ao migrar uma base antiga, conferir a indicação de que o primeiro registro disponível é estimado.
+
+Para repetir a verificação da interface, compile o frontend e o executável, depois rode `node web/test/browser.mjs CAMINHO_DO_BINÁRIO` com Chrome instalado. O script usa um banco descartável e não carrega a configuração real de RouterOS.
