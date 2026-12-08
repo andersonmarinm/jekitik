@@ -19,3 +19,6 @@
 ## V3.5
 
 Controle de acesso em Dry Run, com histórico, períodos rápidos, proteção por CIDR e prévia IPv4/IPv6. CI ajustado para Chrome no runner isolado. Tag experimental do GHCR 1.0.0-beta.1.
+
+- Reconciliação e rollback em memória das listas IPv4 e IPv6 por dispositivo. A simulação conserva as conexões existentes e consulta a expiração ao ler a política.
+- Diagnóstico REST compatível com resposta de recursos em objeto individual e em lista. Essas alterações são posteriores à imagem fixada para o ensaio.

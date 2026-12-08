@@ -89,4 +89,8 @@ O [workflow V3.5](https://github.com/andersonmarinm/jekitik/actions/runs/4809697
 | Manifest ARM64 | `sha256:15aa463724a86766bae8c490159ff90953fe1ab0be9b984dd7e1a5dedb07a3be` |
 | Manifest AMD64 | `sha256:210cccc5dad9a5f1f9738e99c6bf62c4bba84c8958d87789f563a2e27dd408d3` |
 
-A pré-verificação física somente leitura foi concluída e o plano está em documento privado. A importação da imagem, os testes de execução no RB5009 e a homologação física aguardam autorização de instalação.
+A pré-verificação física somente leitura foi concluída e o plano está em documento privado. A instalação manual foi autorizada. O índice e as camadas ARM64 foram verificados novamente. O TAR de transferência tem SHA-256 `0de109c03dea6f99cf716b7f2e0a315801ec9a8afbdc70ee89ad02bf72074293`.
+
+A pré-verificação identificou uma incompatibilidade no diagnóstico da imagem aprovada. O endpoint de recursos pode retornar um objeto JSON individual. A correção no código aceita esse formato e o formato em lista. O digest citado acima corresponde à revisão anterior à correção.
+
+A homologação física do portal exige registrar primeiro acesso, login, inventário por fonte, visualizações desktop e mobile, persistência após reinício e recriação e estabilidade dos serviços vizinhos. As capturas reais ficam sob guarda privada do operador.

@@ -86,6 +86,12 @@ func (r *router) read(ctx context.Context, path, properties string) ([]map[strin
 	if err != nil || len(data) > limit {
 		return nil, errors.New("resposta RouterOS inválida ou excessiva")
 	}
+	if path == "/rest/system/resource" {
+		var singleton map[string]string
+		if err := json.Unmarshal(data, &singleton); err == nil && singleton != nil {
+			return []map[string]string{singleton}, nil
+		}
+	}
 	var rows []map[string]string
 	if err := json.Unmarshal(data, &rows); err != nil || rows == nil {
 		return nil, errors.New("formato RouterOS inválido")

@@ -14,7 +14,7 @@ A Fase 1 passou em testes locais em VM. O inventário da Fase 2 é somente leitu
 
 ## Pendências de validação
 
-Benchmarks físicos, referência visual completa, configuração do catálogo Apps e publicação das imagens atualizadas. A instalação física depende da pré-verificação do equipamento e da autorização para as alterações propostas.
+Benchmarks do container físico, referência visual completa e configuração do catálogo Apps. O ensaio manual autorizado usa o digest ARM64 fixado, VETH e volumes dedicados e a bridge existente. O controle de acesso continua em simulação, com a integração REST de produção restrita a GET.
 
 ## V3.5
 

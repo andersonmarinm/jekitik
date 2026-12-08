@@ -102,3 +102,25 @@ func TestAccessDryRunPersistence(t *testing.T) {
 		t.Fatalf("unexpected release: %v", got)
 	}
 }
+
+func TestSimulatedReconciliation(t *testing.T) {
+	now := time.Now()
+	p := previewAccess([]string{"192.0.2.1", "2001:db8::1"})
+	block := accessPolicy{Desired: "block"}
+	history := []accessPolicy{{Desired: "allow"}, block}
+	got := simulateExecution(history, p, now)
+	if len(got.After.IPv4)+len(got.After.IPv6) != 0 || len(got.Restored.IPv4) != 1 || len(got.Restored.IPv6) != 1 || got.ExistingConnections != "preserved" {
+		t.Fatal(got)
+	}
+	block.Expires = &now
+	got = simulateExecution([]accessPolicy{block}, p, now)
+	if got.Reason != "expired" || len(got.After.IPv4)+len(got.After.IPv6) != 0 {
+		t.Fatal(got)
+	}
+	p.Protected = true
+	block.Expires = nil
+	got = simulateExecution([]accessPolicy{block}, p, now)
+	if got.Reason != "protected" || len(got.After.IPv4)+len(got.After.IPv6) != 0 {
+		t.Fatal(got)
+	}
+}

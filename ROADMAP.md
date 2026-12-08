@@ -21,4 +21,4 @@ A publicação Beta1 usa GHCR. A distribuição futura pelo MikroTik Apps usa `j
 
 ## V3.5
 
-Fase 3 iniciada com prévia, períodos e histórico em Dry Run. Executor RouterOS, aplicação parcial, reconciliação e rollback efetivo seguem pendentes.
+Fase 3 iniciada com prévia, períodos e histórico em Dry Run. O executor em memória reconcilia a lista IPv4/IPv6 do dispositivo e ensaia a reversão dos deltas. O próximo marco é concluir o ensaio físico das fases 1 e 2 com a integração de leitura.

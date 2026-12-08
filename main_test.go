@@ -77,3 +77,18 @@ func TestRouterDiagnosis(t *testing.T) {
 		t.Fatalf("unexpected response: %v, %v", result, err)
 	}
 }
+
+func TestResourceSingleton(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/rest/system/resource" || r.Method != http.MethodGet {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		w.Write([]byte(`{"version":"test","board-name":"fixture"}`))
+	}))
+	defer server.Close()
+	router := router{endpoint: server.URL, client: server.Client()}
+	resource, err := router.resource(t.Context())
+	if err != nil || resource["board-name"] != "fixture" {
+		t.Fatalf("resource = %v, err = %v", resource, err)
+	}
+}

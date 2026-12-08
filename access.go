@@ -72,6 +72,103 @@ func previewAccess(addresses []string, protected ...netip.Prefix) accessPreview 
 	return p
 }
 
+// Each run owns its in-memory address lists. It cannot call the RouterOS client.
+type simulatedLists struct {
+	IPv4 []string `json:"ipv4"`
+	IPv6 []string `json:"ipv6"`
+}
+
+type listChange struct {
+	Family  string `json:"family"`
+	Address string `json:"address"`
+	Add     bool   `json:"add"`
+}
+
+func listChanges(family string, before, target []string) []listChange {
+	var changes []listChange
+	for _, ip := range before {
+		if !slices.Contains(target, ip) {
+			changes = append(changes, listChange{family, ip, false})
+		}
+	}
+	for _, ip := range target {
+		if !slices.Contains(before, ip) {
+			changes = append(changes, listChange{family, ip, true})
+		}
+	}
+	return changes
+}
+
+func (s *simulatedLists) apply(change listChange) {
+	list := &s.IPv4
+	if change.Family == "ipv6" {
+		list = &s.IPv6
+	}
+	if change.Add {
+		*list = addUnique(*list, change.Address)
+	} else {
+		*list = slices.DeleteFunc(*list, func(ip string) bool { return ip == change.Address })
+	}
+}
+
+func (s simulatedLists) clone() simulatedLists {
+	return simulatedLists{IPv4: slices.Clone(s.IPv4), IPv6: slices.Clone(s.IPv6)}
+}
+
+type simulatedExecution struct {
+	Changes             []listChange   `json:"changes"`
+	Before              simulatedLists `json:"before"`
+	After               simulatedLists `json:"after"`
+	Restored            simulatedLists `json:"restored"`
+	ExistingConnections string         `json:"existingConnections"`
+	Reason              string         `json:"reason"`
+}
+
+func simulateRevision(entry accessPolicy, preview accessPreview, now time.Time) (simulatedLists, string) {
+	empty := simulatedLists{IPv4: []string{}, IPv6: []string{}}
+	switch {
+	case entry.Expires != nil && !entry.Expires.After(now):
+		return empty, "expired"
+	case entry.Desired != "block":
+		return empty, "released"
+	case preview.Protected:
+		return empty, "protected"
+	default:
+		return simulatedLists{IPv4: slices.Clone(preview.IPv4), IPv6: slices.Clone(preview.IPv6)}, "blocked"
+	}
+}
+
+// Reconcile the last two requests against the current address snapshot. Rollback
+// restores the simulated state captured before the current request.
+func simulateExecution(history []accessPolicy, preview accessPreview, now time.Time) simulatedExecution {
+	var prior, current accessPolicy
+	if len(history) > 0 {
+		current = history[0]
+	}
+	if len(history) > 1 {
+		prior = history[1]
+	}
+	before, _ := simulateRevision(prior, preview, now)
+	slices.Sort(before.IPv4)
+	slices.Sort(before.IPv6)
+	target, reason := simulateRevision(current, preview, now)
+	changes := append(listChanges("ipv4", before.IPv4, target.IPv4), listChanges("ipv6", before.IPv6, target.IPv6)...)
+	state := before.clone()
+	for _, change := range changes {
+		state.apply(change)
+	}
+	after := state.clone()
+	for i := len(changes) - 1; i >= 0; i-- {
+		undo := changes[i]
+		undo.Add = !undo.Add
+		state.apply(undo)
+	}
+	slices.Sort(state.IPv4)
+	slices.Sort(state.IPv6)
+	return simulatedExecution{Changes: changes, Before: before, After: after, Restored: state, Reason: reason,
+		ExistingConnections: "preserved"}
+}
+
 var quickAccess = map[string]time.Duration{"15m": 15 * time.Minute, "30m": 30 * time.Minute, "1h": time.Hour, "2h": 2 * time.Hour, "4h": 4 * time.Hour}
 
 func accessExpiry(desired, period string, custom *time.Time, now time.Time) (*time.Time, error) {
@@ -187,5 +284,5 @@ func (a *application) access(w http.ResponseWriter, r *http.Request) {
 	if len(history) > 0 && (history[0].Expires == nil || history[0].Expires.After(now)) {
 		effective = history[0].Desired
 	}
-	respond(w, 200, map[string]any{"mode": "dry_run", "desired": effective, "applied": "not_applied", "preview": preview, "history": history})
+	respond(w, 200, map[string]any{"mode": "dry_run", "desired": effective, "applied": "not_applied", "preview": preview, "history": history, "execution": simulateExecution(history, preview, now)})
 }

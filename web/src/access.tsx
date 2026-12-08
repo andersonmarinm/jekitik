@@ -4,6 +4,7 @@ type History = { id: string; desired: string; created: string; expires: string |
 type Result = {
   desired: string
   preview: { protected: boolean; ipv4: string[]; ipv6: string[]; objects: string[]; risks: string[]; rollback: string }
+  execution?: { after: { ipv4: string[]; ipv6: string[] }; restored: { ipv4: string[]; ipv6: string[] } }
   history: History[]
 }
 const names: Record<string, string> = { block: 'Bloqueio solicitado', allow: 'Liberação solicitada', default: 'Política padrão' }
@@ -64,6 +65,7 @@ export function AccessPolicy({ id, request }: { id: string; request: <T>(path: s
           <div><dt>Objetos previstos</dt><dd>{result.preview.objects.join(', ')}</dd></div>
           <div><dt>Rollback previsto</dt><dd>{result.preview.rollback}</dd></div>
         </dl>
+        {result.execution && <p>Após a reconciliação simulada, a lista de bloqueio contém {result.execution.after.ipv4.length} IPv4 e {result.execution.after.ipv6.length} IPv6 deste dispositivo. O rollback da simulação restaura {result.execution.restored.ipv4.length} IPv4 e {result.execution.restored.ipv6.length} IPv6. As conexões existentes são preservadas.</p>}
         <ul>{result.preview.risks.map(risk => <li key={risk}>{risk}</li>)}</ul>
       </details>
       <form onSubmit={submit}>

@@ -15,3 +15,5 @@ O manual oficial consultado documenta Apps no RouterOS 7.26. Ele descreve um YAM
 A tag proposta do GHCR é 1.0.0-beta.1. Registre o digest e um pull anônimo bem-sucedido antes de incorporar a imagem no catálogo. O formato do YAML depende da versão do RouterOS instalada.
 
 A imagem experimental V3.5 já tem pull anônimo verificado. O catálogo permanece pendente da validação da instalação, montagem e rede no RouterOS alvo e da definição dos serviços DNS.
+
+Para preparar `jekitik.yaml` e `apps.yaml`, registrar o comportamento do UID/GID 65532 na montagem persistente `/data`, a montagem de TLS, o listener HTTPS 8443 e o acesso direto pela VETH. Validar a sobrevivência dos dados à recriação e o resultado da inicialização automática. Parametrizar bridge, disco, endereçamento e certificados no destino. Manter o catálogo pendente até verificar a instalação física e os requisitos de DNS.
