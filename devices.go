@@ -66,6 +66,26 @@ func configuredInventory(db *sql.DB, router *router) (*inventory, error) {
 			i.managed[name] = true
 		}
 	}
+	rows, err := db.Query("SELECT name, enabled FROM monitored_interfaces")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		var enabled bool
+		if err := rows.Scan(&name, &enabled); err != nil {
+			return nil, err
+		}
+		if enabled {
+			i.managed[name] = true
+		} else {
+			delete(i.managed, name)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	if path := os.Getenv("JEKITIK_OUI_CSV"); path != "" {
 		file, err := os.Open(path)
 		if err != nil {
@@ -114,20 +134,30 @@ func readOUI(input io.Reader) (map[string]string, error) {
 }
 
 func (i *inventory) poll(ctx context.Context) {
-	if i.router == nil || len(i.managed) == 0 {
+	if i.router == nil {
 		return
 	}
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
 	for {
 		scan, cancel := context.WithTimeout(ctx, 25*time.Second)
-		rows, partial, err := i.discover(scan)
-		if err == nil {
+		i.mu.RLock()
+		enabled := len(i.managed) > 0
+		var rows map[string]observation
+		var partial bool
+		var err error
+		if enabled {
+			rows, partial, err = i.discover(scan)
+		}
+		if err == nil && enabled {
 			err = i.save(scan, rows, !partial, time.Now().UTC())
 		}
+		i.mu.RUnlock()
 		cancel()
 		i.mu.Lock()
 		switch {
+		case !enabled:
+			i.state = "unconfigured"
 		case err != nil:
 			i.state = "error"
 			log.Print("Falha na sincronização do inventário RouterOS")

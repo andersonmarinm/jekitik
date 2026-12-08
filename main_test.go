@@ -92,3 +92,21 @@ func TestResourceSingleton(t *testing.T) {
 		t.Fatalf("resource = %v, err = %v", resource, err)
 	}
 }
+
+func TestResourceResponseVariants(t *testing.T) {
+	for _, tc := range []struct {
+		status int
+		body   string
+		valid  bool
+	}{
+		{200, `[{"version":"test"}]`, true}, {200, `[]`, false}, {200, `{}`, false}, {200, `null`, false}, {200, "", false}, {200, `{"cpu":"0"}`, false}, {403, `{"version":"test"}`, false},
+	} {
+		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(tc.status); w.Write([]byte(tc.body)) }))
+		router := router{endpoint: server.URL, client: server.Client()}
+		_, err := router.resource(t.Context())
+		server.Close()
+		if (err == nil) != tc.valid {
+			t.Errorf("status=%d body=%q err=%v", tc.status, tc.body, err)
+		}
+	}
+}

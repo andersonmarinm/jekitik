@@ -3,6 +3,7 @@ import { Activity, ArrowRight, CalendarClock, CircleHelp, Gauge, LayoutDashboard
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import logo from './assets/jekitik-logo.png'
+import { Interfaces } from './interfaces'
 import { Devices } from './devices'
 import './style.css'
 
@@ -13,6 +14,7 @@ const modules = [
   { name: 'Horários', icon: CalendarClock, color: 'yellow', description: 'Programação semanal de acesso à internet.' },
   { name: 'Filtro DNS', icon: ListFilter, color: 'purple', description: 'Categorias, listas externas e exceções de domínio.' },
   { name: 'Controle de banda', icon: Gauge, color: 'teal', description: 'Consumo de rede e limites de velocidade.' },
+  { name: 'Configurações', icon: Router, color: 'blue', description: 'Selecione as interfaces para descoberta de dispositivos.' },
 ]
 
 type Session = { username: string; setup: boolean; setupEnabled: boolean }
@@ -173,7 +175,7 @@ function App() {
       <main className="content">
         <div className="title"><span className={'tile ' + current.color}><CurrentIcon size={26} /></span><div><h1>{current.name}</h1><p>{current.description}</p></div></div>
         {failure && <p role="alert" className="error">{failure}</p>}
-        {active === 0 ? <Dashboard /> : (active === 1 || active === 2) ? <Devices key={active} request={api} /> : <section className="card pending"><h2>Em desenvolvimento</h2><p>Este módulo será disponibilizado na fase correspondente do projeto.</p></section>}
+        {active === 0 ? <Dashboard /> : (active === 1 || active === 2) ? <Devices key={active} request={api} /> : active === 6 ? <Interfaces request={api} /> : <section className="card pending"><h2>Em desenvolvimento</h2><p>Este módulo será disponibilizado na fase correspondente do projeto.</p></section>}
       </main>
       <Footer />
     </div>

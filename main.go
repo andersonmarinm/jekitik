@@ -119,6 +119,7 @@ func openDatabase(dir string) (*sql.DB, error) {
  );
  INSERT OR IGNORE INTO device_identity(mac,first_seen,first_seen_estimated)
  SELECT mac,last_seen,1 FROM devices;
+ CREATE TABLE IF NOT EXISTS monitored_interfaces (name TEXT PRIMARY KEY, enabled INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS access_history (
   id TEXT NOT NULL, device_id TEXT NOT NULL REFERENCES device_identity(id),
   desired TEXT NOT NULL CHECK(desired IN ('allow','block','default')),
@@ -145,6 +146,8 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/login", a.credentials(false))
 	mux.HandleFunc("POST /api/logout", a.logout)
 	mux.HandleFunc("GET /api/router", a.routerStatus)
+	mux.HandleFunc("GET /api/interfaces", a.admin(a.interfaces))
+	mux.HandleFunc("POST /api/interfaces", a.admin(a.interfaces))
 	mux.HandleFunc("GET /api/devices", a.admin(a.listDevices))
 	mux.HandleFunc("POST /api/devices/{key}", a.admin(a.updateDevice))
 	mux.HandleFunc("GET /api/devices/{id}/access", a.admin(a.access))

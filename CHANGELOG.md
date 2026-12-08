@@ -22,3 +22,7 @@ Controle de acesso em Dry Run, com histórico, períodos rápidos, proteção po
 
 - Reconciliação e rollback em memória das listas IPv4 e IPv6 por dispositivo. A simulação conserva as conexões existentes e consulta a expiração ao ler a política.
 - Diagnóstico REST compatível com resposta de recursos em objeto individual e em lista. Essas alterações são posteriores à imagem fixada para o ensaio.
+
+## V3.6 · V1.0 Beta1
+
+Configurações permite selecionar interfaces descobertas via REST e consultar VLAN, sub-redes e contagem de dispositivos. A seleção individual persiste em SQLite e substitui a preferência inicial definida no ambiente.

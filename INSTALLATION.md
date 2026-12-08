@@ -29,3 +29,5 @@ A sequência de bancada precisa ser ensaiada em hardware. O script incluído ape
 Use `docker buildx build --platform linux/arm64 --load -t jekitik:dev .` em host ARM64 ou substitua a plataforma por `linux/amd64` em host AMD64. Rode `bash deploy/smoke-oci.sh jekitik:dev`. O teste usa um certificado, credenciais e volume descartáveis, verifica login após recriação e imprime tamanho da imagem e uma amostra de CPU e RAM.
 
 O pipeline prepara a distribuição multiarch no GitHub Container Registry. A publicação é manual, restrita à branch padrão e depende da verificação das duas arquiteturas. O rótulo `1.0-beta1` identifica o build de desenvolvimento.
+
+Na V3.6, defina a seleção inicial em `JEKITIK_MANAGED_INTERFACES`. Em Configurações, use Interfaces monitoradas para ajustar a coleta. Cada alteração é salva no banco do volume persistente e passa a valer na próxima coleta. Desabilitar uma interface preserva os registros existentes.
