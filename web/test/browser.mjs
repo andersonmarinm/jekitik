@@ -112,7 +112,7 @@ try {
   await retry(()=>evalPage('Boolean(document.querySelector(".network-stat"))'))
   await click('Redes Wi-Fi')
   await click('Rede de teste')
-  await retry(()=>evalPage('document.querySelector("select[aria-label=\\"Rede Wi-Fi (SSID)\\"]")?.value === "Rede de teste"'))
+  await retry(()=>evalPage('[...document.querySelectorAll("select")].some(el=>el.getAttribute("aria-label")==="Rede Wi-Fi (SSID)"&&el.value==="Rede de teste")'))
   await click('Dashboard')
   await click('Dispositivos')
   await retry(()=>evalPage('document.body.innerText.includes("Notebook de teste")'))
