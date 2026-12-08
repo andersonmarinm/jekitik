@@ -118,7 +118,7 @@ O ensaio registrou primeiro acesso, login, dashboard, cartões, tabela, pesquisa
 
 ## V3.7 R1
 
-A homologação da R2 permanece como referência de execução física. A candidata adiciona testes de permissões por UID em containers de bancada, correlação de rádio, métricas por ciclo e persistência de operações. O aceite físico dentro do RB5009 exige autorização da imagem, backup e verificação de propriedade e acesso à chave dentro do namespace Linux. Os registros reais de topologia e resultados particulares ficam no relatório privado.
+A homologação da R2 permanece como referência de execução física. A candidata adiciona testes de permissões por UID em containers de bancada, correlação de rádio, métricas por ciclo e persistência de operações. O procedimento de aceite exige autorização da imagem, backup e verificação de propriedade e acesso à chave dentro do namespace Linux. Os registros reais de topologia e resultados particulares ficam no relatório privado.
 
 O [workflow de publicação da V3.7 R1](https://github.com/andersonmarinm/jekitik/actions/runs/48110678250) passou no commit `889a0d347a95b1a7d59a81fd2b1d4d13ad50f5aa`. Uma verificação independente por pull anônimo conferiu os hashes das camadas, os metadados de licença e versão e a associação de cada SBOM SPDX 2.3 ao respectivo manifesto.
 
@@ -128,4 +128,6 @@ O [workflow de publicação da V3.7 R1](https://github.com/andersonmarinm/jekiti
 | Linux ARM64 | `73f779417ea17f427935df33ec3a36cb563e3e1ef7bc2d5d2fc2cf18e277e123` | 6.476.513 bytes |
 | Linux AMD64 | `781afe39011a5ba7c07ae9935afeb82147d9605db2b284bc50dc8fe446f9c5d1` | 6.856.796 bytes |
 
-A candidata executada em um cliente externo completou três ciclos de inventário por REST HTTPS com validação TLS em equipamento físico. A bancada Chrome verificou também o histórico de rádio, o diagnóstico e o cadastro e remoção de proteção. O aceite da imagem no RB5009 e a medição do encaminhamento com FastTrack seguem pendentes.
+A candidata executada em um cliente externo completou três ciclos de inventário por REST HTTPS com validação TLS em equipamento físico. A bancada Chrome verificou também o histórico de rádio, o diagnóstico e o cadastro e remoção de proteção. A medição do encaminhamento com FastTrack segue pendente.
+
+O ensaio físico autorizado importou a R1 ARM64, comprovou a restauração do backup e a compatibilidade do esquema com a R2. A primeira importação com uma cópia SQLite enviada por SFTP encontrou erro de escrita; o retorno à R2 restaurou o portal. A instalação no volume original passou na validação TLS com UID distinto. Login, associação Wi-Fi, seleção de interfaces e telas de inventário passaram na imagem física. Após recriação, uma coleta falhou durante a partida; o ciclo seguinte completou todas as fontes, preservando o ID, o histórico e a configuração. O autostart ficou habilitado e a R2 permaneceu parada como reserva funcional.

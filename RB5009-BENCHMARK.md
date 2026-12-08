@@ -27,3 +27,5 @@ Antes do primeiro boot, foram coletadas onze amostras ao longo de cinco minutos.
 A janela final da R2 cobriu cinco minutos e seis conclusões distintas de sincronização após a recriação. O portal registrou estado conectado nas onze amostras. A instrumentação atual fornece o instante de conclusão de cada coleta; medir a duração individual exige registrar também o instante de início. O detalhamento de recursos, contagens e estados dos demais serviços fica no relatório privado.
 
 Na V3.7, consultar o diagnóstico de sincronização para início, fim, duração e latência de cada fonte. Comparar separadamente coletas iniciadas pelo Mac e coletas executadas dentro do container. Repetir o benchmark físico da R2 após atualização autorizada, mantendo a carga, topologia e duração das janelas.
+
+A primeira amostragem física da R1 registrou sete leituras ao longo de 30 segundos. O container utilizou entre 9,2 e 12,1 MiB de RAM, com CPU de 0 a 0,6%. A janela curta descreve a carga observada durante o aceite e não sustenta uma comparação de desempenho com janelas diferentes da R2. O custo de encaminhamento com políticas ativas continua reservado à bancada de rede.
