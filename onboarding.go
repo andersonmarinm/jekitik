@@ -153,7 +153,12 @@ func integrationScript(c onboardingConfig)string{
   "  :if ([/ip/service/get $svc disabled] = true) do={ :error \"Jekitik: habilite HTTPS seguro antes de continuar\"; }\n"+
   "  :local cert [/ip/service/get $svc certificate];\n"+
   "  :if ([/ip/service/webserver/get rest-secure] != true) do={ :error \"Jekitik: habilite REST HTTPS\"; }\n"+
-  "  :if ([/ip/service/webserver/get rest-plain] = true) do={ :error \"Jekitik: REST HTTP ativo; solicite revisao administrativa independente antes de criar a conta\"; }\n"+
+  "  :local plain [/ip/service/find where name=\"www\" and dynamic=no];\n"+
+  "  :if ([:len $plain] != 1) do={ :error \"Jekitik: confira servico www\"; }\n"+
+  "  :if (([/ip/service/get $plain disabled] = false) && ([/ip/service/webserver/get rest-plain] = true)) do={ :error \"Jekitik: REST HTTP ativo; solicite revisao administrativa independente\"; }\n"+
+  "  :local api [/ip/service/find where name=\"api\" and dynamic=no];\n"+
+  "  :if ([:len $api] != 1) do={ :error \"Jekitik: confira API TCP\"; }\n"+
+  "  :if ([/ip/service/get $api disabled] = false) do={ :local origins [/ip/service/get $api available-from]; :if ([:len $origins] = 0) do={ :error \"Jekitik: API sem TLS sem restricao de origem; solicite revisao administrativa\"; }; :foreach prefix in=$origins do={ :if ($source in $prefix) do={ :error \"Jekitik: origem pode acessar API sem TLS; solicite revisao administrativa\"; } }; }\n"+
   "  :local allowed [/ip/service/get $svc available-from];\n"+
   "  :if ([:len $allowed] = 0) do={ :error \"Jekitik: restrinja origens do www-ssl antes de continuar\"; }\n"+
   "  :local permitted false;\n"+
