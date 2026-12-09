@@ -155,3 +155,33 @@ func TestDefaultRESTURLIsOnlyAnAuthenticatedHint(t *testing.T) {
  w=get(cookie)
  if w.Code!=200||!strings.Contains(w.Body.String(),`"url":""`){t.Fatal("hint overrides an existing connection")}
 }
+
+func TestPrivateConnectIPAndReset(t *testing.T){
+ c:=onboardingConfig{URL:"https://router.example.local:8443",ConnectIP:"192.168.190.193",Source:"192.168.190.196",Username:"jekitik-lab",Password:strings.Repeat("d",64)}
+ candidate,err:=onboardingRouter(c);if err!=nil{t.Fatal(err)}
+ tr:=candidate.client.Transport.(*http.Transport)
+ if tr.TLSClientConfig.InsecureSkipVerify || tr.TLSClientConfig.ServerName!=""{t.Fatal("TLS hostname validation changed")}
+ if _,err:=tr.DialContext(context.Background(),"tcp","other.example.local:8443");!errors.Is(err,errPrivateDNS){t.Fatal("alternate host accepted")}
+ for _,bad:=range []string{"1.1.1.1","127.0.0.1","169.254.1.1","::1","192.168.1.1:443"}{b:=c;b.ConnectIP=bad;if validateOnboarding(b)==nil{t.Fatal("nonprivate or malformed IP accepted")}}
+ dir:=t.TempDir()
+ db,err:=openDatabase(dir);if err!=nil{t.Fatal(err)};defer db.Close()
+ inv,err:=configuredInventory(db,nil);if err!=nil{t.Fatal(err)}
+ app:=&application{db:db,secure:true,dataDir:dir,inventory:inv,bootstrap:"fixture-installation-token-only",attempts:make(chan struct{},1)}
+ handler:=app.handler()
+ post:=func(path,body string,cookie *http.Cookie,want int)*httptest.ResponseRecorder{
+  t.Helper();req:=httptest.NewRequest(http.MethodPost,"https://portal.example"+path,strings.NewReader(body));req.Header.Set("Origin","https://portal.example");req.Header.Set("Content-Type","application/json")
+  if cookie!=nil{req.AddCookie(cookie)}
+  w:=httptest.NewRecorder();handler.ServeHTTP(w,req);if w.Code!=want{t.Fatalf("%s: want %d got %d",path,want,w.Code)};return w
+ }
+ cookie:=post("/api/setup",`{"username":"operator","password":"test-password-only","token":"fixture-installation-token-only"}`,nil,200).Result().Cookies()[0]
+ raw,_:=json.Marshal(c);post("/api/onboarding/generate",string(raw),cookie,200)
+ post("/api/onboarding/reset",`{"confirm":true}`,nil,401)
+ post("/api/onboarding/reset",`{"confirm":false}`,cookie,400)
+ if _,err:=readOnboarding(dir,"router-pending.json");err!=nil{t.Fatal("pending unexpectedly removed")}
+ post("/api/onboarding/reset",`{"confirm":true}`,cookie,200)
+ if _,err:=os.Stat(filepath.Join(dir,"router-pending.json"));!errors.Is(err,os.ErrNotExist){t.Fatal("pending remains")}
+ if app.router!=nil{t.Fatal("reset configured router")}
+ c.Password="";raw,_=json.Marshal(c)
+ post("/api/onboarding/generate",string(raw),cookie,200)
+ pending,err:=readOnboarding(dir,"router-pending.json");if err!=nil||pending.Manual||pending.ConnectIP!=c.ConnectIP{t.Fatal("new script not staged")}
+}
