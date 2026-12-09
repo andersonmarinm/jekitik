@@ -17,7 +17,7 @@ const chromeBin = process.env.CHROME_BIN ?? (process.platform === 'darwin'
 const url = 'http://127.0.0.1:' + port
 const token = randomBytes(24).toString('hex')
 const password = randomBytes(24).toString('hex')
-const app = spawn(binary, [], { env: { JEKITIK_LISTEN: '127.0.0.1:' + port, JEKITIK_DATA: root, JEKITIK_SETUP_TOKEN: token, JEKITIK_DEFAULT_REST_URL: 'https://router.example.local:8443' } })
+const app = spawn(binary, [], { env: { JEKITIK_LISTEN: '127.0.0.1:' + port, JEKITIK_DATA: root, JEKITIK_SETUP_TOKEN: token, JEKITIK_DEFAULT_REST_URL: 'https://router.example.local:8443', JEKITIK_DEFAULT_REST_IP: '192.168.88.1' } })
 let chrome
 const chromeArgs = process.env.GITHUB_ACTIONS === 'true' && process.platform === 'linux'
   ? ['--no-sandbox', '--disable-dev-shm-usage']
@@ -107,6 +107,10 @@ try {
   await retry(() => evalPage('Boolean(document.querySelector("nav"))'))
   await click('Configurações')
   await retry(()=>evalPage('document.querySelector(".onboarding input[type=url]")?.value === "https://router.example.local:8443"'))
+  await retry(()=>evalPage('[...document.querySelectorAll(".onboarding input")].some(el=>el.value==="192.168.88.1")'))
+  await click('Descartar tentativa pendente')
+  await retry(()=>evalPage('document.body.innerText.includes("Confirmar descarte")'))
+  await click('Voltar')
   await evalPage(`{const el=document.querySelector('.onboarding input[type=url]'); const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; setter.call(el,'https://another.example.local'); el.dispatchEvent(new Event('input',{bubbles:true}));}`)
   await retry(()=>evalPage('document.querySelector(".onboarding input[type=url]")?.value === "https://another.example.local"'))
   await click('Dashboard')
