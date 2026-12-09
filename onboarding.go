@@ -24,6 +24,7 @@ import (
 
 type onboardingConfig struct {
  URL string
+ ConnectIP string
  Source string
  Username string
  Manual bool
@@ -59,11 +60,19 @@ func defaultRESTURL() string {
 func (a *application) onboardingDefaults(w http.ResponseWriter, r *http.Request) {
  value := ""
  if a.router == nil {value=defaultRESTURL()}
- respond(w,200,map[string]string{"url":value})
+ result:=map[string]string{"url":value}
+ if a.router==nil {if ip:=strings.TrimSpace(os.Getenv("JEKITIK_DEFAULT_REST_IP"));validPrivateIP(ip){result["connectIP"]=ip}}
+ respond(w,200,result)
+}
+
+func validPrivateIP(value string) bool {
+ ip,err:=netip.ParseAddr(value)
+ return err==nil && ip.Is4() && ip.IsPrivate()
 }
 
 func validateOnboarding(c onboardingConfig) error {
  if err:=validateRESTOrigin(c.URL);err!=nil{return err}
+ if c.ConnectIP!="" && !validPrivateIP(c.ConnectIP){return errors.New("informe um IPv4 privado válido para conexão direta")}
  source, err := netip.ParseAddr(c.Source)
  if err != nil || !source.Is4() || !source.IsPrivate() { return errors.New("informe o IPv4 privado de origem do container") }
  if !restUserPattern.MatchString(restUsername(c)) { return errors.New("usuário REST inválido (3–24 caracteres alfanuméricos, ponto, hífen ou sublinhado)") }
@@ -72,14 +81,18 @@ func validateOnboarding(c onboardingConfig) error {
 }
 
 // Resolve and dial only RFC1918 IPv4, including on every subsequent connection.
+var errPrivateDNS=errors.New("destino REST fora da rede privada")
+var errRESTDNS=errors.New("resolução DNS indisponível")
+var errRESTTCP=errors.New("conexão TCP REST indisponível")
+
 func privateRouterDial(ctx context.Context, network, address string) (net.Conn,error) {
  host, port, err := net.SplitHostPort(address); if err != nil { return nil,err }
- ips, err := net.DefaultResolver.LookupNetIP(ctx,"ip4",host); if err != nil { return nil,err }
- if len(ips)==0 { return nil,errors.New("DNS sem IPv4") }
- for _, ip := range ips { if !ip.Is4() || !ip.IsPrivate() { return nil,errors.New("destino REST fora da rede privada") } }
+ ips, err := net.DefaultResolver.LookupNetIP(ctx,"ip4",host); if err != nil { return nil,errRESTDNS }
+ if len(ips)==0 { return nil,errRESTDNS }
+ for _, ip := range ips { if !ip.Is4() || !ip.IsPrivate() { return nil,errPrivateDNS } }
  dial := net.Dialer{Timeout: 4*time.Second}
  for _, ip := range ips { conn,err := dial.DialContext(ctx,"tcp4",net.JoinHostPort(ip.String(),port)); if err==nil { return conn,nil } }
- return nil,errors.New("destino REST indisponível")
+ return nil,errRESTTCP
 }
 
 func onboardingRouter(c onboardingConfig) (*router,error) {
@@ -90,6 +103,18 @@ func onboardingRouter(c onboardingConfig) (*router,error) {
  transport:=http.DefaultTransport.(*http.Transport).Clone()
  transport.Proxy=nil
  transport.DialContext=privateRouterDial
+ if c.ConnectIP!="" {
+  origin,_:=url.Parse(c.URL)
+  expectedPort:=origin.Port();if expectedPort==""{expectedPort="443"}
+  // Only the selected private destination; HTTPS hostname/SNI and certificate verification remain unchanged.
+  transport.DialContext=func(ctx context.Context,network,address string)(net.Conn,error){
+   host,port,err:=net.SplitHostPort(address)
+   if err!=nil || !strings.EqualFold(host,origin.Hostname()) || port!=expectedPort{return nil,errPrivateDNS}
+   dial:=net.Dialer{Timeout:4*time.Second}
+   conn,err:=dial.DialContext(ctx,"tcp4",net.JoinHostPort(c.ConnectIP,port))
+   if err!=nil{return nil,errRESTTCP};return conn,nil
+  }
+ }
  transport.TLSClientConfig=&tls.Config{RootCAs:roots,MinVersion:tls.VersionTLS12}
  return &router{endpoint:c.URL,username:restUsername(c),password:c.Password,client:&http.Client{
   Transport:transport,Timeout:5*time.Second,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse},
@@ -162,7 +187,7 @@ func (a *application) generateOnboarding(w http.ResponseWriter,r *http.Request){
  if d.Decode(&c)!=nil||d.Decode(new(any))!=io.EOF||c.Manual {
   respond(w,400,map[string]string{"error":"Parâmetros inválidos."});return
  }
- c.URL=strings.TrimSpace(c.URL);c.Source=strings.TrimSpace(c.Source);c.Username=strings.TrimSpace(c.Username)
+ c.URL=strings.TrimSpace(c.URL);c.ConnectIP=strings.TrimSpace(c.ConnectIP);c.Source=strings.TrimSpace(c.Source);c.Username=strings.TrimSpace(c.Username)
  if err:=validateOnboarding(c);err!=nil{respond(w,400,map[string]string{"error":err.Error()});return}
  // A manually supplied password is never placed in a generated script or returned.
  if c.Password!="" {
@@ -174,8 +199,8 @@ func (a *application) generateOnboarding(w http.ResponseWriter,r *http.Request){
  }
  old,err:=readOnboarding(a.dataDir,"router-pending.json")
  if err==nil{
-  if old.Source!=c.Source || restUsername(old)!=restUsername(c) || old.URL!=c.URL {respond(w,409,map[string]string{"error":"Já existe um script pendente para outro IP de origem. Revise a instalação anterior antes de trocar o endereço."});return}
-  if old.Manual || !secretPattern.MatchString(old.Password) {respond(w,409,map[string]string{"error":"Há credencial manual pendente. Informe a senha novamente."});return}
+  if old.Source!=c.Source || restUsername(old)!=restUsername(c) || old.URL!=c.URL || old.ConnectIP!=c.ConnectIP {respond(w,409,map[string]string{"error":"Já existe uma tentativa pendente com parâmetros diferentes. Revise ou descarte a tentativa antes de gerar outro script."});return}
+  if old.Manual || !secretPattern.MatchString(old.Password) {respond(w,409,map[string]string{"error":"Há credencial manual pendente. Informe a senha novamente ou descarte a tentativa para gerar um novo script."});return}
   c.Password=old.Password
  }else if errors.Is(err,os.ErrNotExist){
   raw:=make([]byte,32);if _,err=rand.Read(raw);err!=nil{respond(w,500,map[string]string{"error":"Falha ao gerar senha."});return};c.Password=hex.EncodeToString(raw)
@@ -185,6 +210,16 @@ func (a *application) generateOnboarding(w http.ResponseWriter,r *http.Request){
  candidate.client.CloseIdleConnections()
  if err=saveOnboarding(a.dataDir,"router-pending.json",c);err!=nil{respond(w,500,map[string]string{"error":"Falha ao guardar configuração local."});return}
  respond(w,200,map[string]string{"script":integrationScript(c)})
+}
+
+// Explicitly discard only the unconfirmed local attempt. Never touch an active connection or RouterOS.
+func (a *application) resetOnboarding(w http.ResponseWriter,r *http.Request){
+ if !a.onboardingAvailable(w){return}
+ var input struct{Confirm bool `json:"confirm"`}
+ d:=json.NewDecoder(http.MaxBytesReader(w,r.Body,1024));d.DisallowUnknownFields()
+ if d.Decode(&input)!=nil||d.Decode(new(any))!=io.EOF||!input.Confirm{respond(w,400,map[string]string{"error":"Confirme o descarte da tentativa pendente."});return}
+ if err:=os.Remove(filepath.Join(a.dataDir,"router-pending.json"));err!=nil&&!errors.Is(err,os.ErrNotExist){respond(w,500,map[string]string{"error":"Não foi possível descartar a tentativa."});return}
+ respond(w,200,map[string]bool{"reset":true})
 }
 
 func (a *application) connectOnboarding(w http.ResponseWriter,r *http.Request){
@@ -216,6 +251,9 @@ func (a *application) connectOnboarding(w http.ResponseWriter,r *http.Request){
 func restConnectionError(err error) string {
  var h routerHTTPError
  if errors.As(err,&h){if int(h)==401{return "Credencial REST recusada (HTTP 401)."};if int(h)==403{return "Permissão REST insuficiente (HTTP 403)."};return fmt.Sprintf("RouterOS respondeu HTTP %d.",int(h))}
+ if errors.Is(err,errPrivateDNS){return "O hostname resolve para destino público. Informe o IP privado de conexão ou configure DNS interno."}
+ if errors.Is(err,errRESTDNS){return "Não foi possível resolver o hostname REST. Confira DNS ou informe o IP privado de conexão."}
+ if errors.Is(err,errRESTTCP){return "Falha TCP na porta HTTPS REST. Confira porta, rota, serviço e firewall."}
  var cert *tls.CertificateVerificationError
  if errors.As(err,&cert){return "Certificado HTTPS não confiável ou nome incompatível; confira CA e hostname."}
  return "Conexão REST HTTPS indisponível; confira DNS, porta, rede e certificado."
