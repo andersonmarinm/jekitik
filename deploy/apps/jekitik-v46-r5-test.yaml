@@ -1,0 +1,39 @@
+# JekiTik V4.6 R5 — ensaio de instalação nova via MikroTik Apps.
+# Tag candidata: 1.0.0-beta.1-v4.6-r5
+# Tag experimental: aguarde publicação e conferência do digest antes de instalar.
+# Instale separadamente; não substitua o App de produção.
+# Primeiro acesso HTTPS: bootstrap exclusivo para criar o administrador.
+# Assistente REST: configure URL, origem, usuário exclusivo e senha forte.
+# Use a configuração manual com conta somente leitura; não execute script
+# que sobrescreva contas existentes ou altere serviços/firewall globais.
+# A instalação por Apps não cria automaticamente a conta REST.
+# Homologação física deste YAML via Apps ainda pendente.
+name: jekitik-r5-test
+descr: "JekiTik V4.6 R5 — instalação experimental com assistente REST HTTPS personalizado."
+category: networking
+icon: https://raw.githubusercontent.com/andersonmarinm/jekitik/main/web/public/icons/jekitik-192.png
+page: https://github.com/andersonmarinm/jekitik
+auto-update: false
+supported-archs: [arm64, x86]
+services:
+  portal:
+    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r5
+    user: "65532:65532"
+    restart: unless-stopped
+    expose: ["8443"]
+    environment:
+      JEKITIK_TLS_HOST: "[containerIP]"
+      # Sugestão editável; ajuste hostname/porta para coincidir com o certificado REST.
+      JEKITIK_DEFAULT_REST_URL: "https://[networkRouterIP]"
+      JEKITIK_DEFAULT_REST_IP: "[networkRouterIP]"
+      JEKITIK_SETUP_TOKEN_FILE: /run/secrets/bootstrap
+    secrets: [bootstrap]
+    volumes: ["data:/data"]
+secrets:
+  bootstrap:
+volumes:
+  data:
+networks:
+  default:
+    name: lan
+    external: true

@@ -1,5 +1,44 @@
 # Changelog
 
+## V4.6 R9 — início da revisão técnica (não publicada)
+
+- Branch criada a partir da R8 para evolução de identificação inteligente de dispositivos e módulo DNS.
+- Matriz de implementação, requisitos de segurança e critérios de aceite documentados em [R9-IMPLEMENTATION.md](R9-IMPLEMENTATION.md).
+- **Ainda não implementado/homologado nesta revisão:** novos coletores DNS, classificação inteligente por OUI, filtragem efetiva, testes físicos, imagem OCI R9 ou YAML instalável R9.
+- Versão comercial preservada como JekiTik V1.0 Beta1.
+
+## V4.6 R8 — API nativa como seleção inicial
+
+- Assistente de conexão inicia com API nativa (TCP 8728) e geração de script. O aceite explícito de rede isolada continua obrigatório e desmarcado por padrão.
+- SSH, API-SSL e REST HTTPS continuam disponíveis. Nenhum protocolo de instalações existentes é alterado automaticamente.
+- YAML universal e descrição oficial preservados; imagem candidata independente da R7.
+
+## V4.6 R7 — candidata multiprotocolo
+
+- Conectores de leitura API nativa, API-SSL e SSH, com camada comum e REST preservado; quatro sessões simultâneas no máximo nos novos transportes.
+- Assistente por protocolo, gateway/origem universais, porta editável, fingerprint SSH verificada, aceite de API sem TLS e descoberta limitada sem credenciais.
+- Diagnóstico de leituras obrigatórias/opcionais, geração de scripts por protocolo, contas exclusivas, sem habilitar serviços ou alterar firewall/NAT.
+- Configuração AES-GCM 0600, chave independente no Apps, migração R6 e rollback validado antes de reinício individual.
+- Preservação do inventário CAPsMAN da R5/R6; regressão com 61 estações por quatro transportes em fixtures de protocolo.
+- PWA: navegação network-first, revalidação de shell/worker; sem cache de API.
+- Dockerfile inclui todos os Go de produção; CI verifica fontes e invariantes YAML. Sem mudança da versão comercial V1.0 Beta1.
+- Homologação física, scripts reais e aceite em segundo roteador pendentes.
+
+## V4.6 R6 — descoberta REST universal (candidata)
+
+- YAML único sem hostname nem porta específicos de roteador. Recebe IP privado de rede e IP de origem por variáveis Apps.
+- Descoberta limitada ao gateway privado nas portas 443, 8443, 9443 e 10443, sem credenciais, alterações no RouterOS ou DNS global. Exige TLS confiável e resposta de autenticação HTTP Basic do caminho REST. SAN de certificado é apenas candidato até validação TLS; não aceita CA desconhecida, wildcard ambíguo ou serviços múltiplos automaticamente.
+- Fallback manual para portas diferentes, certificados privados, hostname ambíguo ou rede indisponível. Credenciais continuam obrigatórias e nenhum serviço é ativado automaticamente. Sugestões explícitas permanecem disponíveis para instalações geridas.
+- Homologação física e publicação OCI pendentes; versão comercial V1.0 Beta1 mantida.
+
+## V4.6 R5 — candidata de homologação
+
+- Corrige descoberta Wi-Fi em interfaces dinâmicas CAPsMAN: resolve VLAN antes de aplicar o escopo monitorado; clientes registrados não dependem de DHCP/ARP. Preserva deduplicação por MAC e não amplia VLANs monitoradas.
+- Oculta interfaces dinâmicas da configuração de monitoramento, mantendo a coleta auxiliar dos rádios. Impede novas seleções de interfaces dinâmicas na API, sem alterar configurações existentes.
+- Diferencia clientes Wi-Fi do inventário total no dashboard.
+- Teste de regressão com 61 clientes Wi-Fi (14 e 47 por SSID), VLAN não monitorada, VLAN ambígua e interfaces dinâmicas.
+- Homologação física da candidata pendente; versão comercial permanece V1.0 Beta1.
+
 ## 8 de dezembro de 2026 · homologação física da V3.9 R1
 
 - Atualização ARM64 da instalação de referência com backup restaurado em bancada e manutenção da imagem anterior para rollback.
@@ -49,6 +88,10 @@ O diagnóstico discrimina falhas de transporte, TLS, DNS, timeout e status HTTP.
 
 Dashboard de inventário, anel interativo, dispositivos recentes, navegação inferior, instalação PWA, cache estático versionado e fuso de horários configurável.
 
-## V4.6 R9 — revisão técnica atual designada
+## V4.6 R9 — revisão técnica atual designada (V1.0 Beta1)
 
-Versão comercial V1.0 Beta1 mantida. Código consolidado em `release/v4.6-r9` (commit `672993a1f306b8e3df990487078502151c778275`). CI e smoke tests ARM64/AMD64 aprovados em 48290280194; publicação da revisão consolidada em execução 48291491165. A promoção do catálogo depende da conferência do digest no GHCR. Ensaio físico e aplicação real de DNS pendentes. Revisões anteriores preservadas.
+- Base OUI local MA-L/MA-M/MA-S e evidências, filtros de inventário e personalização de modelo/observações.
+- DNS: coleta manual de cache, catálogo local, histórico limitado, políticas persistentes e simulação; nenhuma escrita no RouterOS.
+- CI e smoke tests ARM64/AMD64 aprovados no commit 9d7a9df; publicação da revisão consolidada habilitada. Homologação física pendente; não há aplicação real de políticas DNS.
+
+Publicação R9 confirmada: CI 48291491165, fonte 672993a1f306b8e3df990487078502151c778275, índice sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8. ARM64 e AMD64 conferidos diretamente no GHCR, inclusive o rótulo de revisão do código-fonte. Catálogo atualizado; R8 preservada; homologação física pendente.

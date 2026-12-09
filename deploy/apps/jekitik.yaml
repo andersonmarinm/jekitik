@@ -1,17 +1,17 @@
-# JekiTik V1.0 Beta1 — candidata V4.6 R1 (homologação física pendente).
-# Digest OCI multiarch verificado: sha256:469e6bb991f733519b52fb492802a2b3fc210ec20de1b4a23c4df22e6abdb6d3
-# Primeiro acesso: use HTTPS e o token bootstrap para criar o administrador.
-# O assistente gera uma senha exclusiva e o script RouterOS para criar a conta jekitik.
-# Grupo: jekitik-read | policies: read,api,rest-api | origem: IPv4 privado do container.
-# Pré-requisitos: www-ssl e REST HTTPS ativos, certificado confiável,
-# acesso restrito ao IP do container. Não exponha REST na WAN.
-# Informe a URL HTTPS do RouterOS sem /rest, o IPv4 de origem e a CA opcional.
-# Copie o script gerado no portal, execute-o na RB e teste a conexão.
-# Não publique o script personalizado: ele contém uma credencial.
-# Preserve /data e as credenciais existentes; não atualize automaticamente.
-# Guia: https://github.com/andersonmarinm/jekitik/blob/main/INSTALLATION.md
+# JekiTik V4.6 R9 — revisão técnica atual — instalação nova via MikroTik Apps.
+# Tag candidata: 1.0.0-beta.1-v4.6-r9
+# OCI publicada e verificada: sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8
+# Candidata de homologação física; não substitua produção sem backup.
+# Instale separadamente; não substitua o App de produção.
+# Primeiro acesso HTTPS: bootstrap exclusivo para criar o administrador.
+# Assistente multiprotocolo: API nativa como padrão, somente em rede isolada; SSH é a alternativa criptografada.
+# Use a configuração manual com conta somente leitura; não execute script
+# que sobrescreva contas existentes ou altere serviços/firewall globais.
+# A instalação por Apps não modifica serviços nem cria automaticamente contas RouterOS.
+# Homologação física deste YAML via Apps ainda pendente.
 name: jekitik
-descr: "Jekitik V1.0 Beta1 — candidata V4.6 R1; assistente REST HTTPS no primeiro acesso. Consulte o manual."
+descr: "Jekitik V1.0 Beta1 — inventário de rede"
+default-credentials: 'web setup'
 category: networking
 icon: https://raw.githubusercontent.com/andersonmarinm/jekitik/main/web/public/icons/jekitik-192.png
 page: https://github.com/andersonmarinm/jekitik
@@ -19,17 +19,23 @@ auto-update: false
 supported-archs: [arm64, x86]
 services:
   portal:
-    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r1
+    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r9
     user: "65532:65532"
     restart: unless-stopped
     expose: ["8443"]
     environment:
       JEKITIK_TLS_HOST: "[containerIP]"
+      # Somente variáveis locais do Apps; sem hostname ou porta fixos.
+      JEKITIK_DEFAULT_REST_IP: "[networkRouterIP]"
+      JEKITIK_DEFAULT_SOURCE_IP: "[containerIP]"
+      JEKITIK_DISCOVER_REST: "true"
       JEKITIK_SETUP_TOKEN_FILE: /run/secrets/bootstrap
-    secrets: [bootstrap]
+      JEKITIK_CONFIG_KEY_FILE: /run/secrets/config-key
+    secrets: [bootstrap, config-key]
     volumes: ["data:/data"]
 secrets:
   bootstrap:
+  config-key:
 volumes:
   data:
 networks:

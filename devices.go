@@ -25,6 +25,8 @@ type observation struct {
 	WiFi         *wifiObservation `json:"wifi,omitempty"`
 	Hostname     string           `json:"hostname"`
 	Vendor       string           `json:"vendor"`
+	VendorEvidence string `json:"vendorEvidence,omitempty"`
+	KindEvidence string `json:"kindEvidence,omitempty"`
 	Kind         string           `json:"kind"`
 	Confidence   string           `json:"confidence"`
 	Private      bool             `json:"private"`
@@ -39,6 +41,8 @@ type deviceOverrides struct {
 	Vendor string `json:"vendor"`
 	Kind   string `json:"kind"`
 	Icon   string `json:"icon"`
+	Model string `json:"model,omitempty"`
+	Notes string `json:"notes,omitempty"`
 }
 
 type device struct {
@@ -92,15 +96,18 @@ func configuredInventory(db *sql.DB, router *router) (*inventory, error) {
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	if path := os.Getenv("JEKITIK_OUI_CSV"); path != "" {
-		file, err := os.Open(path)
-		if err != nil {
-			return nil, err
-		}
-		defer file.Close()
-		i.oui, err = readOUI(file)
-		if err != nil {
-			return nil, err
+	i.oui = map[string]string{}
+	for _, key := range []string{"JEKITIK_OUI_CSV","JEKITIK_OUI_MAM_CSV","JEKITIK_OUI_MAS_CSV"} {
+		if path := os.Getenv(key); path != "" {
+			file, err := os.Open(path)
+			if err != nil { return nil, err }
+			entries, err := readOUI(file)
+			file.Close()
+			if err != nil { return nil, err }
+			for prefix, vendor := range entries {
+				if old, exists := i.oui[prefix]; exists && old != vendor { return nil, errors.New("atribuições OUI conflitantes") }
+				i.oui[prefix]=vendor
+			}
 		}
 	}
 	return i, nil
@@ -129,8 +136,15 @@ func readOUI(input io.Reader) (map[string]string, error) {
 			return nil, err
 		}
 		prefix := strings.ToUpper(strings.TrimSpace(row[assignment]))
-		if decoded, err := hex.DecodeString(prefix); err == nil && len(decoded) == 3 {
-			result[prefix] = strings.TrimSpace(row[vendor])
+		if len(prefix)==6 || len(prefix)==7 || len(prefix)==9 {
+			padded := prefix
+			if len(padded)%2!=0 { padded += "0" }
+			if decoded, err := hex.DecodeString(padded); err == nil && decoded[0]&3==0 {
+				name:=strings.TrimSpace(row[vendor])
+				if name=="" || len(name)>256 { continue }
+				if old, exists:=result[prefix];exists && old!=name {return nil,errors.New("atribuições OUI conflitantes")}
+				result[prefix]=name
+			}
 		}
 	}
 	if limited.N <= 0 {
@@ -224,7 +238,7 @@ func (i *inventory) discover(ctx context.Context, metrics ...*syncReport) (map[s
 		if !found {
 			o = observation{Private: hardware[0]&2 != 0, Confidence: "desconhecido", Addresses: []string{}, Interfaces: []string{}, VLANs: []string{}, SSIDs: []string{}}
 			if !o.Private {
-				o.Vendor = i.oui[strings.ToUpper(hex.EncodeToString(hardware[:3]))]
+				o.Vendor, o.VendorEvidence = lookupOUI(i.oui, hardware)
 				if o.Vendor != "" {
 					o.Confidence = "provável"
 				}
@@ -240,6 +254,7 @@ func (i *inventory) discover(ctx context.Context, metrics ...*syncReport) (map[s
 			o.Hostname = strings.TrimSpace(hostname)
 			if kind := hostnameKind(o.Hostname); kind != "" {
 				o.Kind = kind
+				o.KindEvidence = "hostname informado pelo DHCP; classificação provável"
 				o.Confidence = "provável"
 			}
 		}
@@ -264,12 +279,17 @@ func (i *inventory) discover(ctx context.Context, metrics ...*syncReport) (map[s
 			collect(row["mac-address"], row["interface"], row["address"], "", "")
 		}
 	}
+	// CAPsMAN radio names differ from routed VLAN interface names. Resolve
+	// the effective VLAN before testing the administrator's monitored scope.
+	applyRadioContext(results[5:8], results[8:])
 	for index := 5; index < 8; index++ {
 		for _, row := range results[index] {
-			collect(row["mac-address"], row["interface"], "", "", "")
+			iface := monitoredWiFiInterface(row, i.managed, vlans)
+			if iface != "" {
+				collect(row["mac-address"], iface, "", "", "")
+			}
 		}
 	}
-	applyRadioContext(results[5:8], results[8:])
 	counts := enrichWiFi(devices, results[5:8], time.Now().UTC())
 	if len(metrics) > 0 {
 		metrics[0].WiFi = counts
@@ -280,7 +300,7 @@ func (i *inventory) discover(ctx context.Context, metrics ...*syncReport) (map[s
 
 func hostnameKind(name string) string {
 	first, _, _ := strings.Cut(strings.ToLower(name), ".")
-	for _, kind := range []string{"iphone", "ipad", "macbook", "imac", "android", "samsung", "motorola", "xiaomi", "windows10", "windows11", "macos", "linux", "desktop", "notebook", "printer", "server", "camera", "iot", "router", "switch", "xbox", "playstation", "nintendo", "appletv", "smarttv"} {
+	for _, kind := range []string{"iphone", "ipad", "macbook", "imac", "android", "samsung", "motorola", "xiaomi", "windows10", "windows11", "macos", "linux", "desktop", "notebook", "printer", "server", "camera", "iot", "router", "switch", "xbox", "playstation", "nintendo", "appletv", "smarttv", "echo", "alexa", "nest", "nvr", "dvr", "accesspoint", "bulb", "plug", "raspberrypi", "vm"} {
 		if first == kind || strings.HasPrefix(first, kind+"-") {
 			return kind
 		}
@@ -382,7 +402,7 @@ func (a *application) listDevices(w http.ResponseWriter, r *http.Request) {
 		if d.SSIDs == nil {
 			d.SSIDs = []string{}
 		}
-		if d.Overrides.Kind != "" || d.Overrides.Vendor != "" {
+		if d.Overrides.Kind != "" || d.Overrides.Vendor != "" || d.Overrides.Model != "" || d.Overrides.Icon != "" || d.Overrides.Name != "" {
 			d.Confidence = "confirmado pelo administrador"
 		}
 		devices = append(devices, d)
@@ -409,7 +429,7 @@ func (a *application) updateDevice(w http.ResponseWriter, r *http.Request) {
 		respond(w, 400, map[string]string{"error": "Identificação inválida."})
 		return
 	}
-	for _, field := range []*string{&input.Name, &input.Vendor, &input.Kind, &input.Icon} {
+	for _, field := range []*string{&input.Name, &input.Vendor, &input.Kind, &input.Icon, &input.Model, &input.Notes} {
 		*field = strings.TrimSpace(*field)
 		if len(*field) > 120 {
 			respond(w, 400, map[string]string{"error": "Use até 120 bytes por campo."})
@@ -440,4 +460,15 @@ func (a *application) updateDevice(w http.ResponseWriter, r *http.Request) {
 
 func deviceDBError(w http.ResponseWriter) {
 	respond(w, 500, map[string]string{"error": "Inventário indisponível."})
+}
+
+func lookupOUI(base map[string]string, hardware net.HardwareAddr)(string,string){
+	if len(hardware)!=6 || hardware[0]&3!=0 {return "",""}
+	key:=strings.ToUpper(hex.EncodeToString(hardware))
+	for _, n:=range []int{9,7,6}{
+		if vendor:=base[key[:n]];vendor!=""{
+			return vendor, "IEEE "+map[int]string{9:"MA-S /36",7:"MA-M /28",6:"MA-L /24"}[n]+" — titular da interface, não necessariamente marca do equipamento"
+		}
+	}
+	return "",""
 }

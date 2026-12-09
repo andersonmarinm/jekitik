@@ -1,0 +1,41 @@
+# JekiTik V1.0 Beta1 — R7: instalação e segurança multiprotocolo
+
+## Escopo e estado
+R7 é uma candidata de teste baseada na R6. O portal HTTPS é independente do transporte ao RouterOS. O inventário é somente leitura: não há execução de comandos arbitrários, alterações de firewall, políticas de filtragem ou funções de escrita automática. A disponibilidade de um endpoint não comprova a autorização para escrita.
+
+## Instalação universal
+Importe `deploy/apps/jekitik-v46-r7-test.yaml` após confirmar a publicação OCI e seu digest. O YAML recebe [networkRouterIP] e [containerIP], não contém endereços fixos e usa dois segredos gerados pelo Apps: bootstrap (primeiro acesso) e config-key (cifra da configuração). Preserve ambos e o volume /data em reinstalações/backup. O nome comercial e a descrição oficial são Jekitik V1.0 Beta1 — inventário de rede. ARM64 e x86 conforme suporte do RouterOS Apps. Não substitua a produção antes da homologação.
+
+1. Instale pelo Apps, confira IP/porta do portal HTTPS 8443, valide o certificado do portal por canal confiável e crie administrador com bootstrap.
+2. Selecione SSH (recomendado), API nativa, API-SSL ou REST. Use Detectar serviços no gateway para consulta limitada aos IP/portas locais; TCP aberto não prova autenticação. Preencha a porta real e confira origem. O usuário sugerido é jekitik; escolha outro nome se houver conta existente.
+3. No WinBox, confira IP > Services, origem e regras de input. O script **não habilita, reconfigura nem abre** serviços. Para serviço desativado/porta incorreta, revise explicitamente e aprove a mudança separada, nunca libere WAN. Se indisponível, escolha outro transporte. Não altere globalmente serviços que atendem outros sistemas.
+4. Escolha conta dedicada existente ou gerar script. Copie somente no terminal administrativo autorizado; scripts API/REST contêm uma senha gerada, não compartilhe nem salve em histórico desprotegido. SSH gera chave Ed25519; script contém apenas a pública e cria senha aleatória não compartilhada no roteador. Em versões sem /user/ssh-keys/add, importe a chave pública exibida no script pelo mecanismo /user/ssh-keys/import (avalie compatibilidade antes de executar). Se uma etapa falhar, confira recursos novos e não repita automaticamente.
+5. Clique Testar e conectar. O portal confirma recursos, identidade, interfaces, DHCP, ARP, VLAN e mostra fontes opcionais (IPv6, Wi-Fi, CAPsMAN, contadores). Não inventa dados. Se a versão não oferecer fonte opcional, status indisponível. Se faltar leitura essencial, a credencial não é ativada.
+6. Selecione somente interfaces estáticas monitoradas. Rádios dinâmicos continuam fontes auxiliares. A descoberta de clientes e deduplicação por MAC continuam independentes do transporte.
+
+## Protocolos
+- SSH TCP 22 (personalizável): criptografia, conta read,ssh; chave Ed25519 exclusiva preferida. A fingerprint SHA256 deve ser verificada em estação administrativa confiável, por exemplo a chave do roteador já verificada em known_hosts. A fingerprint observada pelo detector é NÃO confiável até comparação independente. Não regenere as chaves do roteador para contornar divergência. O parser aceita somente JSON e comandos de leitura permitidos. Menus singleton usam get; tabelas usam print as-value. Versões sem :serialize podem não ser compatíveis; use API-SSL/REST ou API isolada.
+- API nativa TCP 8728 (personalizável): senha via protocolo sem criptografia. Exige aceite explícito no portal, serviço restrito e firewall/segmento local comprovadamente isolado. O aplicativo não consegue comprovar toda a topologia de firewall apenas por TCP. Nunca use em rede compartilhada, pública ou WAN. Grupo read,api, origem /32. Não há downgrade automático.
+- API-SSL TCP 8729 (personalizável): validação TLS obrigatória, certificado público ou CA privada em PEM e hostname/SAN válido. Não suporta modo TLS anônimo/sem certificado. O script recusa API plaintext acessível à mesma origem. Grupo read,api, origem /32.
+- REST HTTPS: comportamento R6 preservado, hostname e porta configuráveis, IP privado direto, confiança TLS, CA privada, descoberta limitada. Grupo read,api,rest-api. Revisar exposição de REST HTTP e API sem TLS.
+
+Nenhum conector usa grupo full, permissões write, policy ou sensitive. A granularidade do RouterOS não permite limitar a leitura a cada objeto; use conta exclusiva e política de leitura mínima.
+
+## Credenciais e proteção
+Os arquivos router-connection.json, router-pending.json e router-previous.json mantêm os nomes históricos, mas novos arquivos são envelopes AES-256-GCM autenticados com permissões 0600. A chave deriva do segredo independente config-key montado pelo Apps. Instalação legada/manual sem segredo montado usa uma chave aleatória 0600 em router-config.key; cifrar o arquivo não protege contra comprometimento do volume completo. Proteja o volume e o backup inteiro, incluindo o segredo, com criptografia externa. Nunca publique ou copie segredos para logs, Telegram ou GitHub. A chave privada SSH não sai do portal. A senha gerada de API/REST somente aparece no script administrativo autenticado, com Cache-Control no-store; proteja a área de transferência. O portal não transmite credenciais durante descoberta de serviços.
+
+## Migração e recuperação
+Backup integral e consistente do volume, certificado, chave local (se houver) e segredo config-key antes de atualizar. R6 plaintext 0600 é lido e migrado atomicamente para envelope cifrado na R7, sem trocar o protocolo. Um binário R6 não lê o envelope R7: para rollback de imagem restaure o backup integral anterior, não copie apenas o banco nem tente descriptografar em logs. Não apague a chave para contornar erro. Para trocar protocolo no mesmo roteador, use Configurações > Conexão MikroTik, valide as leituras e só então salve; a conexão ativa anterior continua até o reinício individual autorizado, e a configuração anterior fica cifrada. O botão Restaurar conexão anterior valida a anterior antes de salvar; reinício individual ainda necessário. Não altere o RouterOS para rollback do app sem aprovação. Em caso de arquivo/chave inválida, preserve volume, restaure configuração cifrada e chave correspondente do backup e valide em laboratório.
+
+Para remover uma conta de teste, inspecione usuário, grupo, origem e chaves no WinBox; confirme que são exclusivos desta instalação e não têm outros consumidores. Solicite aprovação e remova somente o usuário/keys e seu grupo sem dependências. Não modifique serviços, firewall, NAT ou usuários preexistentes. Se um script já foi executado, descartar a tentativa no portal não remove a conta do roteador.
+
+## Arthur GPT
+O contrato /api/session preserva routerConfigured, e /api/router autenticado informa protocol/status/resource sem segredos. Inventário de containers, atualização/backup/rollback do Arthur continua por meio do conector administrativo existente. A integração operacional da nova revisão com o Arthur e qualquer alteração física exigem autorização e teste próprios; nenhum segredo deve ser extraído do volume para diagnóstico.
+
+## Homologação
+Testes de laboratório usam servidores de protocolo independentes, não equipamentos de produção. Roteiro físico por protocolo: conta dedicada e origem /32, porta real, TLS/pin conforme aplicável, credencial inválida sem repetição, inventário/SSID/VLAN, perda de conectividade e retomada, reinício individual e persistência. Testar segundo RouterOS em rede diferente; medir CPU/RAM, validar DHCP do container e certificados do portal. Mudança de IP exige revisão da restrição /32 no roteador; não ampliar automaticamente. Aceite da UI e homologação física não podem ser inferidos pelo pipeline.
+
+
+## Revisão R8 — seleção inicial
+
+Na R8, a API nativa (TCP 8728) aparece inicialmente selecionada no assistente, com geração de script. A confirmação explícita de isolamento da rede permanece obrigatória e desmarcada. SSH continua sendo a opção recomendada quando a criptografia é necessária sem certificados HTTPS. API-SSL e REST permanecem disponíveis. Não há alteração automática de protocolos já configurados. Para instalação de teste da R8, utilize [jekitik-v46-r8-test.yaml](../deploy/apps/jekitik-v46-r8-test.yaml) após confirmar a publicação da imagem.

@@ -1,0 +1,44 @@
+# JekiTik V4.6 R9 — ensaio de instalação nova via MikroTik Apps.
+# Tag candidata: 1.0.0-beta.1-v4.6-r9
+# OCI publicada e verificada: sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8
+# Candidata de homologação física; não substitua produção sem backup.
+# Instale separadamente; não substitua o App de produção.
+# Primeiro acesso HTTPS: bootstrap exclusivo para criar o administrador.
+# Assistente multiprotocolo: API nativa como padrão, somente em rede isolada; SSH é a alternativa criptografada.
+# Use a configuração manual com conta somente leitura; não execute script
+# que sobrescreva contas existentes ou altere serviços/firewall globais.
+# A instalação por Apps não modifica serviços nem cria automaticamente contas RouterOS.
+# Homologação física deste YAML via Apps ainda pendente.
+name: jekitik-r9-test
+descr: "Jekitik V1.0 Beta1 — inventário de rede"
+default-credentials: 'web setup'
+category: networking
+icon: https://raw.githubusercontent.com/andersonmarinm/jekitik/main/web/public/icons/jekitik-192.png
+page: https://github.com/andersonmarinm/jekitik
+auto-update: false
+supported-archs: [arm64, x86]
+services:
+  portal:
+    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r9
+    user: "65532:65532"
+    restart: unless-stopped
+    expose: ["8443"]
+    environment:
+      JEKITIK_TLS_HOST: "[containerIP]"
+      # Somente variáveis locais do Apps; sem hostname ou porta fixos.
+      JEKITIK_DEFAULT_REST_IP: "[networkRouterIP]"
+      JEKITIK_DEFAULT_SOURCE_IP: "[containerIP]"
+      JEKITIK_DISCOVER_REST: "true"
+      JEKITIK_SETUP_TOKEN_FILE: /run/secrets/bootstrap
+      JEKITIK_CONFIG_KEY_FILE: /run/secrets/config-key
+    secrets: [bootstrap, config-key]
+    volumes: ["data:/data"]
+secrets:
+  bootstrap:
+  config-key:
+volumes:
+  data:
+networks:
+  default:
+    name: lan
+    external: true

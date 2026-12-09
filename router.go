@@ -19,8 +19,11 @@ type routerHTTPError int
 func (e routerHTTPError) Error() string { return fmt.Sprintf("RouterOS respondeu HTTP %d", int(e)) }
 
 type router struct {
+	gate                         chan struct{}
 	endpoint, username, password string
 	client                       *http.Client
+	transport                    readTransport
+	protocol                     string
 }
 
 func configuredRouter() (*router, error) {
@@ -50,7 +53,7 @@ func configuredRouter() (*router, error) {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil
 	transport.TLSClientConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
-	return &router{endpoint: base.String(), username: user, password: password, client: &http.Client{
+	return &router{endpoint: base.String(), username: user, password: password, protocol: "rest", client: &http.Client{
 		Transport: transport, Timeout: 5 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}, nil
@@ -67,7 +70,24 @@ func (r *router) resource(ctx context.Context) (map[string]string, error) {
 	return rows[0], nil
 }
 
+func (r *router) closeIdle() {
+	if r.client != nil {
+		r.client.CloseIdleConnections()
+	}
+}
+
 func (r *router) read(ctx context.Context, path, properties string) ([]map[string]string, error) {
+	if r.transport != nil {
+		if r.gate != nil {
+			select {
+			case r.gate <- struct{}{}:
+				defer func() { <-r.gate }()
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+		}
+		return r.transport.read(ctx, path, properties)
+	}
 	endpoint, err := url.Parse(r.endpoint)
 	if err != nil {
 		return nil, err

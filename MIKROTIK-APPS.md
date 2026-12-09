@@ -1,23 +1,43 @@
 # MikroTik Apps
 
-**Configuração manual alternativa (V3.9 R1):** a definição YAML não cria a conta REST nem configura automaticamente o leitor RouterOS. Crie `jekitik` no grupo dedicado `jekitik-read` (`read,api,rest-api`), escolha uma senha exclusiva e configure a URL HTTPS, o usuário e o arquivo de senha conforme o [passo a passo do README](README.md#configuração-obrigatória--rest-api-do-mikrotik). O segredo `bootstrap` serve apenas para criar o administrador do portal, não para autenticação REST. O catálogo inclui o pré-requisito no campo `descr` e em comentários YAML; comentários podem não aparecer no WinBox.
+**Configuração manual REST legada:** a definição YAML não cria a conta REST nem configura automaticamente o leitor RouterOS. Crie `jekitik` no grupo dedicado `jekitik-read` (`read,api,rest-api`), escolha uma senha exclusiva e configure a URL HTTPS, o usuário e o arquivo de senha conforme o [passo a passo do README](README.md#configuração-obrigatória--rest-api-do-mikrotik). O segredo `bootstrap` serve apenas para criar o administrador do portal, não para autenticação REST. O catálogo inclui o pré-requisito no campo `descr` e em comentários YAML; comentários podem não aparecer no WinBox.
 
 ## Novo assistente de primeiro acesso (em homologação)
 
 ![Guia visual do novo fluxo de instalação JekiTik](docs/images/installation-flow.svg)
 
-O fluxo preferencial após a homologação será criar o administrador no portal, gerar o script personalizado, executá-lo na RB e testar a conexão. Consulte o [manual de instalação](INSTALLATION.md#novo-fluxo-de-instalação-pelo-portal-em-homologação). A candidata V4.6 R1 contém o assistente e já está publicada no catálogo para testes; a homologação física continua pendente. A configuração manual permanece disponível para rollback.
+O fluxo preferencial após a homologação será criar o administrador no portal, gerar o script personalizado, executá-lo na RB e testar a conexão. Consulte o [manual de instalação](INSTALLATION.md#assistente-multiprotocolo--instalação-de-teste). A R9 publicada contém o assistente multiprotocolo. A configuração REST manual permanece alternativa.
 
-## Imagem de teste V4.6 R1
+## Distribuição atual — V4.6 R9
 
-- Imagem: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r1`
-- Digest do índice multiarch: `sha256:469e6bb991f733519b52fb492802a2b3fc210ec20de1b4a23c4df22e6abdb6d3`
-- ARM64: `sha256:f7a2829e39aae085404fc615aace3c02b0dcde1910bde6539abfc216dbcd68a7`
-- AMD64: `sha256:c1a73a6cf6511fa7ccc643c2218d8de4a1180aad6f5e3addab49c461f689d1c8`
-- [Código-fonte exato da imagem](https://github.com/andersonmarinm/jekitik/tree/2553df63878c74f7f576f04b573d88e5ef27ce34) · [CI e publicação](https://github.com/andersonmarinm/jekitik/actions/runs/48163747968)
-- Rollback: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.9-r1` (índice `sha256:ed42e474e5cf6decd6c181f1b57495035a4e505ff46e86bd6cfbcb73ee1d006d`).
+- Imagem: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r9`
+- Índice OCI: `sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8`
+- ARM64: `sha256:271c1c4deafbb83c5e6394e5e28a7b9e94794c1e529b28a744d29acc108fe638`
+- AMD64: `sha256:5a54b02fc4b43a351d044df31adb6aacc50983e218c0aef6ba37e87b076c3c5d`
+- [Fonte exata da imagem](https://github.com/andersonmarinm/jekitik/tree/672993a1f306b8e3df990487078502151c778275) · [CI e publicação aprovados](https://github.com/andersonmarinm/jekitik/actions/runs/48291491165)
+- [Catálogo](deploy/apps/apps.yaml) · [App individual](deploy/apps/jekitik.yaml) · [App de teste independente](deploy/apps/jekitik-v46-r9-test.yaml)
+- Rollback: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r8`, índice `sha256:21e2a7d60638c829487f41a6cf08572e3f083ceb9d46c6e41aa9e683c969afb4`.
 
-O catálogo personalizado [apps.yaml](deploy/apps/apps.yaml) e a definição [jekitik.yaml](deploy/apps/jekitik.yaml) apontam para a nova tag, com atualização automática desativada. A branch main conserva a documentação e o catálogo; o código consolidado desta imagem está em `release/v4.6-r1`. O YAML experimental `jekitik-integration-test.yaml` permanece legado e não é necessário para o novo assistente.
+O campo informativo `default-credentials: 'web setup'` indica configuração pelo portal; não é uma credencial. A documentação RouterOS 7.26 descreve esse campo como string informativa (normalmente username:password); o valor literal solicitado ainda requer ensaio físico. Não execute cleanup para atualizar; preserve /data e ambos os segredos, e valide a recuperação antes de substituir a instância.
+
+DNS permanece em leitura de cache e Dry Run; nenhuma regra é aplicada ao roteador. A base OUI depende de arquivos locais fornecidos pelo administrador. Não confundir publicação OCI com homologação física.
+
+## Assistente multiprotocolo — instalação de teste
+
+**V4.6 R9 publicada e definida como revisão técnica atual de JekiTik V1.0 Beta1.** Imagem ARM64/AMD64 verificada no GHCR; homologação física ainda pendente. Instale em bancada independente e preserve os volumes existentes. O catálogo principal aponta para a R9; R8 permanece disponível para rollback.
+
+1. Instale o App em bancada independente, com rede e volume próprios.
+2. Abra o portal HTTPS, confira sua identidade e crie o administrador com o segredo bootstrap.
+3. Confirme o IP privado do RouterOS e o IP de origem do container (sugeridos pelos placeholders do Apps), usuário dedicado e porta. O padrão para novas instalações é API nativa TCP 8728; o aceite de rede isolada começa desmarcado.
+4. Use API sem TLS somente em segmento privado comprovadamente isolado, protegido por firewall, nunca na WAN. Para comunicação criptografada, escolha SSH, API-SSL ou REST HTTPS. Cada protocolo apresenta apenas seus campos pertinentes.
+5. Gere o script personalizado de leitura ou selecione conta dedicada existente. O script verifica serviço, porta, origens permitidas e conflitos; não habilita serviços nem altera firewall. Execute no Terminal somente após a revisão administrativa.
+6. Teste a conexão, valide as consultas, reinicie somente o container se solicitado e selecione as interfaces monitoradas.
+
+Preserve /data, bootstrap e config-key. Credenciais são independentes da senha de administrador do portal; não compartilhe o script. Não mude automaticamente protocolos de instalações existentes.
+
+O diagrama anterior em `docs/images/installation-flow.svg` representa o fluxo REST legado, não uma captura do assistente atual.
+
+[Multiprotocolo](docs/R7-MULTIPROTOCOLO.md) · [DNS e simulação](DNS-POLICIES.md) · [Matriz R9](R9-IMPLEMENTATION.md)
 
 ## Situação após a atualização manual do RB5009
 
@@ -58,8 +78,16 @@ O manual 7.26 documenta supported-archs arm64 e x86 (para o manifesto OCI linux/
 
 ## V3.9 R1
 
-O catálogo de ensaio anterior referenciava a revisão V3.9 R1. A instalação pelo menu Apps permanece pendente de bancada independente.
+O catálogo de ensaio referencia a revisão V3.9 R1. A instalação pelo menu Apps permanece pendente de bancada independente.
 
 ## Integração por script — candidata de bancada
 
 Consulte [o roteiro](deploy/INTEGRATION-SCRIPT.md), [o script](deploy/jekitik-integrate.rsc) e [a definição individual experimental](deploy/apps/jekitik-integration-test.yaml). O catálogo normal permanece inalterado operacionalmente. A candidata usa um segundo secret, exclusivo da API, e não reutiliza bootstrap. O ensaio físico está pendente.
+
+## Candidata consolidada V4.6 R1
+
+Reúne o assistente autenticado e a interface compacta. A publicação e a atualização do catálogo exigem validação do digest; a homologação no RouterOS permanece pendente.
+
+## R7 — comunicação multiprotocolo (candidata)
+
+Consulte o [manual de instalação, segurança e recuperação R7](docs/R7-MULTIPROTOCOLO.md). O REST é opcional; SSH recomendado, API nativa somente em rede isolada, API-SSL com TLS verificado. O [YAML universal R7](deploy/apps/jekitik-v46-r7-test.yaml) mantém a descrição comercial e depende de CI/publicação e homologação física. Preserve o volume e os segredos de bootstrap/config-key. Não modifique serviços ou contas existentes sem autorização.

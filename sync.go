@@ -138,6 +138,14 @@ func endpointResult(err error) string {
 	var status routerHTTPError
 	var op *net.OpError
 	switch {
+	case errors.Is(err, errTransportAuth):
+		return "authentication"
+	case errors.Is(err, errSSHIdentity) || errors.Is(err, errTransportTLS):
+		return "identity"
+	case errors.Is(err, errRESTTCP):
+		return "network"
+	case errors.Is(err, errTransportRead):
+		return "unavailable"
 	case errors.As(err, &status):
 		return "http_" + strconv.Itoa(int(status))
 	case errors.As(err, &cert):

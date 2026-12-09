@@ -138,3 +138,22 @@ func applyRadioContext(tables, context [][]map[string]string) {
 		}
 	}
 }
+
+// Map an observed station to an explicitly monitored interface. VLAN IDs
+// alone are ambiguous when reused on different trunks: fail closed in that
+// case unless the actual radio is explicitly monitored. No VLAN selection
+// is silently widened and DHCP/ARP are not prerequisites for Wi-Fi discovery.
+func monitoredWiFiInterface(row map[string]string, managed map[string]bool, vlans map[string]string) string {
+ radio:=row["interface"]
+ if radio!="" && managed[radio] {return radio}
+ vid:=row["vlan-id"]
+ if vid=="" || vid=="0" {return ""}
+ match:=""
+ for name,id:=range vlans {
+  if id!=vid {continue}
+  if match!="" {return ""}
+  match=name
+ }
+ if match!="" && managed[match] {return match}
+ return ""
+}

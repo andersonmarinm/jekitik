@@ -11,5 +11,11 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
 self.addEventListener('fetch', event => {
   const u = new URL(event.request.url)
   if (event.request.method !== 'GET' || u.origin !== self.location.origin || u.search || !FILES.includes(u.pathname)) return
+  // A reinstalled container may reuse the previous IP with a new build.
+  // Prefer the live navigation shell; only use the public cached shell offline.
+  if (event.request.mode === 'navigate' || u.pathname === '/') {
+    event.respondWith(fetch(event.request, {cache:'no-store'}).catch(()=>caches.open(CACHE).then(cache=>cache.match('/'))))
+    return
+  }
   event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(u.pathname)) || fetch(event.request)))
 })

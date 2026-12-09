@@ -19,7 +19,7 @@ func TestMonitoredInterfaces(t *testing.T) {
 		if r.Method != "GET" {
 			t.Error("unexpected mutation")
 		}
-		data := map[string]string{"/rest/interface": `[{"name":"lab","type":"vlan","comment":"fixture"}]`, "/rest/interface/vlan": `[{"name":"lab","vlan-id":"100"}]`, "/rest/ip/address": `[{"interface":"lab","address":"192.0.2.1/24"}]`, "/rest/ipv6/address": `[{"interface":"lab","address":"2001:db8::1/64"}]`}
+		data := map[string]string{"/rest/interface": `[{"name":"lab","type":"vlan","comment":"fixture","dynamic":"false"},{"name":"cap-dynamic","type":"wifi","dynamic":"true"},{"name":"pppoe-dynamic","type":"pppoe-in","dynamic":"true"},{"name":"static-radio","type":"wifi","dynamic":"false"}]`, "/rest/interface/vlan": `[{"name":"lab","vlan-id":"100"}]`, "/rest/ip/address": `[{"interface":"lab","address":"192.0.2.1/24"}]`, "/rest/ipv6/address": `[{"interface":"lab","address":"2001:db8::1/64"}]`}
 		w.Write([]byte(data[r.URL.Path]))
 	}))
 	defer upstream.Close()
@@ -32,8 +32,14 @@ func TestMonitoredInterfaces(t *testing.T) {
 	get := httptest.NewRecorder()
 	app.interfaces(get, httptest.NewRequest("GET", "/api/interfaces", nil))
 	var catalog struct{ Interfaces []monitoredInterface }
-	if json.Unmarshal(get.Body.Bytes(), &catalog) != nil || len(catalog.Interfaces) != 1 {
+	if json.Unmarshal(get.Body.Bytes(), &catalog) != nil || len(catalog.Interfaces) != 2 {
 		t.Fatal(get.Body.String())
+	}
+	if catalog.Interfaces[1].Name!="static-radio"{t.Fatal("static interface hidden or dynamic interface exposed")}
+	for _,name:=range []string{"cap-dynamic","pppoe-dynamic"}{
+		w:=httptest.NewRecorder()
+		app.interfaces(w,httptest.NewRequest("POST","/api/interfaces",strings.NewReader(`{"name":"`+name+`","enabled":true}`)))
+		if w.Code!=400||inv.managed[name]{t.Fatal("dynamic interface accepted")}
 	}
 	link := catalog.Interfaces[0]
 	if !link.Enabled || link.VLAN != "100" || link.IPv4[0] != "192.0.2.0/24" || link.IPv6[0] != "2001:db8::/64" {

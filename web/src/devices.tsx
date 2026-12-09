@@ -1,6 +1,6 @@
 import { AccessPolicy } from './access'
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, Camera, CircleHelp, Cpu, Gamepad2, Laptop, Monitor, Printer, Router, Server, Smartphone, Tablet, Tv } from 'lucide-react'
+import { ArrowLeft, Camera, Wifi, Cpu, Gamepad2, Laptop, Monitor, Printer, Router, Server, Smartphone, Tablet, Tv, Speaker, Network, Lightbulb, Plug } from 'lucide-react'
 
 const types = {
   iphone: ['iPhone', Smartphone], android: ['Smartphone Android', Smartphone], samsung: ['Samsung', Smartphone],
@@ -12,12 +12,12 @@ const types = {
   windows10: ['Windows 10', Laptop], windows11: ['Windows 11', Laptop], macos: ['macOS', Monitor],
   linux: ['Linux', Monitor], notebook: ['Notebook', Laptop], smarttv: ['Smart TV', Tv],
   xbox: ['Xbox', Gamepad2], playstation: ['PlayStation', Gamepad2], nintendo: ['Nintendo', Gamepad2],
-  switch: ['Switch', Router], router: ['Roteador', Router], unknown: ['Desconhecido', CircleHelp],
+  switch: ['Switch', Network], echo:['Amazon Echo',Speaker], alexa:['Alexa',Speaker], nest:['Google Nest',Speaker], nvr:['NVR',Camera], dvr:['DVR',Camera], accesspoint:['Access Point',Wifi], bulb:['Lâmpada inteligente',Lightbulb], plug:['Tomada inteligente',Plug], raspberrypi:['Raspberry Pi',Cpu], vm:['Máquina virtual',Server], router: ['Roteador', Router], unknown: ['Não identificado', Wifi],
 } as const
 type Kind = keyof typeof types
-type Overrides = { name: string; vendor: string; kind: string; icon: string }
+type Overrides = { name: string; vendor: string; kind: string; icon: string; model?:string; notes?:string }
 type Device = {
-  id: string; firstSeen: string; firstSeenEstimated: boolean; ssids: string[]; mac: string; hostname: string; vendor: string; kind: string; confidence: string; private: boolean
+  id: string; firstSeen: string; firstSeenEstimated: boolean; ssids: string[]; mac: string; hostname: string; vendor: string; kind: string; confidence: string; private: boolean; vendorEvidence?:string; kindEvidence?:string
   addresses: string[]; interfaces: string[]; vlans: string[]; online: boolean; lastSeen: string
   previousWiFi?: { Radio:string; SSID:string; Seen:string }
   wifi?: { Radio: string; AP: string; SSID: string; Frequency: string; Band: string; Signal: string; TX: string; RX: string; Uptime: string; Seen: string }
@@ -28,7 +28,7 @@ type Request = <T>(path: string, payload?: object) => Promise<T>
 
 const kindOf = (value: string): Kind => Object.hasOwn(types, value) ? value as Kind : 'unknown'
 const nameOf = (device: Device) => device.overrides.name || device.hostname || device.mac
-const vendorOf = (device: Device) => device.overrides.vendor || device.vendor || 'Desconhecido'
+const vendorOf = (device: Device) => device.overrides.vendor || device.vendor || 'Fabricante não identificado'
 const typeOf = (device: Device) => {
   if (device.overrides.kind) return types[kindOf(device.overrides.kind)][0]
   const kind = kindOf(device.kind)
@@ -58,7 +58,7 @@ function DeviceDetails({ device, back, save }: { device: Device; back: () => voi
     setError('')
     setSaved(false)
     try {
-      await save({ name: read('name'), vendor: read('vendor'), kind: read('kind'), icon: read('icon') })
+      await save({ name: read('name'), vendor: read('vendor'), kind: read('kind'), icon: read('icon'), model:read('model'),notes:read('notes') })
       setSaved(true)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Falha ao salvar identificação.')
@@ -70,7 +70,7 @@ function DeviceDetails({ device, back, save }: { device: Device; back: () => voi
     ['ID do dispositivo', device.id], ['MAC', device.mac], ['IPv4 e IPv6', device.addresses.join(', ')], ['Interfaces', device.interfaces.join(', ')],
     ['VLANs', device.vlans.join(', ')], ['SSIDs', device.ssids.join(', ')],
     [device.firstSeenEstimated ? 'Primeiro registro disponível' : 'Primeira observação', when(device.firstSeen)], ['Última observação', when(device.lastSeen)], ['Confiança', device.confidence],
-    ['Fabricante', vendorOf(device)], ['Tipo', typeOf(device)], ['Endereço MAC', device.private ? 'Localmente administrado' : 'Global'],
+    ['Fabricante / titular da interface', vendorOf(device)], ['Evidência do fabricante',device.vendorEvidence], ['Evidência do tipo',device.kindEvidence], ['Modelo informado',device.overrides.model], ['Observações',device.overrides.notes], ['Tipo', typeOf(device)], ['Endereço MAC', device.private ? 'Localmente administrado' : 'Global'],
   ]
   return <section className="card device-detail">
     <button className="icon" onClick={back} aria-label="Voltar para dispositivos"><ArrowLeft size={18} /></button>
@@ -82,6 +82,7 @@ function DeviceDetails({ device, back, save }: { device: Device; back: () => voi
       <h2>Editar identificação</h2>
       <label>Nome amigável<input name="name" maxLength={120} defaultValue={device.overrides.name} placeholder={device.hostname || device.mac} /></label>
       <label>Fabricante<input name="vendor" maxLength={120} defaultValue={device.overrides.vendor} placeholder={device.vendor} /></label>
+      <label>Modelo<input name="model" maxLength={120} defaultValue={device.overrides.model}/></label><label>Observações<input name="notes" maxLength={120} defaultValue={device.overrides.notes}/></label>
       {(['kind', 'icon'] as const).map(field => <label key={field}>{field === 'kind' ? 'Tipo' : 'Ícone'}
         <select name={field} defaultValue={device.overrides[field]}><option value="">Automático</option>
           {Object.entries(types).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}</select>
@@ -93,14 +94,18 @@ function DeviceDetails({ device, back, save }: { device: Device; back: () => voi
   </section>
 }
 
-export function Devices({ request, initial="" }: { request: Request; initial?:string }) {
+export function Devices({ request, initial="", initialSSID="" }: { request: Request; initial?:string; initialSSID?:string }) {
   const [inventory, setInventory] = useState<Inventory>()
   const [failure, setFailure] = useState('')
   const [selected, setSelected] = useState(initial)
   const [layout, setLayout] = useState('cards')
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState(initialSSID ? 'online' : 'all')
+  const [ssid, setSSID] = useState(initialSSID)
+  const networks = [...new Set((inventory?.devices ?? []).flatMap(d => d.ssids ?? []))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
   const [sort, setSort] = useState('name')
+  const [vendorFilter,setVendorFilter]=useState(''),[kindFilter,setKindFilter]=useState(''),[vlanFilter,setVlanFilter]=useState('')
+  const vendors=[...new Set((inventory?.devices??[]).map(vendorOf))].sort(),vlans=[...new Set((inventory?.devices??[]).flatMap(d=>d.vlans??[]))].sort()
   useEffect(() => {
     let loading = false
     let active = true
@@ -126,7 +131,7 @@ export function Devices({ request, initial="" }: { request: Request; initial?:st
   const term = query.trim().toLocaleLowerCase('pt-BR')
   const devices = (inventory?.devices ?? []).filter(device => {
     const search = [nameOf(device), vendorOf(device), typeOf(device), device.mac, ...device.addresses, ...device.interfaces, ...device.vlans, ...device.ssids]
-    return (filter === 'all' || device.online === (filter === 'online')) && search.some(value => value.toLocaleLowerCase('pt-BR').includes(term))
+    return (!vendorFilter||vendorOf(device)===vendorFilter)&&(!kindFilter||kindOf(device.overrides.kind||device.kind)===kindFilter)&&(!vlanFilter||device.vlans.includes(vlanFilter)) && (!ssid || device.ssids?.includes(ssid)) && (filter === 'all' || device.online === (filter === 'online')) && search.some(value => value.toLocaleLowerCase('pt-BR').includes(term))
   }).sort((a, b) => sort === 'activity' ? b.lastSeen.localeCompare(a.lastSeen) : nameOf(a).localeCompare(nameOf(b), 'pt-BR'))
   const status = inventory?.state === 'error' ? 'A coleta falhou. O painel mostra o último estado salvo.' :
     inventory?.state === 'partial' ? 'Coleta parcial. O estado offline não é atualizado quando faltam fontes principais.' :
@@ -135,8 +140,10 @@ export function Devices({ request, initial="" }: { request: Request; initial?:st
     {failure && <p role="alert" className="notice">{failure}</p>}
     {status && <p role="status" className="notice">{status}</p>}
     <div className="device-toolbar card">
-      <label>Pesquisar<input placeholder="Nome, IP, MAC ou interface" value={query} onChange={event => setQuery(event.target.value)} /></label>
+      <label>Pesquisar<input placeholder="Nome, IP, MAC, SSID…" value={query} onChange={event => setQuery(event.target.value)} /></label>
       <label>Estado<select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Todos</option><option value="online">Online</option><option value="offline">Offline</option></select></label>
+      <label>Rede Wi-Fi (SSID)<select aria-label="Rede Wi-Fi (SSID)" value={ssid} onChange={event => setSSID(event.target.value)}><option value="">Todas as redes</option>{networks.map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+      <label>Fabricante<select value={vendorFilter} onChange={e=>setVendorFilter(e.target.value)}><option value="">Todos</option>{vendors.map(v=><option key={v}>{v}</option>)}</select></label><label>Categoria<select value={kindFilter} onChange={e=>setKindFilter(e.target.value)}><option value="">Todas</option>{Object.entries(types).map(([k,[n]])=><option key={k} value={k}>{n}</option>)}</select></label><label>VLAN<select value={vlanFilter} onChange={e=>setVlanFilter(e.target.value)}><option value="">Todas</option>{vlans.map(v=><option key={v}>{v}</option>)}</select></label>
       <label>Ordenar<select value={sort} onChange={event => setSort(event.target.value)}><option value="name">Nome</option><option value="activity">Mais recentes</option></select></label>
       <label>Visualização<select value={layout} onChange={event => setLayout(event.target.value)}><option value="cards">Cartões</option><option value="table">Tabela</option></select></label>
     </div>
@@ -144,11 +151,9 @@ export function Devices({ request, initial="" }: { request: Request; initial?:st
       devices.length === 0 ? <p role="status">Nenhum dispositivo corresponde à seleção.</p> :
       layout === 'cards' ? <div className="device-grid">{devices.map(device =>
         <button key={device.id} className="card device-card" onClick={() => setSelected(device.id)}>
-          <DeviceIcon device={device} /><strong>{nameOf(device)}</strong>
-          <span>{vendorOf(device)} · {typeOf(device)}</span><span>{device.mac} · {device.online ? 'Online' : 'Offline'}</span>
-          <span>{device.ssids?.join(', ') || 'SSID indisponível'}</span><span>{device.addresses.join(', ') || 'IP indisponível'}</span>
-          <span>{device.interfaces.join(', ') || 'Interface indisponível'}{device.vlans.length > 0 && ' · VLAN ' + device.vlans.join(', ')}</span>
-          <span>{when(device.lastSeen)} · {device.confidence}</span>
+          <div className="device-card-head"><DeviceIcon device={device} /><div className="device-card-name"><strong>{nameOf(device)}</strong><small>{vendorOf(device)}{kindOf(device.overrides.kind || device.kind)!=='unknown' && ' · '+typeOf(device)}</small></div><span className={device.online?'presence online':'presence offline'}>{device.online ? 'Online' : 'Offline'}</span></div>
+          <span>{device.ssids?.join(', ') || 'SSID não identificado'}{device.addresses.length > 0 && ' · '+device.addresses[0]}</span>
+          <span>Última observação: {when(device.lastSeen)}</span>
         </button>)}</div> : <div className="card device-table" tabIndex={0}><table>
           <thead><tr>{['Dispositivo', 'Fabricante / tipo', 'IP / MAC', 'Estado', 'Última observação', 'Interface / VLAN', 'Confiança'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{devices.map(device => <tr key={device.id}><th scope="row"><button onClick={() => setSelected(device.id)}><DeviceIcon device={device} />{nameOf(device)}</button></th>
