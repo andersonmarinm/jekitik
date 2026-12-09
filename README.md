@@ -2,6 +2,13 @@
 
 ![Logotipo JekiTik](web/src/assets/jekitik-logo.png)
 
+> **Revisão técnica atual designada: V4.6 R9 — JekiTik V1.0 Beta1.** Código consolidado em [release/v4.6-r9](https://github.com/andersonmarinm/jekitik/tree/release/v4.6-r9). A publicação da imagem multiarch está sendo executada no [GitHub Actions](https://github.com/andersonmarinm/jekitik/actions/runs/48291491165). A R8 permanece preservada para recuperação. O catálogo principal abaixo ainda referencia a distribuição anterior; só será promovido após confirmação independente do digest R9. A homologação física da R9 permanece pendente.
+
+A R9 reúne o assistente multiprotocolo com API nativa TCP 8728 como padrão para novas instalações (somente rede isolada com aceite explícito), identificação por prefixos IEEE MA-L/MA-M/MA-S e fundação DNS: leitura de cache, classificação, histórico local e simulação de políticas. Não executa bloqueios DNS reais. Consulte a [matriz R9](https://github.com/andersonmarinm/jekitik/blob/release/v4.6-r9/R9-IMPLEMENTATION.md) e o [manual atualizado](https://github.com/andersonmarinm/jekitik/blob/release/v4.6-r9/INSTALLATION.md).
+
+A seção a seguir descreve o fluxo REST legado do catálogo atualmente distribuído, não o novo assistente da R9.
+
+
 **V1.0 Beta1 em desenvolvimento.** Painel de monitoramento e controle de rede para MikroTik RouterOS v7, com o RB5009 ARM64 como alvo prioritário. A versão atual inclui autenticação, diagnóstico por REST HTTPS e inventário persistente de dispositivos. A coleta consulta somente as interfaces configuradas.
 
 ## Guia visual — instalação e primeiro acesso

@@ -48,3 +48,7 @@ O diagnóstico discrimina falhas de transporte, TLS, DNS, timeout e status HTTP.
 ## V3.9 R1
 
 Dashboard de inventário, anel interativo, dispositivos recentes, navegação inferior, instalação PWA, cache estático versionado e fuso de horários configurável.
+
+## V4.6 R9 — revisão técnica atual designada
+
+Versão comercial V1.0 Beta1 mantida. Código consolidado em `release/v4.6-r9` (commit `672993a1f306b8e3df990487078502151c778275`). CI e smoke tests ARM64/AMD64 aprovados em 48290280194; publicação da revisão consolidada em execução 48291491165. A promoção do catálogo depende da conferência do digest no GHCR. Ensaio físico e aplicação real de DNS pendentes. Revisões anteriores preservadas.
