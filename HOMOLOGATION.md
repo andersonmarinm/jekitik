@@ -183,3 +183,7 @@ No DEV-01, Go 1.26.11, 48 testes/subtestes passaram com race detector, um ignora
 ## R11 publicada para homologação
 
 A candidata corretiva R11 está publicada nas duas arquiteturas. O catálogo principal continua R10, conforme critério de homologação física. [YAML independente](deploy/apps/jekitik-v46-r11-test.yaml) · [Evidências, diagnóstico e digests](R11-IMPLEMENTATION.md). A R11 mantém as portas padrão e o UID/GID 65532; teste de capability no RouterOS permanece pendente. Não alterar DHCP até validar resolução e recuperação.
+
+## R12 publicada para homologação
+
+A candidata R12 com HTTPS 443 e filtragem DNS foi publicada nas duas arquiteturas. Catálogo principal permanece R10 até aceite físico. [YAML independente](deploy/apps/jekitik-v46-r12-test.yaml) · [Evidências, digests e pendências](R12-IMPLEMENTATION.md) · [Guia de filtragem](DNS-FILTERING-GUIDE.md). Preserve R11 e não altere DHCP antes de validar clientes de laboratório. Próxima revisão R13: tráfego WAN real e consultas por aplicativo na Dashboard.

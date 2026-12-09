@@ -125,3 +125,19 @@ A imagem `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r11` foi publicada. [
 - R10 permanece publicada e no catálogo principal; índice `sha256:3453f05f08dd4f8bb050c48b3e356a667dc9d15f161c326ff9d48efe102faf38`.
 
 [YAML de bancada R11](https://raw.githubusercontent.com/andersonmarinm/jekitik/main/deploy/apps/jekitik-v46-r11-test.yaml). Instalação independente, volume e IP próprios; preserve R10. DNS inicialmente desativado. Não alterar DHCP, firewall ou NAT. Homologação física e promoção ao catálogo ainda pendentes. Nenhum roteador alterado.
+
+## Publicação candidata R12 — 09/12/2026, 14:51 UTC
+
+A imagem `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r12` foi publicada. [CI 48327897009](https://github.com/andersonmarinm/jekitik/actions/runs/48327897009): verify, ARM64, AMD64 e publish aprovados.
+
+- Fonte exata: [d3ee5a57021a2d17750102c6434617340164c451](https://github.com/andersonmarinm/jekitik/tree/d3ee5a57021a2d17750102c6434617340164c451)
+- Índice OCI: `sha256:7318b15a87abc8995f994342c365e8e7e12bf1ad4fd869b3c1df9adf535f0267`
+- ARM64: `sha256:33cb8bc1ac798a44a6952bdeb155c8e9a8233bbcfcf730d4332735ede119cba4`
+- AMD64: `sha256:4ffc2b64d5ff9721fa41ff59c7190fe791367a2ac1eced967a39e7a1fa704cfb`
+- Conferência independente no GHCR: hashes dos manifests e config, revisão, UID/GID 65532 e portas 443 TCP, 53 UDP/TCP, 80 TCP confirmados. R11 e R10 preservadas, digests anteriores conferidos.
+- Rollback R11: `sha256:33d271c3019f76a85635088fed3bf76fd52728114f6e06a5bdad8135a5cac155`.
+- Rollback R10: `sha256:3453f05f08dd4f8bb050c48b3e356a667dc9d15f161c326ff9d48efe102faf38`.
+
+[YAML de bancada R12](https://raw.githubusercontent.com/andersonmarinm/jekitik/main/deploy/apps/jekitik-v46-r12-test.yaml). Instalação independente, IP e volume próprios; preservar R11. Portal HTTPS 443. DNS inicialmente desativado. Sem alteração automática de DHCP, firewall ou NAT. Catálogo principal R10 preservado até homologação e aceite. Nenhuma alteração física realizada nesta etapa.
+
+Próxima revisão prevista: R13, prioridade à coleta real de tráfego WAN e ao ranking de consultas por aplicativo na Dashboard, sem valores simulados; demais pendências da R12 preservadas.
