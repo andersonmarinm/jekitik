@@ -174,3 +174,7 @@ Consulte o [manual de instalação, segurança e recuperação R7](docs/R7-MULTI
 ## V4.6 R10 — servidor DNS próprio (candidata de bancada)
 
 A R10 implementa o resolvedor UDP/TCP 53, monitoramento, cache, encaminhamento condicional, políticas globais e por CIDR, página HTTP de aviso e histórico de consultas efetivamente recebidas. Serviço desativado por padrão. A R10 está no catálogo principal; a R9 permanece disponível para recuperação. Consulte [implementação e limitações R10](R10-IMPLEMENTATION.md) e [manual de implantação](INSTALLATION.md). Publicação e digest conferidos. Homologação física ainda pendente.
+
+## R11 publicada para homologação
+
+A candidata corretiva R11 está publicada nas duas arquiteturas. O catálogo principal continua R10, conforme critério de homologação física. [YAML independente](deploy/apps/jekitik-v46-r11-test.yaml) · [Evidências, diagnóstico e digests](R11-IMPLEMENTATION.md). A R11 mantém as portas padrão e o UID/GID 65532; teste de capability no RouterOS permanece pendente. Não alterar DHCP até validar resolução e recuperação.

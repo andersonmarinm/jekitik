@@ -86,3 +86,7 @@ Utilize [jekitik-v46-r10-test.yaml](deploy/apps/jekitik-v46-r10-test.yaml) somen
 7. Rollback: restaurar lista DNS anterior, renovar clientes de laboratório, verificar resolução e só então desativar serviço. Preserve volume e segredos; não suponha compatibilidade retroativa do DB sem backup.
 
 Detalhes e limitações: [R10-IMPLEMENTATION.md](R10-IMPLEMENTATION.md).
+
+## R11 publicada para homologação
+
+A candidata corretiva R11 está publicada nas duas arquiteturas. O catálogo principal continua R10, conforme critério de homologação física. [YAML independente](deploy/apps/jekitik-v46-r11-test.yaml) · [Evidências, diagnóstico e digests](R11-IMPLEMENTATION.md). A R11 mantém as portas padrão e o UID/GID 65532; teste de capability no RouterOS permanece pendente. Não alterar DHCP até validar resolução e recuperação.
