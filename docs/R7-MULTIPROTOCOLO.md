@@ -35,3 +35,7 @@ O contrato /api/session preserva routerConfigured, e /api/router autenticado inf
 ## Homologação
 Testes de laboratório usam servidores de protocolo independentes, não equipamentos de produção. Roteiro físico por protocolo: conta dedicada e origem /32, porta real, TLS/pin conforme aplicável, credencial inválida sem repetição, inventário/SSID/VLAN, perda de conectividade e retomada, reinício individual e persistência. Testar segundo RouterOS em rede diferente; medir CPU/RAM, validar DHCP do container e certificados do portal. Mudança de IP exige revisão da restrição /32 no roteador; não ampliar automaticamente. Aceite da UI e homologação física não podem ser inferidos pelo pipeline.
 
+
+## Revisão R8 — seleção inicial
+
+Na R8, a API nativa (TCP 8728) aparece inicialmente selecionada no assistente, com geração de script. A confirmação explícita de isolamento da rede permanece obrigatória e desmarcada. SSH continua sendo a opção recomendada quando a criptografia é necessária sem certificados HTTPS. API-SSL e REST permanecem disponíveis. Não há alteração automática de protocolos já configurados. Para instalação de teste da R8, utilize [jekitik-v46-r8-test.yaml](../deploy/apps/jekitik-v46-r8-test.yaml) após confirmar a publicação da imagem.
