@@ -95,3 +95,20 @@ Dashboard de inventário, anel interativo, dispositivos recentes, navegação in
 - CI e smoke tests ARM64/AMD64 aprovados no commit 9d7a9df; publicação da revisão consolidada habilitada. Homologação física pendente; não há aplicação real de políticas DNS.
 
 Publicação R9 confirmada: CI 48291491165, fonte 672993a1f306b8e3df990487078502151c778275, índice sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8. ARM64 e AMD64 conferidos diretamente no GHCR, inclusive o rótulo de revisão do código-fonte. Catálogo atualizado; R8 preservada; homologação física pendente.
+
+## V4.6 R10 — primeira candidata DNS Server
+
+- Resolvedor DNS real UDP/TCP, cache, encaminhamento condicional, monitoramento e filtragem explícita por regras globais/CIDR. Configuração e histórico persistentes; ACL e limites.
+- NXDOMAIN, REFUSED e página HTTP de aviso separada, personalizada por texto. Sem interceptação TLS.
+- Painel de consultas reais e ranking, prévia DHCPv4 com rollback sem escrita automática, YAML de bancada com portas internas 53 e 80.
+- 48 testes/subtestes locais aprovados, um ignorado por execução root; publicação condicionada a CI e smoke OCI. Homologação física e funções avançadas pendentes, catálogo principal preservado.
+
+## Publicação OCI verificada — 09/12/2026
+
+- Imagem: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r10`
+- Índice: `sha256:3453f05f08dd4f8bb050c48b3e356a667dc9d15f161c326ff9d48efe102faf38`
+- ARM64: `sha256:763712f0702091fb5e52cb9e3d68d7ff9cfb810cbe4c964badd5e1c9a9370d3f`
+- AMD64: `sha256:1b4cb53222a453ef4c273d4651d16db6dce1518685f4c9b514b339f28881332d`
+- Fonte: `039b5667e30e8041582deb18a8803d814ff7c8a4`; [CI aprovado](https://github.com/andersonmarinm/jekitik/actions/runs/48299214607).
+- Conferência independente no GHCR: digests, revisão de origem, UID/GID 65532, portas 53 TCP/UDP, 80 TCP, 8443 TCP. R9 permanece disponível, índice `sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8`.
+- Catálogo principal R10; auto-update desabilitado. DNS desativado inicialmente. Nenhum roteador alterado. Homologação física e funcionalidades avançadas permanecem pendentes.

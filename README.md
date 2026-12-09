@@ -2,19 +2,19 @@
 
 ![Logotipo JekiTik](web/src/assets/jekitik-logo.png)
 
-> **V4.6 R9 publicada e definida como revisão técnica atual de JekiTik V1.0 Beta1.** Imagem ARM64/AMD64 verificada no GHCR; homologação física ainda pendente. Instale em bancada independente e preserve os volumes existentes. O catálogo principal aponta para a R9; R8 permanece disponível para rollback.
+> **V4.6 R10 publicada — revisão técnica atual de JekiTik V1.0 Beta1.** Imagens ARM64/AMD64 verificadas no GHCR; homologação física ainda pendente. O catálogo principal aponta para R10; R9 permanece disponível para rollback. O servidor DNS inicia desativado. Para validar DNS, instale em bancada independente e preserve os volumes existentes.
 
-**V1.0 Beta1 em desenvolvimento.** Painel de monitoramento e controle de rede para MikroTik RouterOS v7, com o RB5009 ARM64 como alvo prioritário. A R9 inclui autenticação, comunicação multiprotocolo, inventário persistente, coleta DNS de cache e simulação de políticas. A coleta consulta somente as interfaces configuradas.
+**V1.0 Beta1 em desenvolvimento.** Painel de monitoramento e controle de rede para MikroTik RouterOS v7, com o RB5009 ARM64 como alvo prioritário. A R10 inclui autenticação, comunicação multiprotocolo, inventário persistente, resolvedor DNS próprio, cache, filtragem por domínio e CIDR, histórico real e página de aviso HTTP. A coleta consulta somente as interfaces configuradas.
 
-## Distribuição atual — V4.6 R9
+## Distribuição atual — V4.6 R10
 
-- Imagem: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r9`
-- Índice OCI: `sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8`
-- ARM64: `sha256:271c1c4deafbb83c5e6394e5e28a7b9e94794c1e529b28a744d29acc108fe638`
-- AMD64: `sha256:5a54b02fc4b43a351d044df31adb6aacc50983e218c0aef6ba37e87b076c3c5d`
-- [Fonte exata da imagem](https://github.com/andersonmarinm/jekitik/tree/672993a1f306b8e3df990487078502151c778275) · [CI e publicação aprovados](https://github.com/andersonmarinm/jekitik/actions/runs/48291491165)
-- [Catálogo](deploy/apps/apps.yaml) · [App individual](deploy/apps/jekitik.yaml) · [App de teste independente](deploy/apps/jekitik-v46-r9-test.yaml)
-- Rollback: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r8`, índice `sha256:21e2a7d60638c829487f41a6cf08572e3f083ceb9d46c6e41aa9e683c969afb4`.
+- Imagem: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r10`
+- Índice OCI: `sha256:3453f05f08dd4f8bb050c48b3e356a667dc9d15f161c326ff9d48efe102faf38`
+- ARM64: `sha256:763712f0702091fb5e52cb9e3d68d7ff9cfb810cbe4c964badd5e1c9a9370d3f`
+- AMD64: `sha256:1b4cb53222a453ef4c273d4651d16db6dce1518685f4c9b514b339f28881332d`
+- [Fonte exata da imagem](https://github.com/andersonmarinm/jekitik/tree/039b5667e30e8041582deb18a8803d814ff7c8a4) · [CI e publicação aprovados](https://github.com/andersonmarinm/jekitik/actions/runs/48299214607)
+- [Catálogo](deploy/apps/apps.yaml) · [App individual](deploy/apps/jekitik.yaml) · [App de teste independente](deploy/apps/jekitik-v46-r10-test.yaml)
+- Rollback: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r9`, índice `sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8`.
 
 O campo informativo `default-credentials: 'web setup'` indica configuração pelo portal; não é uma credencial. A documentação RouterOS 7.26 descreve esse campo como string informativa (normalmente username:password); o valor literal solicitado ainda requer ensaio físico. Não execute cleanup para atualizar; preserve /data e ambos os segredos, e valide a recuperação antes de substituir a instância.
 
@@ -22,11 +22,11 @@ DNS permanece em leitura de cache e Dry Run; nenhuma regra é aplicada ao rotead
 
 ## Servidor DNS filtrante — arquitetura oficial
 
-O JekiTik também será um servidor DNS próprio para as redes selecionadas, com consultas diretas dos clientes, filtragem por política e página de aviso HTTP. A R9 publicada ainda oferece cache e simulação; a implementação real está prevista para R10. HTTPS pode impedir a exibição do aviso sem infraestrutura adicional de confiança TLS. Consulte [a decisão de arquitetura](DNS-SERVER-ARCHITECTURE.md).
+O JekiTik R10 também é um servidor DNS próprio para redes selecionadas, com consultas diretas dos clientes, filtragem por política e página de aviso HTTP. O serviço inicia desativado e foi validado em laboratório de software; a implantação física permanece pendente. HTTPS pode impedir a exibição do aviso sem infraestrutura adicional de confiança TLS. Consulte [a decisão de arquitetura](DNS-SERVER-ARCHITECTURE.md).
 
 ## Assistente multiprotocolo — instalação de teste
 
-**V4.6 R9 publicada e definida como revisão técnica atual de JekiTik V1.0 Beta1.** Imagem ARM64/AMD64 verificada no GHCR; homologação física ainda pendente. Instale em bancada independente e preserve os volumes existentes. O catálogo principal aponta para a R9; R8 permanece disponível para rollback.
+**V4.6 R10 publicada — revisão técnica atual de JekiTik V1.0 Beta1.** Imagens ARM64/AMD64 verificadas no GHCR; homologação física ainda pendente. O catálogo principal aponta para R10; R9 permanece disponível para rollback. O servidor DNS inicia desativado. Para validar DNS, instale em bancada independente e preserve os volumes existentes.
 
 1. Instale o App em bancada independente, com rede e volume próprios.
 2. Abra o portal HTTPS, confira sua identidade e crie o administrador com o segredo bootstrap.
@@ -170,3 +170,7 @@ O certificado HTTPS do portal é independente do certificado REST do roteador. O
 ## R7 — comunicação multiprotocolo (candidata)
 
 Consulte o [manual de instalação, segurança e recuperação R7](docs/R7-MULTIPROTOCOLO.md). O REST é opcional; SSH recomendado, API nativa somente em rede isolada, API-SSL com TLS verificado. O [YAML universal R7](deploy/apps/jekitik-v46-r7-test.yaml) mantém a descrição comercial e depende de CI/publicação e homologação física. Preserve o volume e os segredos de bootstrap/config-key. Não modifique serviços ou contas existentes sem autorização.
+
+## V4.6 R10 — servidor DNS próprio (candidata de bancada)
+
+A R10 implementa o resolvedor UDP/TCP 53, monitoramento, cache, encaminhamento condicional, políticas globais e por CIDR, página HTTP de aviso e histórico de consultas efetivamente recebidas. Serviço desativado por padrão. A R10 está no catálogo principal; a R9 permanece disponível para recuperação. Consulte [implementação e limitações R10](R10-IMPLEMENTATION.md) e [manual de implantação](INSTALLATION.md). Publicação e digest conferidos. Homologação física ainda pendente.

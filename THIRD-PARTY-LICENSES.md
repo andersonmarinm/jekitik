@@ -24,3 +24,7 @@ Na V3.8, a resolução de dependências do binário inclui 11 módulos Go extern
 ## V3.9 R1
 
 A interface utiliza os ícones Lucide e a fonte Inter já distribuídos. As imagens de referência não são incorporadas ao produto.
+
+## V4.6 R10
+
+Resolvedor usa github.com/miekg/dns v1.1.74 (BSD 3-Clause) e golang.org/x/net v0.63.0 (BSD 3-Clause e PATENTS). Avisos integrais incluídos em THIRD-PARTY-NOTICES.txt e na imagem. Não incorpora novas listas de domínios externas ou logos de terceiros.

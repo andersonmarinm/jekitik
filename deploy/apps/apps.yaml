@@ -1,8 +1,8 @@
-# JekiTik V4.6 R9 — revisão técnica atual — instalação nova via MikroTik Apps.
-# Tag candidata: 1.0.0-beta.1-v4.6-r9
-# OCI publicada e verificada: sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8
+# JekiTik V4.6 R10 — revisão técnica atual — instalação nova via MikroTik Apps.
+# OCI publicada e verificada: sha256:3453f05f08dd4f8bb050c48b3e356a667dc9d15f161c326ff9d48efe102faf38
+# Tag publicada: 1.0.0-beta.1-v4.6-r10
 # Candidata de homologação física; não substitua produção sem backup.
-# Instale separadamente; não substitua o App de produção.
+# Serviço DNS inicia desativado; homologue em bancada antes de migrar clientes.
 # Primeiro acesso HTTPS: bootstrap exclusivo para criar o administrador.
 # Assistente multiprotocolo: API nativa como padrão, somente em rede isolada; SSH é a alternativa criptografada.
 # Use a configuração manual com conta somente leitura; não execute script
@@ -19,12 +19,13 @@
   supported-archs: [arm64, x86]
   services:
     portal:
-      image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r9
+      image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r10
       user: "65532:65532"
       restart: unless-stopped
-      expose: ["8443"]
+      expose: ["8443", "53", "53/udp", "80"]
       environment:
         JEKITIK_TLS_HOST: "[containerIP]"
+        JEKITIK_DNS_BIND: "[containerIP]"
         # Somente variáveis locais do Apps; sem hostname ou porta fixos.
         JEKITIK_DEFAULT_REST_IP: "[networkRouterIP]"
         JEKITIK_DEFAULT_SOURCE_IP: "[containerIP]"

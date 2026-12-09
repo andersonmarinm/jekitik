@@ -165,3 +165,17 @@ Imagem `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.9-r1`, commit `4f95448da8
 | Índice | `sha256:ed42e474e5cf6decd6c181f1b57495035a4e505ff46e86bd6cfbcb73ee1d006d` | — |
 | arm64 | `sha256:d4654dcf2ab04b13218a9f5ad5c6febb7133ec4c795515ca9d135a57d80d338c` | 6657109 |
 | amd64 | `sha256:32007c2f1e81496408349961a820a0daacd24fd84ac5e191450e0384bb12af08` | 7038116 |
+
+## V4.6 R10 — laboratório de software
+
+No DEV-01, Go 1.26.11, 48 testes/subtestes passaram com race detector, um ignorado em root. Ensaios reais UDP/TCP, fallback TCP, duas origens loopback com decisões distintas, evento SQLite e HTTP 403 de aviso aprovado. Não constitui homologação física; nenhum DHCP ou roteador modificado. CI valida também Chrome e OCI. Ver R10-IMPLEMENTATION.md.
+
+## Publicação OCI verificada — 09/12/2026
+
+- Imagem: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r10`
+- Índice: `sha256:3453f05f08dd4f8bb050c48b3e356a667dc9d15f161c326ff9d48efe102faf38`
+- ARM64: `sha256:763712f0702091fb5e52cb9e3d68d7ff9cfb810cbe4c964badd5e1c9a9370d3f`
+- AMD64: `sha256:1b4cb53222a453ef4c273d4651d16db6dce1518685f4c9b514b339f28881332d`
+- Fonte: `039b5667e30e8041582deb18a8803d814ff7c8a4`; [CI aprovado](https://github.com/andersonmarinm/jekitik/actions/runs/48299214607).
+- Conferência independente no GHCR: digests, revisão de origem, UID/GID 65532, portas 53 TCP/UDP, 80 TCP, 8443 TCP. R9 permanece disponível, índice `sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8`.
+- Catálogo principal R10; auto-update desabilitado. DNS desativado inicialmente. Nenhum roteador alterado. Homologação física e funcionalidades avançadas permanecem pendentes.

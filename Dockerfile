@@ -29,6 +29,6 @@ COPY LICENSE THIRD-PARTY-NOTICES.txt /licenses/
 ENV JEKITIK_DATA=/data JEKITIK_LISTEN=0.0.0.0:8443 TZ=America/Sao_Paulo
 COPY --from=builder --chown=65532:65532 /volume/ /
 VOLUME ["/data"]
-EXPOSE 8443
+EXPOSE 8443 53/tcp 53/udp 80/tcp
 USER 65532:65532
 ENTRYPOINT ["/jekitik"]

@@ -33,3 +33,7 @@ O diagnóstico autenticado verifica a validade da folha carregada pelo servidor 
 ## V3.9 R1
 
 A PWA usa cache de caminhos públicos selecionados e exclui as APIs autenticadas. Confiar na CA interna antes da instalação.
+
+## R10 — segurança do resolvedor
+
+O DNS inicia desativado. A escuta é em IP privado explícito, ACL RFC1918/ULA (loopback permitido para laboratório), encaminhadores aprovados, limites de 500 consultas/s agregadas e 32 operações simultâneas, 32 conexões por listener TCP/HTTP, timeout e limite UDP 1232. O aviso não contém autenticação administrativa, solicitações de credenciais ou scripts arbitrários. Não valida DNSSEC localmente (AD removido). Logs DNS contêm dados potencialmente sensíveis: acesso administrativo, limite de 20.000 eventos, 1–30 dias, expiração periódica e exclusão; backups exigem política própria. A fila pode descartar eventos sob carga e registra contador de descarte. A implantação física ainda deve validar isolamento, origem, disponibilidade, bind e firewall; não há promessa de bloqueio absoluto.

@@ -1,14 +1,14 @@
 # Instalação e empacotamento
 
-## Distribuição atual — V4.6 R9
+## Distribuição atual — V4.6 R10
 
-- Imagem: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r9`
-- Índice OCI: `sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8`
-- ARM64: `sha256:271c1c4deafbb83c5e6394e5e28a7b9e94794c1e529b28a744d29acc108fe638`
-- AMD64: `sha256:5a54b02fc4b43a351d044df31adb6aacc50983e218c0aef6ba37e87b076c3c5d`
-- [Fonte exata da imagem](https://github.com/andersonmarinm/jekitik/tree/672993a1f306b8e3df990487078502151c778275) · [CI e publicação aprovados](https://github.com/andersonmarinm/jekitik/actions/runs/48291491165)
-- [Catálogo](deploy/apps/apps.yaml) · [App individual](deploy/apps/jekitik.yaml) · [App de teste independente](deploy/apps/jekitik-v46-r9-test.yaml)
-- Rollback: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r8`, índice `sha256:21e2a7d60638c829487f41a6cf08572e3f083ceb9d46c6e41aa9e683c969afb4`.
+- Imagem: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r10`
+- Índice OCI: `sha256:3453f05f08dd4f8bb050c48b3e356a667dc9d15f161c326ff9d48efe102faf38`
+- ARM64: `sha256:763712f0702091fb5e52cb9e3d68d7ff9cfb810cbe4c964badd5e1c9a9370d3f`
+- AMD64: `sha256:1b4cb53222a453ef4c273d4651d16db6dce1518685f4c9b514b339f28881332d`
+- [Fonte exata da imagem](https://github.com/andersonmarinm/jekitik/tree/039b5667e30e8041582deb18a8803d814ff7c8a4) · [CI e publicação aprovados](https://github.com/andersonmarinm/jekitik/actions/runs/48299214607)
+- [Catálogo](deploy/apps/apps.yaml) · [App individual](deploy/apps/jekitik.yaml) · [App de teste independente](deploy/apps/jekitik-v46-r10-test.yaml)
+- Rollback: `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r9`, índice `sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8`.
 
 O campo informativo `default-credentials: 'web setup'` indica configuração pelo portal; não é uma credencial. A documentação RouterOS 7.26 descreve esse campo como string informativa (normalmente username:password); o valor literal solicitado ainda requer ensaio físico. Não execute cleanup para atualizar; preserve /data e ambos os segredos, e valide a recuperação antes de substituir a instância.
 
@@ -16,7 +16,7 @@ DNS permanece em leitura de cache e Dry Run; nenhuma regra é aplicada ao rotead
 
 ## Assistente multiprotocolo — instalação de teste
 
-**V4.6 R9 publicada e definida como revisão técnica atual de JekiTik V1.0 Beta1.** Imagem ARM64/AMD64 verificada no GHCR; homologação física ainda pendente. Instale em bancada independente e preserve os volumes existentes. O catálogo principal aponta para a R9; R8 permanece disponível para rollback.
+**V4.6 R10 publicada — revisão técnica atual de JekiTik V1.0 Beta1.** Imagens ARM64/AMD64 verificadas no GHCR; homologação física ainda pendente. O catálogo principal aponta para R10; R9 permanece disponível para rollback. O servidor DNS inicia desativado. Para validar DNS, instale em bancada independente e preserve os volumes existentes.
 
 1. Instale o App em bancada independente, com rede e volume próprios.
 2. Abra o portal HTTPS, confira sua identidade e crie o administrador com o segredo bootstrap.
@@ -72,3 +72,17 @@ Para instalar o portal na tela inicial e estabelecer confiança no certificado, 
 ## R7 — comunicação multiprotocolo (candidata)
 
 Consulte o [manual de instalação, segurança e recuperação R7](docs/R7-MULTIPROTOCOLO.md). O REST é opcional; SSH recomendado, API nativa somente em rede isolada, API-SSL com TLS verificado. O [YAML universal R7](deploy/apps/jekitik-v46-r7-test.yaml) mantém a descrição comercial e depende de CI/publicação e homologação física. Preserve o volume e os segredos de bootstrap/config-key. Não modifique serviços ou contas existentes sem autorização.
+
+## Instalação de teste R10 — JekiTik DNS Server
+
+Utilize [jekitik-v46-r10-test.yaml](deploy/apps/jekitik-v46-r10-test.yaml) somente após conferir publicação e digest. Instale em rede/volume próprios; IP do container deve ser estável. O YAML expõe 8443, 53 TCP/UDP e 80 TCP na rede do container, não cria mapeamentos de portas do roteador. Confira permissões de bind e ACL antes de entregar DNS a clientes. O RouterOS permanece gateway.
+
+1. Acesse o portal HTTPS, crie o administrador e configure inventário como na R9.
+2. Abra Filtro DNS → Servidor DNS → Serviço. Selecione Monitoramento. Informe CIDRs privados autorizados e servidores upstream em IP:porta, explicitamente. Não selecione DNS externo para clientes diretamente. Encaminhamento condicional: zona = IP:porta (por exemplo zona corporativa). Não aponte upstream para o próprio JekiTik nem para um gateway que encaminhe ao JekiTik.
+3. Salve e confirme estado ativo. Configure manualmente apenas um cliente de laboratório e teste consultas A/AAAA por UDP/TCP, DNS corporativo e falhas. Confirme eventos no histórico.
+4. Cadastre as políticas locais. Ative Filtragem ativa apenas após ensaio em monitoramento. Defina modo NXDOMAIN, REFUSED ou aviso HTTP. Políticas por CIDR usam IP observado, não identidade permanente; DHCP pode mudar IP.
+5. Teste o aviso HTTP em domínio de laboratório controlado. HTTPS/HSTS pode não mostrar a página; não ignore erros TLS. Personalização textual disponível.
+6. Opcional: Implantação DHCP → Consultar redes → selecionar apenas rede autorizada → gerar prévia e rollback. Nenhuma escrita automática. Verifique firewall, DNS interno, opções DHCP, IP estável, backup e contingência; submeta à aprovação. Não implante em AD sem validar SRV, registro dinâmico, zonas e autenticação.
+7. Rollback: restaurar lista DNS anterior, renovar clientes de laboratório, verificar resolução e só então desativar serviço. Preserve volume e segredos; não suponha compatibilidade retroativa do DB sem backup.
+
+Detalhes e limitações: [R10-IMPLEMENTATION.md](R10-IMPLEMENTATION.md).

@@ -21,3 +21,9 @@ Para domínio bloqueado, modo seguro NXDOMAIN ou REFUSED configurável e modo de
 Testes de consultas UDP/TCP reais a partir de dois clientes independentes: permitido, bloqueado, exceção, política por origem, subdomínio, CNAME, A/AAAA, falha upstream, DNS interno, cache, mudança de política, logs, página HTTP, limitação HTTPS/HSTS, proteção WAN, reinicialização, persistência, carga e recuperação. Homologação isolada no Munich via Arthur GPT, com aprovação Telegram antes de mudanças. Não alterar produção sem autorização. Manter a R9 vigente até publicação e verificação da R10.
 
 Referências: https://manual.mikrotik.com/docs/network-management/dns/ ; https://manual.mikrotik.com/docs/network-management/dhcp/server/ ; https://help.dnsfilter.com/hc/en-us/articles/1500008113301-Users-see-You-re-connection-is-not-private-or-This-site-is-not-secure-message-instead-of-Block-Page
+
+## Estado da primeira candidata R10
+
+Resolvedor e aviso HTTP implementados, testados em loopback no DEV-01, configuração e regras persistentes, ACL, cache, eventos e prévia DHCPv4. A implementação suporta um IP de escuta por instância, com IPv6 dual-stack ainda pendente; encaminhadores UDP/TCP explicitamente configurados. Escopo IP/CIDR inicial, sem atribuição persistente a dispositivo. Não valida DNSSEC localmente nem intercepta HTTPS. [Matriz da entrega](R10-IMPLEMENTATION.md). A arquitetura completa continua como objetivo, não como declaração de homologação.
+
+A primeira implementação R10 foi publicada e seus digests foram verificados. O catálogo principal aponta para R10, sem ativação automática do DNS. A arquitetura completa continua como objetivo; consultar a matriz de pendências em R10-IMPLEMENTATION.md.

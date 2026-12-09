@@ -17,3 +17,7 @@ Políticas locais persistentes (até 1000): domínio exato, sufixo, aplicativo e
 ## Decisão de arquitetura R10
 
 O resolvedor próprio deixa de ser apenas uma alternativa em avaliação e passa a ser requisito oficial do produto. Ver [DNS-SERVER-ARCHITECTURE.md](DNS-SERVER-ARCHITECTURE.md). A R9 ainda não escuta consultas DNS dos clientes nem aplica filtros reais.
+
+## Implementação inicial R10
+
+O servidor DNS próprio aplica regras antes do cache; precedência por maior CIDR entre regras aplicáveis e exceção no mesmo escopo, senão regras globais. Bloqueio de aliases em resposta e proteção contra DNSSEC falsificado. NXDOMAIN, REFUSED ou aviso HTTP. Consulte [R10-IMPLEMENTATION.md](R10-IMPLEMENTATION.md); cache RouterOS R9 continua separado. Ainda não há regras estáveis por identidade, grupos, agendas ou listas externas.
