@@ -24,7 +24,7 @@ func (a *application) interfaces(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	rows, err := a.router.read(ctx, "/rest/interface", "name,type,comment")
+	rows, err := a.router.read(ctx, "/rest/interface", "name,type,comment,dynamic")
 	if err != nil {
 		respond(w, 502, map[string]string{"error": "Falha ao consultar interfaces."})
 		return
@@ -32,6 +32,9 @@ func (a *application) interfaces(w http.ResponseWriter, r *http.Request) {
 	byName := map[string]*monitoredInterface{}
 	result := make([]*monitoredInterface, 0, len(rows))
 	for _, row := range rows {
+		// Dynamic RouterOS interfaces (including provisioned CAPsMAN radios)
+		// are auxiliary discovery sources, not selectable configuration entries.
+		if row["dynamic"] == "true" || row["dynamic"] == "yes" {continue}
 		item := &monitoredInterface{Name: row["name"], Comment: row["comment"], Type: row["type"]}
 		byName[item.Name] = item
 		result = append(result, item)
