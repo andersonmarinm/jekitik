@@ -1,5 +1,13 @@
 # Changelog
 
+## V4.6 R5 — candidata de homologação
+
+- Corrige descoberta Wi-Fi em interfaces dinâmicas CAPsMAN: resolve VLAN antes de aplicar o escopo monitorado; clientes registrados não dependem de DHCP/ARP. Preserva deduplicação por MAC e não amplia VLANs monitoradas.
+- Oculta interfaces dinâmicas da configuração de monitoramento, mantendo a coleta auxiliar dos rádios. Impede novas seleções de interfaces dinâmicas na API, sem alterar configurações existentes.
+- Diferencia clientes Wi-Fi do inventário total no dashboard.
+- Teste de regressão com 61 clientes Wi-Fi (14 e 47 por SSID), VLAN não monitorada, VLAN ambígua e interfaces dinâmicas.
+- Homologação física da candidata pendente; versão comercial permanece V1.0 Beta1.
+
 ## 8 de dezembro de 2026 · homologação física da V3.9 R1
 
 - Atualização ARM64 da instalação de referência com backup restaurado em bancada e manutenção da imagem anterior para rollback.
