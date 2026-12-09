@@ -232,6 +232,7 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/login", a.credentials(false))
 	mux.HandleFunc("POST /api/logout", a.logout)
 	mux.HandleFunc("GET /api/router", a.routerStatus)
+	mux.HandleFunc("GET /api/onboarding/defaults", a.admin(a.onboardingDefaults))
 	mux.HandleFunc("POST /api/onboarding/generate", a.admin(a.generateOnboarding))
 	mux.HandleFunc("POST /api/onboarding/connect", a.admin(a.connectOnboarding))
 	mux.HandleFunc("GET /api/schedules", a.admin(a.schedules))
