@@ -38,14 +38,32 @@ var restUserPattern = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9_.-]{2,23}$")
 func restUsername(c onboardingConfig) string { if c.Username=="" {return "jekitik"}; return c.Username }
 func validRESTPassword(p string) bool { return len(p)>=12 && len(p)<=256 && !strings.ContainsAny(p,"\x00\r\n") }
 
-func validateOnboarding(c onboardingConfig) error {
- u, err := url.Parse(c.URL)
+func validateRESTOrigin(origin string) error {
+ u, err := url.Parse(origin)
  if err != nil || u.Scheme != "https" || !hostPattern.MatchString(u.Hostname()) || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || (u.Path != "" && u.Path != "/") || u.RawPath != "" {
   return errors.New("informe a origem HTTPS do RouterOS (hostname ou IPv4, sem /rest)")
  }
  if u.Port() != "" {
   p, err := strconv.Atoi(u.Port()); if err != nil || p < 1 || p > 65535 { return errors.New("porta inválida") }
  }
+ return nil
+}
+
+// A deployment hint is not a configured router or a credential. Invalid hints are ignored.
+func defaultRESTURL() string {
+ value := strings.TrimSpace(os.Getenv("JEKITIK_DEFAULT_REST_URL"))
+ if len(value)>512 || validateRESTOrigin(value)!=nil {return ""}
+ return value
+}
+
+func (a *application) onboardingDefaults(w http.ResponseWriter, r *http.Request) {
+ value := ""
+ if a.router == nil {value=defaultRESTURL()}
+ respond(w,200,map[string]string{"url":value})
+}
+
+func validateOnboarding(c onboardingConfig) error {
+ if err:=validateRESTOrigin(c.URL);err!=nil{return err}
  source, err := netip.ParseAddr(c.Source)
  if err != nil || !source.Is4() || !source.IsPrivate() { return errors.New("informe o IPv4 privado de origem do container") }
  if !restUserPattern.MatchString(restUsername(c)) { return errors.New("usuário REST inválido (3–24 caracteres alfanuméricos, ponto, hífen ou sublinhado)") }
