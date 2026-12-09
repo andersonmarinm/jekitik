@@ -73,6 +73,48 @@ export function WANPanel({request,details=false,refresh=0,configure}:{request:Re
 const appVisual:Record<string,{color:string;Icon:typeof Globe;mark?:string}>={'YouTube':{color:'#ef4444',Icon:Play},'Instagram':{color:'#db2777',Icon:Instagram},'Google':{color:'#4285f4',Icon:Globe,mark:'G'},'Netflix':{color:'#e50914',Icon:Film,mark:'N'},'WhatsApp':{color:'#16a34a',Icon:MessageCircle},'TikTok':{color:'#0d9488',Icon:Music},'Facebook':{color:'#1877f2',Icon:Users,mark:'f'},'Spotify':{color:'#15803d',Icon:Music},'Telegram':{color:'#0284c7',Icon:Send},'ChatGPT':{color:'#0f766e',Icon:Brain},'OneDrive':{color:'#2563eb',Icon:Cloud},'Roblox':{color:'#6b7280',Icon:Gamepad2}}
 const palette=['#2563eb','#7c3aed','#0d9488','#e11d48','#d97706','#0891b2','#65a30d','#db2777','#6366f1','#475569']
 const modes:Record<string,string>={disabled:'Desativado',monitor:'Monitoramento (não bloqueia)',filter:'Filtragem ativa'}
+
+// Fixed semantic palette: never use the order of API results to assign a category color.
+const categoryColors:Record<string,string>={
+ 'Streaming de vídeo':'#ef4444','Streaming de música':'#ec4899','Redes sociais':'#3b82f6',
+ 'Mensageria':'#22c55e','Inteligência artificial':'#8b5cf6','Conteúdo adulto':'#f97316',
+ 'Jogos':'#a855f7','Apostas e jogos de azar':'#eab308','Não classificados':'#64748b',
+ 'Produtividade':'#14b8a6','Armazenamento em nuvem':'#06b6d4','Educação':'#059669',
+ 'Comércio eletrônico':'#d97706','Notícias':'#7088b5','Serviços financeiros':'#65a30d',
+ 'Publicidade':'#db2777','Rastreamento':'#7c3aed','Malware':'#b91c1c','Phishing':'#ca8a04',
+ 'Serviços de anonimização':'#78716c','VPN e Proxy':'#4f46e5','Atualizações de sistemas':'#0284c7',
+ 'Serviços essenciais':'#0f766e','Webmail':'#2563eb','Downloads e compartilhamento de arquivos':'#0891b2',
+ 'Torrent e P2P':'#c2410c','DNS criptografado':'#6366f1','Mineração de criptomoedas':'#84cc16'
+}
+function categoryColor(name:string){
+ if(Object.hasOwn(categoryColors,name))return categoryColors[name]
+ // Stable fallback for future/legacy labels, independent of rank and period.
+ let hash=0;for(const c of name)hash=(Math.imul(hash,31)+c.charCodeAt(0))|0
+ return palette[(hash>>>0)%palette.length]
+}
+function CategoryChart({data,openCategory}:{data?:DNSMetrics;openCategory?:(category:string)=>void}){
+ const [selected,setSelected]=useState('')
+ const cats=(data?.categories??[]).filter(c=>c.Total>0)
+ const total=data?.total??0
+ const detail=cats.find(c=>c.Name===selected)
+ const toggle=(name:string)=>setSelected(old=>old===name?'':name)
+ let offset=0
+ return <section className="card dns-category-chart">
+  <h2>Consultas por categoria</h2>
+  <svg className="category-donut" viewBox="0 0 260 260" role="group" aria-label="Distribuição de consultas reais por categoria">
+   <circle className="category-donut-track" cx="130" cy="130" r="105" fill="none" strokeWidth="32"/>
+   {cats.map(c=>{const start=offset,p=total?100*c.Total/total:0;offset+=p;return <circle className="category-donut-segment" key={c.Name} data-category={c.Name} cx="130" cy="130" r="105" fill="none" stroke={categoryColor(c.Name)} strokeWidth="32" pathLength="100" strokeDasharray={p+' '+(100-p)} strokeDashoffset={-start} transform="rotate(-90 130 130)" role="button" tabIndex={0} aria-label={'Detalhes de '+c.Name} aria-pressed={selected===c.Name} onClick={()=>toggle(c.Name)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(c.Name)}}}/>})}
+   <text className="category-donut-total" x="130" y="128" textAnchor="middle" fill="currentColor" fontSize="34" fontWeight="700">{data?fmt(total):'—'}</text>
+   <text className="category-donut-label" x="130" y="151" textAnchor="middle" fontSize="13">Consultas</text>
+  </svg>
+  {cats.length>0?<div className="category-legend" aria-label="Legenda de categorias">{cats.map(c=><button type="button" className="category-legend-item" key={c.Name} aria-pressed={selected===c.Name} onClick={()=>toggle(c.Name)}><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill={categoryColor(c.Name)}/></svg><span>{c.Name}</span></button>)}</div>:<p className="category-empty">{data?'Sem consultas registradas no período.':'Aguardando dados.'}</p>}
+  {detail&&<div className="category-detail" role="region" aria-label={'Detalhes de '+detail.Name}>
+   <div className="category-detail-heading"><strong>{detail.Name}</strong><button type="button" aria-label="Fechar detalhes da categoria" onClick={()=>setSelected('')}>Fechar</button></div>
+   <dl>{[['Consultas',fmt(detail.Total)],['Percentual',total?fmt(detail.Total/total*100)+'%':'—'],['Permitidas',fmt(detail.Allowed)],['Bloqueadas',fmt(detail.Blocked)],['Seriam bloqueadas',fmt(detail.WouldBlock)],['Erros',fmt(detail.Failed)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+   {openCategory&&detail.Name!=='Não classificados'&&Object.hasOwn(categoryColors,detail.Name)&&<button type="button" onClick={()=>openCategory(detail.Name)}>Abrir categoria no Filtro DNS</button>}
+  </div>}
+ </section>
+}
 export function DNSDashboard({request,refresh=0,openCategory}:{request:Request;refresh?:number;openCategory?:(category:string)=>void}){
  const [period,setPeriod]=useState('today'),[filter,setFilter]=useState<'Total'|'Blocked'|'Allowed'>('Total'),[tick,setTick]=useState(0)
  const {data:result,error,busy}=useMetric<DNSMetrics>(request,'dns/dashboard?period='+period,15000,refresh+tick)
@@ -80,11 +122,10 @@ export function DNSDashboard({request,refresh=0,openCategory}:{request:Request;r
  const ranking=[...(d?.apps??[])].filter(x=>x[filter]>0).sort((a,b)=>b[filter]-a[filter]).slice(0,10)
  const total=d?filter==='Total'?d.total:filter==='Blocked'?d.blocked:d.allowed:0
  const shown=ranking.length?ranking:d?.total===0&&filter==='Total'?commonApps.map(Name=>({Name,Total:0,Allowed:0,Blocked:0,WouldBlock:0,Failed:0})):[]
- const cats=d?.categories??[];let offset=0
  return <><section className="card dns-live-dashboard"><div className="overview-heading"><h2>Consultas por aplicativo</h2><button className="icon" aria-label="Atualizar consultas" disabled={busy} onClick={()=>setTick(n=>n+1)}><RefreshCw size={17}/></button></div><p>{d?(d.state==='failed'?'Falha operacional':d.state==='active_previous'?'Configuração anterior ativa; nova tentativa falhou':modes[d.mode]??d.mode):'Consultando servidor DNS…'}{error?' · Falha de atualização; últimos dados mantidos.':''}</p><label>Período DNS<select value={period} onChange={e=>setPeriod(e.target.value)}>{[['1h','Última hora'],['today','Hoje'],['24h','24 horas'],['7d','7 dias'],['30d','30 dias'],['retained','Histórico retido']].map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label><div className="segments">{([['Total','Mais consultados'],['Blocked','Bloqueados'],['Allowed','Permitidos']] as const).map(([v,n])=><button key={v} aria-pressed={filter===v} onClick={()=>setFilter(v)}>{n}</button>)}</div>
  {shown.map((a,i)=>{const visual=appVisual[a.Name]??{color:palette[i%palette.length],Icon:Globe};return <div className="metric-ranking" key={a.Name}><AppIcon name={a.Name}/><div className="metric-ranking-body"><div className="metric-legend"><strong>{a.Name}</strong><small>{fmt(a[filter])} · {total?fmt(a[filter]/total*100):'0'}%</small></div><svg className="metric-track" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true"><rect width={total?100*a[filter]/total:0} height="5" fill={visual.color}/></svg>{a.Blocked>0&&<small className="dns-blocked">{fmt(a.Blocked)} bloqueadas</small>}</div></div>})}
  {!ranking.length&&<p>{!d?'Aguardando dados.':d.total===0?'Catálogo inicial, sem atividade registrada no período. Clientes devem usar o JekiTik como DNS.':'Nenhuma consulta corresponde ao filtro.'}</p>}
  <div className="signal-stats compact-dns-stats">{[['Consultas',d?.total],['Permitidas',d?.allowed],['Bloqueadas',d?.blocked],['Seriam bloqueadas',d?.wouldBlock],['Erros',d?.failed],['IPs de origem',d?.clients],['Domínios',d?.domains],['Cache hits',d?.cached],['Latência ms',!d?.total?undefined:fmt(d.latency)]].map(([n,v])=><div key={n} data-metric={n}><strong>{v??'—'}</strong><span>{n}</span></div>)}</div><p>Bloqueio efetivo: {d&&d.total?fmt(d.blocked/d.total*100)+'%':'—'}. “Seriam bloqueadas” já estão incluídas nas permitidas.</p><p className="muted">Cobertura registrada: {date(d?.first??0)} — {date(d?.last??0)}. Histórico disponível desde {date(d?.retainedFirst??0)}. Atualizado: {date(d?.at??0)}. Eventos descartados/limites desde a partida: {d?.dropped??'—'}. Consultas DNS não equivalem a acessos.</p></section>
- <section className="card distribution"><div><h2>Consultas por categoria</h2>{cats.map((c,i)=><button className="metric-category" key={c.Name} disabled={!openCategory} onClick={()=>openCategory?.(c.Name)}><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill={palette[i%palette.length]}/></svg> {c.Name}: {fmt(c.Total)} ({d?.total?fmt(c.Total/d.total*100):'0'}%) · {c.Allowed} permitidas · {c.Blocked} bloqueadas</button>)}{!cats.length&&<p>Sem dados registrados.</p>}</div><svg viewBox="0 0 120 120" role="img" aria-label="Distribuição de consultas reais por categoria"><circle cx="60" cy="60" r="48" fill="none" stroke="#8492aa" strokeWidth="12"/>{cats.map((c,i)=>{const start=offset,p=d?.total?100*c.Total/d.total:0;offset+=p;return <circle key={c.Name} cx="60" cy="60" r="48" fill="none" stroke={palette[i%palette.length]} strokeWidth="12" pathLength="100" strokeDasharray={p+' '+(100-p)} strokeDashoffset={-start} transform="rotate(-90 60 60)"/>})}<text x="60" y="66" textAnchor="middle" fill="currentColor" fontSize="16">{d?.total??'—'}</text></svg></section>
+ <CategoryChart key={period} data={d} openCategory={openCategory}/>
  <section className="card"><h2>Consultas por IP de origem</h2><p>IPs observados, não identidade permanente dos dispositivos.</p>{(d?.origins??[]).map(a=><div className="metric-ranking" key={a.Name}><span className="app-symbol source-symbol"><Wifi size={17}/></span><div className="metric-ranking-body"><div className="metric-legend"><strong>{a.Name}</strong><small>{a.Total} consultas · {a.Blocked} bloqueadas</small></div><svg className="metric-track" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true"><rect width={d?.total?100*a.Total/d.total:0} height="5" fill="#0d9488"/></svg></div></div>)}{!d?.origins.length&&<p>Nenhuma origem registrada.</p>}</section></>
 }

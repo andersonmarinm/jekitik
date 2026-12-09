@@ -577,3 +577,27 @@ footer {
 @media(max-width:400px){.clean-content-filter,.dns-live-dashboard{padding:12px}.category-toggle-row{gap:7px}.compact-dns-stats span{font-size:.63rem}}
 
 .brand-app-icon[data-brand=true]{background:#fff}.category-icon{background:var(--soft)}svg.metric-track{width:100%;display:block}.source-symbol{background:#475569}.metric-category svg{width:9px;height:9px;display:inline-block;flex:none}
+
+/* R15: chart first, compact legend below, on-demand details. */
+.dns-category-chart{display:grid;gap:12px;padding:16px;min-width:0;overflow:hidden}
+.dns-category-chart h2{margin:0}
+.category-donut{display:block;width:min(100%,260px);height:auto;aspect-ratio:1;justify-self:center;overflow:visible}
+.category-donut-track{stroke:var(--line)}
+.category-donut-label{fill:var(--muted)}
+.category-donut-total,.category-donut-label{pointer-events:none}
+.category-donut-segment{cursor:pointer;pointer-events:visibleStroke}
+.category-donut-segment:focus-visible{outline:none;stroke-width:36;filter:drop-shadow(0 0 1px var(--text))}
+.category-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;align-items:start;min-width:0}
+.category-legend-item{display:flex;align-items:center;gap:7px;min-width:0;min-height:44px;text-align:left;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--text);padding:6px 4px;font-size:.82rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.category-legend-item svg{flex:0 0 12px;width:12px;height:12px}
+.category-legend-item[aria-pressed=true]{background:var(--soft);border-color:var(--line)}
+.category-legend-item span{min-width:0}
+.category-empty{text-align:center;color:var(--muted);margin:0;font-size:.85rem}
+.category-detail{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.category-detail-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.category-detail-heading strong{min-width:0;overflow-wrap:anywhere}
+.category-detail dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.category-detail dl>div{padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.category-detail dt{font-size:.75rem;color:var(--muted)}
+.category-detail dd{margin:4px 0 0;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:340px){.dns-category-chart{padding:12px}.category-legend{gap:2px 4px}.category-legend-item{font-size:.75rem;gap:5px}}

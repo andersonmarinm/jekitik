@@ -141,3 +141,10 @@ R11: correção do smoke OCI após reinicialização — redescoberta da porta H
 - Bases iniciais adultas/apostas e importação HTTPS/hosts/texto, atualização, rollback, limites e índice de categorias.
 - Filtro de conteúdo clean, toggles, cobertura, marcas SVG locais e indicadores compactos.
 - Telemetria DNS/ACL, teste real local, histórico de origem local, página HTTP com app/categoria. WAN preservada. Homologação física pendente.
+
+## V4.6 R15 — candidata
+
+- Renomeia Controle de banda para Monitor de tráfego.
+- Gráfico DNS por categoria centralizado, maior, legenda compacta abaixo e cores fixas.
+- Detalhes quantitativos sob demanda, seleção por legenda ou gráfico, link para Filtro DNS.
+- Motor DNS, histórico, políticas e monitoramento WAN preservados.

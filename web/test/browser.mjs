@@ -54,6 +54,10 @@ try {
   db.exec("INSERT INTO device_identity(mac,first_seen) SELECT mac,last_seen FROM devices")
   const dnsInsert=db.prepare("INSERT INTO dns_query_events(at,client,domain,app,category,qtype,decision,policy,rcode,latency,cached) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
   for(let i=0;i<250;i++)dnsInsert.run(Math.floor(Date.now()/1000),'192.0.2.2','www.youtube.com','YouTube','Streaming de vídeo','A',i%5===0?'block':'allow','',0,4,0)
+  // Multi-category fixture: ranks change between 1h and retained periods.
+  for(const [name,app,domain,count,age] of [['Mensageria','WhatsApp','fixture.example.org',80,0],['Inteligência artificial','ChatGPT','ai.example.org',35,0],['Não classificados','','unknown.example.org',20,0],['Streaming de música','Spotify','music.example.org',12,0],['Apostas e jogos de azar','','bet.example.org',4,0],['Mensageria','WhatsApp','fixture.example.org',300,7200]]){
+    for(let i=0;i<count;i++)dnsInsert.run(Math.floor(Date.now()/1000)-age,'192.0.2.2',domain,app,name,'A','allow','',0,4,0)
+  }
   db.close()
 
   chrome = spawn(chromeBin, [
@@ -135,8 +139,35 @@ try {
   await retry(()=>evalPage('document.querySelector(".wan-panel")?.innerText.includes("Conexão RouterOS não configurada")'))
   await retry(()=>evalPage('document.querySelector(".dns-live-dashboard")?.innerText.includes("YouTube") && document.querySelector(".dns-live-dashboard")?.innerText.includes("250") && document.querySelector(".dns-live-dashboard")?.innerText.includes("50 bloqueadas")'))
   await retry(()=>evalPage('Boolean(document.querySelector(".dns-live-dashboard .brand-app-icon[data-brand=true] svg path"))'))
+  // R15: clean legend, optional metrics, stable colors and navigation.
+  await retry(()=>evalPage('document.querySelectorAll(".category-legend-item").length===6'))
+  await retry(()=>evalPage('!document.querySelector(".category-detail") && [...document.querySelectorAll(".category-legend-item")].every(el=>el.children.length===2 && el.textContent.trim()===el.querySelector("span").textContent.trim())'))
+  const chartColors=await evalPage('Object.fromEntries([...document.querySelectorAll(".category-donut-segment")].map(el=>[el.dataset.category,el.getAttribute("stroke")]))')
+  if(chartColors['Streaming de vídeo']!=='#ef4444'||chartColors['Mensageria']!=='#22c55e'||chartColors['Não classificados']!=='#64748b')throw Error('Cores semânticas incorretas')
+  await retry(()=>evalPage('[...document.querySelectorAll(".category-legend-item")].every(el=>el.querySelector("circle").getAttribute("fill")===[...document.querySelectorAll(".category-donut-segment")].find(s=>s.dataset.category===el.innerText.trim()).getAttribute("stroke"))'))
+  await evalPage(`[...document.querySelectorAll('.category-legend-item')].find(el=>el.innerText.trim()==='Streaming de vídeo').click()`)
+  await retry(()=>evalPage('document.querySelector(".category-detail")?.innerText.includes("250") && document.querySelector(".category-detail")?.innerText.includes("50") && document.querySelector(".category-detail")?.innerText.includes("Bloqueadas")'))
+  await evalPage('document.querySelector(".category-detail-heading button").click()')
+  await retry(()=>evalPage('!document.querySelector(".category-detail")'))
+  await evalPage(`document.querySelector('.category-donut-segment[data-category="Mensageria"]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))`)
+  await retry(()=>evalPage('document.querySelector(".category-detail")?.getAttribute("aria-label")==="Detalhes de Mensageria"'))
+  await evalPage('document.querySelector(".category-detail-heading button").click()')
+  const setDNSPeriod=async value=>{await evalPage(`{const el=document.querySelector('.dns-live-dashboard select');el.value=${JSON.stringify(value)};el.dispatchEvent(new Event('change',{bubbles:true}))}`)}
+  await setDNSPeriod('1h')
+  await retry(()=>evalPage('document.querySelector(".category-donut-total")?.textContent==="401"'))
+  const hourColors=await evalPage('Object.fromEntries([...document.querySelectorAll(".category-donut-segment")].map(el=>[el.dataset.category,el.getAttribute("stroke")]))')
+  await setDNSPeriod('retained')
+  await retry(()=>evalPage('document.querySelector(".category-donut-total")?.textContent==="701"'))
+  const retainedColors=await evalPage('Object.fromEntries([...document.querySelectorAll(".category-donut-segment")].map(el=>[el.dataset.category,el.getAttribute("stroke")]))')
+  if(Object.keys(hourColors).some(name=>hourColors[name]!==retainedColors[name]))throw Error('Cor alterada ao mudar período/ranking')
+  await evalPage(`[...document.querySelectorAll('.category-legend-item')].find(el=>el.innerText.trim()==='Streaming de vídeo').click()`)
+  await click('Abrir categoria no Filtro DNS')
+  await retry(()=>evalPage('document.querySelector("h1")?.textContent==="Filtro DNS" && document.querySelector(".category-toggle-name")?.textContent==="Streaming de vídeo"'))
+  await click('Dashboard')
+  await retry(()=>evalPage('Boolean(document.querySelector(".category-donut-total"))'))
+  await screenshot('dns-category-chart-desktop.png')
   await click('Detalhar e configurar WANs')
-  await retry(()=>evalPage('document.body.innerText.includes("Configurar interfaces e coleta")'))
+  await retry(()=>evalPage('document.body.innerText.includes("Configurar interfaces e coleta") && document.querySelector("h1")?.textContent==="Monitor de tráfego"'))
   await click('Dashboard')
   await retry(()=>evalPage('Boolean(document.querySelector(".network-stat"))'))
 
@@ -202,6 +233,13 @@ try {
     await click('Dashboard')
     await retry(()=>evalPage('Boolean(document.querySelector(".distribution svg"))'))
     if(!await evalPage('document.documentElement.scrollWidth <= innerWidth'))throw Error('Dashboard excedeu '+width)
+    await retry(()=>evalPage('document.querySelectorAll(".category-legend-item").length===6'))
+    for(const theme of ['light','dark']){
+      await evalPage(`{const el=document.querySelector('select[aria-label="Tema"]');el.value='${theme}';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
+      await retry(()=>evalPage('document.documentElement.dataset.theme==='+JSON.stringify(theme)))
+      if(!await evalPage(`(()=>{const card=document.querySelector('.dns-category-chart').getBoundingClientRect(),chart=document.querySelector('.category-donut').getBoundingClientRect(),legend=document.querySelector('.category-legend').getBoundingClientRect();return chart.width>=218&&chart.width<=261&&Math.abs(chart.left+chart.width/2-card.left-card.width/2)<2&&legend.top>=chart.bottom&&legend.left>=card.left&&legend.right<=card.right&&document.documentElement.scrollWidth<=innerWidth&&!document.querySelector('.category-detail')})()`))throw Error('Layout do gráfico inválido '+width+' '+theme)
+    }
+
     if(!evidenceDir||![390,768,1366].includes(width))continue
     for(const theme of ['light','dark']){
       await evalPage(`{const el=document.querySelector('select[aria-label="Tema"]');el.value='${theme}';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
