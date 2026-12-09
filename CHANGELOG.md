@@ -1,5 +1,12 @@
 # Changelog
 
+## V4.6 R6 — descoberta REST universal (candidata)
+
+- YAML único sem hostname nem porta específicos de roteador. Recebe IP privado de rede e IP de origem por variáveis Apps.
+- Descoberta limitada ao gateway privado nas portas 443, 8443, 9443 e 10443, sem credenciais, alterações no RouterOS ou DNS global. Exige TLS confiável e resposta de autenticação HTTP Basic do caminho REST. SAN de certificado é apenas candidato até validação TLS; não aceita CA desconhecida, wildcard ambíguo ou serviços múltiplos automaticamente.
+- Fallback manual para portas diferentes, certificados privados, hostname ambíguo ou rede indisponível. Credenciais continuam obrigatórias e nenhum serviço é ativado automaticamente. Sugestões explícitas permanecem disponíveis para instalações geridas.
+- Homologação física e publicação OCI pendentes; versão comercial V1.0 Beta1 mantida.
+
 ## V4.6 R5 — candidata de homologação
 
 - Corrige descoberta Wi-Fi em interfaces dinâmicas CAPsMAN: resolve VLAN antes de aplicar o escopo monitorado; clientes registrados não dependem de DHCP/ARP. Preserva deduplicação por MAC e não amplia VLANs monitoradas.
