@@ -45,3 +45,7 @@ O binário OCI recebe apenas CAP_NET_BIND_SERVICE no conjunto permitted; habilit
 ## R12
 
 HTTPS 443 com capability mínima já usada na R11; sem root permanente, NAT adicional ou fallback silencioso. ACLs preservadas. Horário e escopos não criam resolução pública. Precedência revisada exige revisão de políticas existentes. Não há separação de políticas obrigatórias nesta entrega. Listas externas não implementadas.
+
+## R13
+
+Monitoramento WAN utiliza consultas fixas somente leitura. Configuração local autenticada e validação de origem. Sem alteração de rotas/firewall. Telemetria DNS continua privada e não fica no cache da PWA. Retenção WAN e limites de memória/armazenamento. Listas externas não implementadas.

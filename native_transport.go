@@ -25,6 +25,8 @@ var errTransportTLS = errors.New("identidade TLS não confirmada")
 
 // All transports are restricted to the fixed inventory paths and safe property names.
 var readPaths = map[string]bool{
+	"/rest/interface/stats":       true,
+	"/rest/interface/list/member": true, "/rest/ip/dhcp-client": true, "/rest/interface/pppoe-client": true,
 	"/rest/ip/dhcp-server/network": true,
 	"/rest/ip/dns/cache":           true,
 	"/rest/system/resource":        true, "/rest/system/identity": true,
@@ -230,7 +232,11 @@ func (t *nativeTransport) read(ctx context.Context, path, props string) ([]map[s
 	if _, e = readReply(reader, true); e != nil {
 		return nil, e
 	}
-	if e = writeSentence(c, strings.TrimPrefix(path, "/rest")+"/print", "=.proplist="+props); e != nil {
+	words := []string{strings.TrimPrefix(path, "/rest") + "/print", "=.proplist=" + props}
+	if path == "/rest/interface/stats" {
+		words = []string{"/interface/print", "=stats=", "=.proplist=" + props}
+	}
+	if e = writeSentence(c, words...); e != nil {
 		return nil, errTransportProtocol
 	}
 	return readReply(reader, false)

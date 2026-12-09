@@ -52,6 +52,8 @@ try {
     }), Math.floor(Date.now() / 1000), index === 3 ? 0 : 1, '{}')
   }
   db.exec("INSERT INTO device_identity(mac,first_seen) SELECT mac,last_seen FROM devices")
+  const dnsInsert=db.prepare("INSERT INTO dns_query_events(at,client,domain,app,category,qtype,decision,policy,rcode,latency,cached) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+  for(let i=0;i<250;i++)dnsInsert.run(Math.floor(Date.now()/1000),'192.0.2.2','www.youtube.com','YouTube','Streaming de vídeo','A',i%5===0?'block':'allow','',0,4,0)
   db.close()
 
   chrome = spawn(chromeBin, [
@@ -130,6 +132,13 @@ try {
   await screenshot('dispositivos-desktop.png')
   await click('Dashboard')
   await retry(()=>evalPage('Boolean(document.querySelector(".network-stat"))'))
+  await retry(()=>evalPage('document.querySelector(".wan-panel")?.innerText.includes("Conexão RouterOS não configurada")'))
+  await retry(()=>evalPage('document.querySelector(".dns-live-dashboard")?.innerText.includes("YouTube") && document.querySelector(".dns-live-dashboard")?.innerText.includes("250") && document.querySelector(".dns-live-dashboard")?.innerText.includes("50 bloqueadas")'))
+  await click('Detalhar e configurar WANs')
+  await retry(()=>evalPage('document.body.innerText.includes("Configurar interfaces e coleta")'))
+  await click('Dashboard')
+  await retry(()=>evalPage('Boolean(document.querySelector(".network-stat"))'))
+
   await click('Redes Wi-Fi')
   await click('Rede de teste')
   await retry(()=>evalPage('[...document.querySelectorAll("select")].some(el=>el.getAttribute("aria-label")==="Rede Wi-Fi (SSID)"&&el.value==="Rede de teste")'))
@@ -214,9 +223,12 @@ try {
   await screenshot('390-login.png')
   await send('Page.reload')
   await retry(()=>evalPage('Boolean(document.querySelector("input[name=password]"))'))
+  // Gracefully close Chromium before deleting the disposable profile.
+  await Promise.race([send('Browser.close').catch(()=>{}),sleep(2000)])
   ws.close()
   console.log('Chrome: marca, primeiro acesso, cartões, tabela, edição persistente, Dry Run, tema escuro e viewport móvel verificados.')
 } finally {
   await Promise.all([stopProcess(chrome), stopProcess(app)])
-  rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 })
+  await sleep(750)
+  rmSync(root, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 })
 }

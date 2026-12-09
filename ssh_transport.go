@@ -136,6 +136,9 @@ func sshReadCommand(path, props string) string {
 		return ""
 	}
 	menu := strings.TrimPrefix(path, "/rest")
+	if path == "/rest/interface/stats" {
+		return ":put [:serialize to=json value=[/interface/print stats as-value proplist=" + props + "] options=json.no-string-conversion]"
+	}
 	if path == "/rest/system/resource" || path == "/rest/system/identity" {
 		var b strings.Builder
 		b.WriteString(":local result [:toarray \"\"]; ")

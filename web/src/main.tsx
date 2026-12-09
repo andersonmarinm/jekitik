@@ -1,4 +1,4 @@
-import { Overview, FutureModule, Install, Update } from './mobile'
+import { Overview, Install, Update } from './mobile'
 import {Schedules} from './schedules'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Activity, ArrowRight, CalendarClock, CircleHelp, Gauge, LayoutDashboard, ListFilter, LockKeyhole, LogOut, Menu, MonitorSmartphone, Moon, Router, ShieldBan, Sun, X } from 'lucide-react'
@@ -11,6 +11,7 @@ import { Interfaces } from './interfaces'
 import { Devices } from './devices'
 import {Onboarding} from './onboarding'
 import {DNS} from './dns'
+import {WANPanel} from './dashboard-metrics'
 import './style.css'
 
 const modules = [
@@ -28,11 +29,11 @@ type RouterStatus = { status: 'connected' | 'unconfigured'; resource?: Record<st
 type Theme = 'auto' | 'light' | 'dark'
 
 async function api<T>(path: string, payload?: object): Promise<T> {
-  const response = await fetch('/api/' + path, payload && {
+  const response = await fetch('/api/' + path, payload ? {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
+    body: JSON.stringify(payload), signal:AbortSignal.timeout(15000),
+  } : {cache:"no-store",signal:AbortSignal.timeout(15000)})
   if(response.status===401 && path!=='login')window.dispatchEvent(new Event('session-expired'))
   const data = await response.json()
   if (!response.ok) throw Object.assign(new Error(data.error ?? 'Não foi possível concluir a operação.'), {checks:data.checks})
@@ -131,6 +132,7 @@ function App() {
   const [failure, setFailure] = useState('')
   const [initialDevice,initDevice]=useState('')
   const [initialSSID,initSSID]=useState('')
+ const [initialCategory,initCategory]=useState('')
   const [compact, setCompact]=useState(false)
   const [down,setDown]=useState(false)
   const [active, setActive] = useState(0)
@@ -171,7 +173,7 @@ function App() {
     <aside id="navigation" className={open ? 'side open' : 'side'}>
       <Brand />
       <nav aria-label="Módulos principais">{modules.map(({ name, icon: Icon, color }, index) =>
-        <button type="button" title={name} aria-label={name} key={name} aria-current={active === index ? 'page' : undefined} onClick={() => { initDevice('');initSSID('');setActive(index); setOpen(false) }}>
+        <button type="button" title={name} aria-label={name} key={name} aria-current={active === index ? 'page' : undefined} onClick={() => { initDevice('');initSSID('');initCategory('');setActive(index); setOpen(false) }}>
           <span className={'tile ' + color}><Icon size={18} /></span><span className="nav-label">{name}</span>
         </button>)}</nav>
       <div className="more-info"><details><summary>Diagnóstico</summary><button onClick={()=>{setActive(0);setOpen(false);setTimeout(()=>document.querySelector('.diagnostic')?.scrollIntoView(),50)}}>Abrir diagnóstico do RouterOS</button></details><details><summary>Perfil e administração</summary><p>{session.username} · Administrador</p><button onClick={logout}>Encerrar sessão</button></details><details><summary>Sobre o Jekitik</summary><p>V1.0 Beta1 · GNU GPLv3</p></details></div><div className="side-bottom"><CircleHelp size={17} /> Jekitik V1.0 Beta1</div>
@@ -193,10 +195,10 @@ function App() {
       <main className="content">
         <div className="title"><span className={'tile ' + current.color}><CurrentIcon size={26} /></span><div><h1>{current.name}</h1><p>{current.description}</p></div></div>
         {failure && <p role="alert" className="error">{failure}</p>}
-        {active === 0 ? <><Overview load={api} open={id=>{initSSID('');initDevice(id);setActive(1)}} openSSID={ssid=>{initDevice('');initSSID(ssid);setActive(1);window.scrollTo(0,0)}}/><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} initialSSID={initialSSID} key={active+'-'+initialSSID} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><details><summary>Conexão MikroTik</summary><Onboarding request={api} done={()=>{}} logout={logout} editing/></details><Install/></> : active===4 ? <DNS request={api}/> : <FutureModule dns={false}/>}
+        {active === 0 ? <><Overview load={api} openWAN={()=>{setActive(5);window.scrollTo(0,0)}} openCategory={c=>{initCategory(c);setActive(4);window.scrollTo(0,0)}} open={id=>{initSSID('');initDevice(id);setActive(1)}} openSSID={ssid=>{initDevice('');initSSID(ssid);setActive(1);window.scrollTo(0,0)}}/><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} initialSSID={initialSSID} key={active+'-'+initialSSID} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><details><summary>Conexão MikroTik</summary><Onboarding request={api} done={()=>{}} logout={logout} editing/></details><Install/></> : active===4 ? <DNS request={api} initialCategory={initialCategory}/> : <WANPanel request={api} details/>}
       </main>
       <Footer />
-      <nav className="dock" aria-label="Navegação rápida">{[0,1,2,4,6].map((v,i)=>{const Icon=i===4?Menu:modules[v].icon;return <button key={v} aria-current={(i===4?open||[3,5,6].includes(active):active===v)?'page':undefined} onClick={()=>{if(i===4)setOpen(!open);else{initDevice('');initSSID('');setActive(v);setOpen(false)}window.scrollTo(0,0)}}><Icon size={19}/>{['Início','Dispositivos','Acesso','DNS','Mais'][i]}</button>})}</nav>
+      <nav className="dock" aria-label="Navegação rápida">{[0,1,2,4,6].map((v,i)=>{const Icon=i===4?Menu:modules[v].icon;return <button key={v} aria-current={(i===4?open||[3,5,6].includes(active):active===v)?'page':undefined} onClick={()=>{if(i===4)setOpen(!open);else{initDevice('');initSSID('');initCategory('');setActive(v);setOpen(false)}window.scrollTo(0,0)}}><Icon size={19}/>{['Início','Dispositivos','Acesso','DNS','Mais'][i]}</button>})}</nav>
     </div>
   </div>
 }

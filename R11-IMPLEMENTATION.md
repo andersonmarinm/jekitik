@@ -25,3 +25,16 @@ Usar deploy/apps/jekitik-v46-r11-test.yaml após comprovar CI e digest. Mantém 
 ## Correção do pipeline — execução 48309855729
 
 Verify aprovado, inclusive Linux restritivo; builds das duas arquiteturas concluídos. O smoke OCI falhou ao consultar HTTPS após reinício, com conexão recusada na porta temporária 32768. A hipótese é reutilização do mapeamento efêmero anterior; o log não comprovou a causa exata. O teste agora redescobre a porta atual, aguarda a API, autentica novamente e exige que configuração aplicada, modo monitor e os três listeners estejam ativos. Diagnósticos de falha incluem estado do container e logs limitados, sem variáveis de ambiente. Fail-fast desativado para obter evidências independentes de ambas as arquiteturas. Nenhum requisito de capability ou threshold foi relaxado. Nova publicação somente se todos os testes passarem.
+
+## Publicação candidata R11 — 09/12/2026
+
+A imagem `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r11` foi publicada. [CI 48311352503](https://github.com/andersonmarinm/jekitik/actions/runs/48311352503): verify, ARM64, AMD64 e publish aprovados. No smoke ARM64, o portal passou de localhost:32768 a localhost:32769 após restart; redescoberta e reautenticação passaram, com persistência e listeners ativos.
+
+- Fonte exata: [b3e0e8080e77b36f3cd5ffdb031964577c3f7cfd](https://github.com/andersonmarinm/jekitik/tree/b3e0e8080e77b36f3cd5ffdb031964577c3f7cfd)
+- Índice OCI: `sha256:33d271c3019f76a85635088fed3bf76fd52728114f6e06a5bdad8135a5cac155`
+- ARM64: `sha256:cdb8fd95898c840dcb9f1ee5f2ee92eb30fa899baca9a54df8de53fa1f31e08e`
+- AMD64: `sha256:657f9fc5125bf00f91054b6ef47925d9dcef4578f20bbfd57d03146345cca22f`
+- Conferência independente no GHCR: digests, rótulo de revisão, UID/GID 65532 e portas padrão 53 TCP/UDP, 80 TCP e 8443 TCP confirmados. Testes OCI de capability aprovados; preservação pelo importador MikroTik ainda não comprovada.
+- R10 permanece publicada e no catálogo principal; índice `sha256:3453f05f08dd4f8bb050c48b3e356a667dc9d15f161c326ff9d48efe102faf38`.
+
+[YAML de bancada R11](https://raw.githubusercontent.com/andersonmarinm/jekitik/main/deploy/apps/jekitik-v46-r11-test.yaml). Instalação independente, volume e IP próprios; preserve R10. DNS inicialmente desativado. Não alterar DHCP, firewall ou NAT. Homologação física e promoção ao catálogo ainda pendentes. Nenhum roteador alterado.

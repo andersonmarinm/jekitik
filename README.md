@@ -182,3 +182,7 @@ Correção de bind privilegiado com capability mínima, configuração DNS desej
 ## R12 — candidata de bloqueio DNS
 
 HTTPS padrão 443, regras efetivas por domínio, categoria, aplicativo, IP/CIDR e horário semanal, monitor would_block e diagnóstico. [Implementação e matriz de pendências](R12-IMPLEMENTATION.md). Catálogo de produção permanece R10. Aguardar CI/digest e teste físico para promover.
+
+## R13 — Dashboard real
+
+Candidata com tráfego WAN medido por contadores RouterOS e agregações reais do histórico DNS. [Implementação](R13-IMPLEMENTATION.md) · [Pendências](R13-PENDING-TASKS.md) · [Monitoramento WAN](WAN-MONITORING-ARCHITECTURE.md). Catálogo principal preservado até aceite.

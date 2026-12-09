@@ -94,3 +94,7 @@ Após publicação e digest, usar [YAML R11](deploy/apps/jekitik-v46-r11-test.ya
 ## R12 candidata
 
 Após publicação e conferência de digest, usar [YAML independente](deploy/apps/jekitik-v46-r12-test.yaml). Portal HTTPS 443 por padrão, alternativa explícita via JEKITIK_LISTEN e exposição correspondente. Ver [guia](DNS-FILTERING-GUIDE.md). Preserve volumes e revisão anterior. Não distribuir pelo DHCP sem teste em cliente autorizado.
+
+## R13 candidata
+
+Após publicação e conferência do digest, usar [YAML independente](deploy/apps/jekitik-v46-r13-test.yaml). Acesse HTTPS 443; configure integração e consulte Controle de banda para seleção WAN. Preserve revisões anteriores e volume/IP separados. Ver [diagnóstico WAN](WAN-TROUBLESHOOTING.md). Não mudar DHCP/firewall para testar.

@@ -25,3 +25,7 @@ O servidor DNS próprio aplica regras antes do cache; precedência por maior CID
 ## R12 — precedência revisada (substitui regra de precedência anterior)
 
 Maior CIDR aplicável; horário correspondente prevalece sobre estático no mesmo escopo; domínio exato > sufixo mais longo > aplicativo > categoria; allow vence empate. Sem regra de escopo, regras globais. Monitoramento não bloqueia. Ver [detalhes](DNS-POLICY-PRECEDENCE.md). Revisar regras R11 antes de migrar.
+
+## R13
+
+Políticas R12 mantidas. Dashboard mostra contagens reais; identidade persistente, perfis e listas externas ainda pendentes. Ver R13-PENDING-TASKS.md.

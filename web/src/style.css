@@ -521,3 +521,23 @@ footer {
 .dns-color-7{color:#db2777;accent-color:#db2777}
 
 .dns-blocked{color:#dc2626}.dns-allowed{color:#15803d}.dns-notice-preview{align-items:center;text-align:center}.dns-notice-preview svg{color:#dc2626}.dns-module textarea{width:100%;min-width:0;box-sizing:border-box}.dns-module .signal-stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+
+/* R13: real telemetry, no external assets or network lookups. */
+.metric-dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.metric-dual>div{min-width:0;display:flex;flex-direction:column;gap:5px}
+.metric-dual strong{font-size:clamp(1rem,3vw,1.5rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wan-down{color:#16a34a}.wan-up{color:#3b82f6}
+.wan-down,.wan-up{display:flex;align-items:center;gap:4px}
+.traffic-chart{width:100%;height:auto;max-height:180px;display:block}
+.metric-legend{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.metric-legend small,.muted{opacity:.8;font-size:.8rem;overflow-wrap:anywhere}
+.metric-ranking{display:flex;align-items:center;gap:10px;margin:12px 0}
+.app-symbol{width:32px;height:32px;flex:0 0 32px;border-radius:8px;color:white;display:grid;place-items:center;font-weight:800}
+.metric-ranking-body{min-width:0;flex:1;display:grid;gap:4px;overflow-wrap:anywhere}
+.metric-track{height:7px;border-radius:8px;background:#8492aa33;overflow:hidden}
+.metric-track span{display:block;height:100%;border-radius:8px}
+.wan-option{border-top:1px solid #8492aa44;padding:12px 0;overflow-wrap:anywhere}
+.wan-settings{margin-top:12px}
+.metric-category{border:0;background:none;text-align:left;display:block;padding:5px 0;color:inherit;font-size:.85rem}
+.dns-live-dashboard .signal-stats{margin-top:14px}
+@media(max-width:400px){.metric-dual{gap:8px}.metric-dual strong{font-size:1rem}}

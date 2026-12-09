@@ -51,3 +51,7 @@ DNS 53/UDP e TCP, HTTP 80 e administração HTTPS 8443 mantidos. Resolver a aber
 ## R12
 
 Portal padrão 443 TCP, DNS 53 TCP/UDP, HTTP aviso 80. 8443 alternativa explícita; IP próprio do container, sem NAT obrigatório. Precedência por especificidade para permitir exceções e bloquear apps individuais. Modo monitor não bloqueia. Candidata, catálogo principal preservado até homologação e aceite.
+
+## R13
+
+Dashboard prioritária, apenas contadores e consultas reais. Auto WAN conservadora por lista explícita, seleção local e rejeição de sobreposição conhecida. Períodos observados, não estimar lacunas. Não vincular IP observado a identidade permanente. Preservar R12 e catálogo principal até aceite.

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -96,9 +97,24 @@ func (r *router) read(ctx context.Context, path, properties string) ([]map[strin
 	endpoint.RawPath = ""
 	query := url.Values{".proplist": {properties}}
 	endpoint.RawQuery = query.Encode()
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
+	method := http.MethodGet
+	var body io.Reader
+	if path == "/rest/interface/stats" {
+		if !readAllowed(path, properties) {
+			return nil, errTransportRead
+		}
+		endpoint.Path = "/rest/interface/print"
+		endpoint.RawQuery = ""
+		data, _ := json.Marshal(map[string]string{"stats": "", ".proplist": properties})
+		method = http.MethodPost
+		body = bytes.NewReader(data)
+	}
+	request, err := http.NewRequestWithContext(ctx, method, endpoint.String(), body)
 	if err != nil {
 		return nil, err
+	}
+	if path == "/rest/interface/stats" {
+		request.Header.Set("Content-Type", "application/json")
 	}
 	request.SetBasicAuth(r.username, r.password)
 	response, err := r.client.Do(request)

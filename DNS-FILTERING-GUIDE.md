@@ -7,3 +7,7 @@ Instale apenas candidata publicada e verificada, em IP próprio, volume próprio
 - IP_B/32 | app | YouTube | block
 
 Substitua IP_A/B por endereços reais autorizados. Insira uma regra por linha em Serviço, Políticas por IP/sub-rede. Use IPs estáveis. Não confundir com identidade permanente por MAC. Para horário: IP_A/32 | app | Instagram | block | 1,2,3,4,5 | 08:00 | 18:00. Domingo=0. DNS não encerra conexões estabelecidas nem garante bloqueio integral de aplicativos; caches, DoH/DoT, VPN, IP direto e domínios compartilhados limitam cobertura. Para HTTP aviso, escolha página de bloqueio; HTTPS/HSTS não pode exibir aviso universal sem interceptação, que não é suportada. Teste rollback e DNS corporativo antes de qualquer implantação DHCP.
+
+## R13
+
+Dashboard apresenta ranking SQL sobre histórico real retido. Clientes precisam consultar o resolvedor autorizado; monitoramento não bloqueia. IP observado não é identidade permanente.

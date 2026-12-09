@@ -187,3 +187,7 @@ DEV-01: EACCES nas portas baixas sem capability, altas disponíveis; com xattr e
 ## R12
 
 Munich R11: conexão TCP 8443/53/80 e resposta UDP REFUSED confirmadas via DEV-01; autorização de origem e bloqueio físico pendentes. Linux restritivo R12: HTTPS 443 com TLS confiado, UDP/TCP 53, HTTP 80, UID 65532 e restart aprovados. Duas origens loopback testaram políticas opostas. Não equivale a dois clientes físicos. Ver matriz R12-IMPLEMENTATION.md.
+
+## R13
+
+Leitura autenticada do inventário confirmou R12 instalada no Munich. DEV-01: TCP 443,53,80 conectaram, UDP/TCP DNS respondeu REFUSED; resolução autorizada e bloqueio físicos ainda não comprovados. Testes WAN com fixtures e agregação DNS; sem alteração do roteador. Ver R13-IMPLEMENTATION.md.

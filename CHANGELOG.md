@@ -128,3 +128,10 @@ R11: correção do smoke OCI após reinicialização — redescoberta da porta H
 - Monitoramento com decisões would_block; filtragem real por app, categoria, domínio, CIDR e horário semanal.
 - Precedência revisada, teste de política, catálogo ampliado e contagens reais.
 - Testes Linux restritivo, duas origens, atualização de regras e restart. Homologação física e escopo ampliado pendentes.
+
+## V4.6 R13 — Dashboard funcional
+
+- Coletor WAN compartilhado, seleção automática pela lista WAN ou manual, delta de contadores e histórico limitado.
+- Controle de banda com múltiplas WANs independentes, nomes, operadoras e capacidade nominal.
+- Ranking de consultas DNS por aplicativo/categoria/IP sobre período retido, indicadores reais e autoatualização.
+- Preserva portas 443, 53 TCP/UDP e 80, filtragem R12 e proteções da PWA. Homologação física e escopo avançado pendentes.

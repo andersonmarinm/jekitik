@@ -103,3 +103,7 @@ A candidata mantém UID 65532 e portas 53 UDP/TCP, 80 TCP e 8443 TCP. A imagem t
 ## R12 candidata
 
 Portas 443 TCP, 53 TCP/UDP e 80 TCP. YAML universal de bancada separado. UID 65532 preservado, sem NAT adicional obrigatório. R10 catálogo preservado; capability e acesso 443 no RouterOS requerem homologação.
+
+## R13
+
+YAML universal de laboratório, portas padrão R12 e UID/GID 65532 preservados. Catálogo principal sem promoção automática.
