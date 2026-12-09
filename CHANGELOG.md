@@ -156,3 +156,16 @@ Imagem `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r13` publicada. [CI 483
 [YAML de bancada R13](https://raw.githubusercontent.com/andersonmarinm/jekitik/main/deploy/apps/jekitik-v46-r13-test.yaml). Instalação independente, IP e volume próprios; preservar R12. Portal HTTPS 443. DNS inicialmente desativado. Catálogo principal preservado até homologação física e autorização. Nenhuma alteração no Munich, DHCP, firewall ou rotas nesta etapa.
 
 Próximos testes: confirmar interfaces WAN independentes, medir deltas de contadores reais e verificar gráficos/consumo observado; configurar DNS em dois clientes autorizados, verificar ranking e bloqueio. As pendências avançadas permanecem em R13-PENDING-TASKS.md.
+
+## Publicação candidata R14 — 09/12/2026, 20:30 UTC
+
+Imagem `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r14` publicada. [CI 48397296428](https://github.com/andersonmarinm/jekitik/actions/runs/48397296428): verify, ARM64, AMD64 e publish aprovados.
+
+- Fonte exata: [0a45d6e894e41b4ca77c0119f50239e8d01713d7](https://github.com/andersonmarinm/jekitik/tree/0a45d6e894e41b4ca77c0119f50239e8d01713d7)
+- Índice OCI: `sha256:3ccf34fbde4c91ff5de85d6fe42b1c27883d720205a95c954395983f0f915ac9`
+- ARM64: `sha256:024ebf2021a778cd1077a6bff6e500fc0e873f5cda546f1dc01cfe8884766e14`
+- AMD64: `sha256:c10b03fa49e92b1fb9323d016afc4617c2450bc3698774454472344bf3d05494`
+- Conferência independente GHCR: hashes dos manifests por plataforma e configurações, commit de origem, UID/GID 65532 e portas 443 TCP, 53 TCP/UDP e 80 TCP verificados.
+- Rollback R13: `sha256:6dfc5ff14b4403f738d2a77f50e952eae942cb4908188b788fb7e3e3ebd65e13` conferido.
+
+[YAML de bancada R14](https://raw.githubusercontent.com/andersonmarinm/jekitik/main/deploy/apps/jekitik-v46-r14-test.yaml). Instalação independente, IP e volume próprios. DNS inicialmente desativado; importar fontes externas explicitamente. Catálogo principal preservado até homologação física e autorização. Nenhuma alteração no Munich, DHCP, firewall ou rotas nesta etapa.
