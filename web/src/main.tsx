@@ -20,7 +20,7 @@ const modules = [
   { name: 'Controle de acesso', icon: ShieldBan, color: 'red', description: 'Políticas de bloqueio e liberação de internet.' },
   { name: 'Horários', icon: CalendarClock, color: 'yellow', description: 'Programação semanal de acesso à internet.' },
   { name: 'Filtro DNS', icon: ListFilter, color: 'purple', description: 'Categorias, listas externas e exceções de domínio.' },
-  { name: 'Controle de banda', icon: Gauge, color: 'teal', description: 'Consumo de rede e limites de velocidade.' },
+  { name: 'Monitor de tráfego', icon: Gauge, color: 'teal', description: 'Acompanhe o tráfego, o consumo e as interfaces WAN.' },
   { name: 'Configurações', icon: Router, color: 'blue', description: 'Selecione as interfaces para descoberta de dispositivos.' },
 ]
 

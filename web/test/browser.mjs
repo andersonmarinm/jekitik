@@ -205,7 +205,7 @@ try {
     if(!evidenceDir||![390,768,1366].includes(width))continue
     for(const theme of ['light','dark']){
       await evalPage(`{const el=document.querySelector('select[aria-label="Tema"]');el.value='${theme}';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
-      for(const [slug,label] of [['dashboard','Dashboard'],['inventario','Dispositivos'],['acesso','Controle de acesso'],['horarios','Horários'],['dns','Filtro DNS'],['banda','Controle de banda'],['config','Configurações']]){
+      for(const [slug,label] of [['dashboard','Dashboard'],['inventario','Dispositivos'],['acesso','Controle de acesso'],['horarios','Horários'],['dns','Filtro DNS'],['banda','Monitor de tráfego'],['config','Configurações']]){
         await click(label)
         await retry(()=>evalPage('document.querySelector("h1")?.innerText==='+JSON.stringify(label)))
         if(slug==='inventario'||slug==='acesso')await retry(()=>evalPage('document.body.innerText.includes("Notebook de laboratório")'))
