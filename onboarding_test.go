@@ -121,3 +121,37 @@ func TestManualCredentialStagingNoEcho(t *testing.T) {
  post("/api/onboarding/generate",string(raw),cookie,409)
  if _,err=os.Stat(filepath.Join(dir,"router-connection.json"));!errors.Is(err,os.ErrNotExist){t.Fatal("untested credential promoted")}
 }
+
+func TestDefaultRESTURLIsOnlyAnAuthenticatedHint(t *testing.T) {
+ t.Setenv("JEKITIK_DEFAULT_REST_URL"," https://router.example.local:8443 ")
+ if defaultRESTURL()!="https://router.example.local:8443"{t.Fatal("valid hint not accepted")}
+ for _,bad:=range []string{"","https://[networkRouterIP]","http://router","https://user:pass@router","https://router/rest","https://router:99999","https://router?token=x","https://router#secret",strings.Repeat("x",513)}{
+  t.Setenv("JEKITIK_DEFAULT_REST_URL",bad)
+  if defaultRESTURL()!=""{t.Fatal("invalid hint accepted")}
+ }
+ t.Setenv("JEKITIK_DEFAULT_REST_URL","https://router.example.local:8443")
+ dir:=t.TempDir()
+ db,err:=openDatabase(dir);if err!=nil{t.Fatal(err)};defer db.Close()
+ inv,err:=configuredInventory(db,nil);if err!=nil{t.Fatal(err)}
+ app:=&application{db:db,secure:true,dataDir:dir,inventory:inv,bootstrap:"fixture-installation-token-only",attempts:make(chan struct{},1)}
+ handler:=app.handler()
+ get:=func(cookie *http.Cookie)*httptest.ResponseRecorder{
+  req:=httptest.NewRequest(http.MethodGet,"https://portal.example/api/onboarding/defaults",nil)
+  if cookie!=nil{req.AddCookie(cookie)}
+  w:=httptest.NewRecorder();handler.ServeHTTP(w,req);return w
+ }
+ if w:=get(nil);w.Code!=401||strings.Contains(w.Body.String(),"router.example.local"){t.Fatal("unauthenticated hint exposed")}
+ req:=httptest.NewRequest(http.MethodPost,"https://portal.example/api/setup",strings.NewReader(`{"username":"operator","password":"test-password-only","token":"fixture-installation-token-only"}`))
+ req.Header.Set("Origin","https://portal.example");req.Header.Set("Content-Type","application/json")
+ w:=httptest.NewRecorder();handler.ServeHTTP(w,req)
+ if w.Code!=200{t.Fatal("setup failed")}
+ cookie:=w.Result().Cookies()[0]
+ w=get(cookie)
+ var output map[string]string
+ if w.Code!=200||json.Unmarshal(w.Body.Bytes(),&output)!=nil||output["url"]!="https://router.example.local:8443"||len(output)!=1||w.Header().Get("Cache-Control")!="no-store"{t.Fatal("hint response invalid")}
+ if app.router!=nil{t.Fatal("hint activated a connection")}
+ for _,file:=range []string{"router-pending.json","router-connection.json"}{if _,err:=os.Stat(filepath.Join(dir,file));!errors.Is(err,os.ErrNotExist){t.Fatal("hint wrote connection files")}}
+ app.router=&router{}
+ w=get(cookie)
+ if w.Code!=200||!strings.Contains(w.Body.String(),`"url":""`){t.Fatal("hint overrides an existing connection")}
+}
