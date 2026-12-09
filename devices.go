@@ -264,12 +264,17 @@ func (i *inventory) discover(ctx context.Context, metrics ...*syncReport) (map[s
 			collect(row["mac-address"], row["interface"], row["address"], "", "")
 		}
 	}
+	// CAPsMAN radio names differ from routed VLAN interface names. Resolve
+	// the effective VLAN before testing the administrator's monitored scope.
+	applyRadioContext(results[5:8], results[8:])
 	for index := 5; index < 8; index++ {
 		for _, row := range results[index] {
-			collect(row["mac-address"], row["interface"], "", "", "")
+			iface := monitoredWiFiInterface(row, i.managed, vlans)
+			if iface != "" {
+				collect(row["mac-address"], iface, "", "", "")
+			}
 		}
 	}
-	applyRadioContext(results[5:8], results[8:])
 	counts := enrichWiFi(devices, results[5:8], time.Now().UTC())
 	if len(metrics) > 0 {
 		metrics[0].WiFi = counts
