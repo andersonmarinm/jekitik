@@ -56,3 +56,7 @@ Consulte [o roteiro](deploy/INTEGRATION-SCRIPT.md), [o script](deploy/jekitik-in
 ## Candidata consolidada V4.6 R1
 
 Reúne o assistente autenticado e a interface compacta. A publicação e a atualização do catálogo exigem validação do digest; a homologação no RouterOS permanece pendente.
+
+## R7 — comunicação multiprotocolo (candidata)
+
+Consulte o [manual de instalação, segurança e recuperação R7](docs/R7-MULTIPROTOCOLO.md). O REST é opcional; SSH recomendado, API nativa somente em rede isolada, API-SSL com TLS verificado. O [YAML universal R7](deploy/apps/jekitik-v46-r7-test.yaml) mantém a descrição comercial e depende de CI/publicação e homologação física. Preserve o volume e os segredos de bootstrap/config-key. Não modifique serviços ou contas existentes sem autorização.

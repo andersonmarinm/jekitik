@@ -146,3 +146,7 @@ Informe na URL REST o hostname que consta no certificado do roteador e a porta H
 Para trocar o modo de configuração quando há uma tentativa pendente, clique em **Descartar tentativa pendente** e confirme. Apenas a configuração pendente local é removida; a conexão ativa, o banco e as contas RouterOS são preservados. Se um script já foi executado, a conta criada no roteador permanece e deve ser revisada antes de gerar outro. A geração recusa conta já existente, REST HTTP efetivamente acessível e API TCP sem TLS sem restrição de origem. Não altere serviços compartilhados sem autorização.
 
 O certificado HTTPS do portal é independente do certificado REST do roteador. O portal gera seu próprio certificado para o IP do container; não use esse certificado para confiar no REST do roteador. A candidata R4 depende da aprovação do CI e da publicação OCI antes da instalação.
+
+## R7 — comunicação multiprotocolo (candidata)
+
+Consulte o [manual de instalação, segurança e recuperação R7](docs/R7-MULTIPROTOCOLO.md). O REST é opcional; SSH recomendado, API nativa somente em rede isolada, API-SSL com TLS verificado. O [YAML universal R7](deploy/apps/jekitik-v46-r7-test.yaml) mantém a descrição comercial e depende de CI/publicação e homologação física. Preserve o volume e os segredos de bootstrap/config-key. Não modifique serviços ou contas existentes sem autorização.

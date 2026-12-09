@@ -34,18 +34,19 @@ import (
 const cookieName = "jekitik_session"
 
 type application struct {
-	routerMu sync.RWMutex
-	dataDir string
-	pollContext context.Context
-	certificate *x509.Certificate
-	auditDays   int
-	db          *sql.DB
-	router      *router
-	secure      bool
-	bootstrap   string
-	attempts    chan struct{}
-	inventory   *inventory
-	protected   []netip.Prefix
+	routerMu          sync.RWMutex
+	activationPending bool
+	dataDir           string
+	pollContext       context.Context
+	certificate       *x509.Certificate
+	auditDays         int
+	db                *sql.DB
+	router            *router
+	secure            bool
+	bootstrap         string
+	attempts          chan struct{}
+	inventory         *inventory
+	protected         []netip.Prefix
 }
 
 func main() {
@@ -76,10 +77,17 @@ func run() error {
 	}
 	if router == nil {
 		stored, err := readOnboarding(dir, "router-connection.json")
-		if err != nil && !errors.Is(err, os.ErrNotExist) { return errors.New("configuração REST local inválida") }
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return errors.New("configuração de conexão local inválida")
+		}
 		if err == nil {
 			router, err = onboardingRouter(stored)
-			if err != nil { return errors.New("configuração REST local inválida") }
+			if err != nil {
+				return errors.New("configuração de conexão local inválida")
+			}
+			if err = migrateLegacyConfig(dir, stored); err != nil {
+				return errors.New("não foi possível proteger configuração local")
+			}
 		}
 	}
 	addr := config("JEKITIK_LISTEN", "127.0.0.1:8080")
@@ -122,7 +130,9 @@ func run() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	app.pollContext = ctx
-	if router != nil { go app.inventory.poll(ctx) }
+	if router != nil {
+		go app.inventory.poll(ctx)
+	}
 	srv := &http.Server{Addr: addr, Handler: app.handler(), ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Printf("Jekitik V1.0 Beta1 em %s", addr)
@@ -233,6 +243,8 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/logout", a.logout)
 	mux.HandleFunc("GET /api/router", a.routerStatus)
 	mux.HandleFunc("GET /api/onboarding/defaults", a.admin(a.onboardingDefaults))
+	mux.HandleFunc("GET /api/onboarding/services", a.admin(a.discoverServices))
+	mux.HandleFunc("POST /api/onboarding/rollback", a.admin(a.rollbackOnboarding))
 	mux.HandleFunc("POST /api/onboarding/reset", a.admin(a.resetOnboarding))
 	mux.HandleFunc("POST /api/onboarding/generate", a.admin(a.generateOnboarding))
 	mux.HandleFunc("POST /api/onboarding/connect", a.admin(a.connectOnboarding))
@@ -259,6 +271,9 @@ func (a *application) handler() http.Handler {
 			}
 		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if r.URL.Path == "/" || r.URL.Path == "/sw.js" {
+			w.Header().Set("Cache-Control", "no-cache, must-revalidate")
+		}
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; form-action 'self'")
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			w.Header().Set("Cache-Control", "no-store")
@@ -280,9 +295,11 @@ func (a *application) handler() http.Handler {
 			}
 		}
 		if strings.HasPrefix(r.URL.Path, "/api/onboarding/") {
-			a.routerMu.Lock(); defer a.routerMu.Unlock()
+			a.routerMu.Lock()
+			defer a.routerMu.Unlock()
 		} else if strings.HasPrefix(r.URL.Path, "/api/") {
-			a.routerMu.RLock(); defer a.routerMu.RUnlock()
+			a.routerMu.RLock()
+			defer a.routerMu.RUnlock()
 		}
 		mux.ServeHTTP(w, r)
 	})
@@ -443,5 +460,5 @@ func (a *application) routerStatus(w http.ResponseWriter, r *http.Request) {
 		respond(w, 502, map[string]string{"error": "Não foi possível consultar o RouterOS. Verifique a conexão, o certificado e a conta de leitura."})
 		return
 	}
-	respond(w, 200, map[string]any{"status": "connected", "resource": resource})
+	respond(w, 200, map[string]any{"status": "connected", "resource": resource, "protocol": a.router.protocol})
 }

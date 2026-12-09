@@ -1,5 +1,16 @@
 # Changelog
 
+## V4.6 R7 — candidata multiprotocolo
+
+- Conectores de leitura API nativa, API-SSL e SSH, com camada comum e REST preservado; quatro sessões simultâneas no máximo nos novos transportes.
+- Assistente por protocolo, gateway/origem universais, porta editável, fingerprint SSH verificada, aceite de API sem TLS e descoberta limitada sem credenciais.
+- Diagnóstico de leituras obrigatórias/opcionais, geração de scripts por protocolo, contas exclusivas, sem habilitar serviços ou alterar firewall/NAT.
+- Configuração AES-GCM 0600, chave independente no Apps, migração R6 e rollback validado antes de reinício individual.
+- Preservação do inventário CAPsMAN da R5/R6; regressão com 61 estações por quatro transportes em fixtures de protocolo.
+- PWA: navegação network-first, revalidação de shell/worker; sem cache de API.
+- Dockerfile inclui todos os Go de produção; CI verifica fontes e invariantes YAML. Sem mudança da versão comercial V1.0 Beta1.
+- Homologação física, scripts reais e aceite em segundo roteador pendentes.
+
 ## V4.6 R6 — descoberta REST universal (candidata)
 
 - YAML único sem hostname nem porta específicos de roteador. Recebe IP privado de rede e IP de origem por variáveis Apps.

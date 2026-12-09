@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Fail closed if a production Go file is missing from the OCI build context."""
+from pathlib import Path
+import fnmatch, shlex
+root=Path(__file__).resolve().parents[1]
+docker=(root/"Dockerfile").read_text()
+patterns=[]
+for line in docker.splitlines():
+    if line.startswith("COPY ") and line.endswith(" ./") and not line.startswith("COPY --"):
+        patterns += shlex.split(line)[1:-1]
+required=sorted(p.name for p in root.glob("*.go") if not p.name.endswith("_test.go"))
+missing=[p for p in required if not any(fnmatch.fnmatchcase(p,pat) for pat in patterns)]
+if missing:
+    raise SystemExit("Missing OCI Go sources: "+", ".join(missing))
+if "COPY internal/accesscontrol internal/accesscontrol" not in docker or "COPY internal/ui/ui.go internal/ui/" not in docker:
+    raise SystemExit("Missing internal sources")
+manifest=(root/"deploy/apps/jekitik-v46-r7-test.yaml").read_text()
+for item in ['descr: "Jekitik V1.0 Beta1 — inventário de rede"','[networkRouterIP]','[containerIP]','JEKITIK_CONFIG_KEY_FILE: /run/secrets/config-key','1.0.0-beta.1-v4.6-r7']:
+    if item not in manifest:
+        raise SystemExit("Missing universal manifest invariant: "+item)
+import re
+if re.search(r"\b(?:\d{1,3}\.){3}\d{1,3}\b",manifest):
+    raise SystemExit("Fixed IPv4 in universal manifest")
+print(f"OCI: {len(required)} production Go sources included; universal YAML invariants OK")
+

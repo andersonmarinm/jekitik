@@ -60,3 +60,7 @@ Para a configuração manual disponível na V3.9 R1, use `JEKITIK_SETUP_TOKEN_FI
 ## V3.9 R1
 
 Para instalar o portal na tela inicial e estabelecer confiança no certificado, consulte o [guia PWA](PWA-GUIDE.md).
+
+## R7 — comunicação multiprotocolo (candidata)
+
+Consulte o [manual de instalação, segurança e recuperação R7](docs/R7-MULTIPROTOCOLO.md). O REST é opcional; SSH recomendado, API nativa somente em rede isolada, API-SSL com TLS verificado. O [YAML universal R7](deploy/apps/jekitik-v46-r7-test.yaml) mantém a descrição comercial e depende de CI/publicação e homologação física. Preserve o volume e os segredos de bootstrap/config-key. Não modifique serviços ou contas existentes sem autorização.

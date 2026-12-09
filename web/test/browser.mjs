@@ -106,6 +106,12 @@ try {
   } document.querySelector('form').requestSubmit();`)
   await retry(() => evalPage('Boolean(document.querySelector("nav"))'))
   await click('Configurações')
+  await retry(()=>evalPage('document.querySelector("select[aria-label=\\"Método de comunicação\\"]")?.value==="ssh"'))
+  await evalPage(`{const el=document.querySelector('select[aria-label="Método de comunicação"]');el.value='api';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
+  await retry(()=>evalPage('document.querySelector(".onboarding input[type=number]")?.value==="8728" && !document.querySelector(".onboarding input[type=url]") && !!document.querySelector(".onboarding input[type=checkbox]")'))
+  await evalPage(`{const el=document.querySelector('select[aria-label="Método de comunicação"]');el.value='api-ssl';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
+  await retry(()=>evalPage('document.querySelector(".onboarding input[type=number]")?.value==="8729" && !!document.querySelector(".onboarding textarea")'))
+  await evalPage(`{const el=document.querySelector('select[aria-label="Método de comunicação"]');el.value='rest';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
   await retry(()=>evalPage('document.querySelector(".onboarding input[type=url]")?.value === "https://router.example.local:8443"'))
   await retry(()=>evalPage('[...document.querySelectorAll(".onboarding input")].some(el=>el.value==="192.168.88.1")'))
   // The settings accordion starts closed. Open it before exercising visible controls.

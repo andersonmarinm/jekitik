@@ -23,7 +23,7 @@ const modules = [
 ]
 
 type Session = { username: string; setup: boolean; setupEnabled: boolean; routerConfigured?:boolean; onboardingRequired?:boolean }
-type RouterStatus = { status: 'connected' | 'unconfigured'; resource?: Record<string, string> }
+type RouterStatus = { status: 'connected' | 'unconfigured'; resource?: Record<string, string>; protocol?:string }
 type Theme = 'auto' | 'light' | 'dark'
 
 async function api<T>(path: string, payload?: object): Promise<T> {
@@ -34,7 +34,7 @@ async function api<T>(path: string, payload?: object): Promise<T> {
   })
   if(response.status===401 && path!=='login')window.dispatchEvent(new Event('session-expired'))
   const data = await response.json()
-  if (!response.ok) throw new Error(data.error ?? 'Não foi possível concluir a operação.')
+  if (!response.ok) throw Object.assign(new Error(data.error ?? 'Não foi possível concluir a operação.'), {checks:data.checks})
   return data
 }
 
@@ -106,16 +106,16 @@ function Dashboard() {
     <div className="summary">
       <article className="card stat"><span className="tile green"><Activity size={20} /></span><div><span>Jekitik</span><strong>Operacional</strong></div></article>
       <article className="card stat"><span className="tile blue"><Router size={20} /></span><div><span>MikroTik</span><strong aria-live="polite">{status}</strong></div></article>
-      <article className="card stat"><span className="tile teal"><Gauge size={20} /></span><div><span>Plataforma de homologação</span><strong>RB5009 · ARM64</strong></div></article>
+      <article className="card stat"><span className="tile teal"><Gauge size={20} /></span><div><span>Equipamento conectado</span><strong>{resource?.["board-name"]||"Não consultado"}</strong></div></article>
     </div>
     <section className="card diagnostic">
-      <div className="card-heading"><span className="tile blue"><Router size={22} /></span><div><h2>Diagnóstico do RouterOS</h2><p>Consulte os recursos do roteador pela API segura.</p></div></div>
+      <div className="card-heading"><span className="tile blue"><Router size={22} /></span><div><h2>Diagnóstico do RouterOS</h2><p>Consulte os recursos do roteador pelo transporte configurado.</p></div></div>
       {resource ? <dl>{[
-        ['Modelo', resource['board-name']], ['Arquitetura', resource['architecture-name']], ['RouterOS', resource.version],
+        ['Protocolo',router?.protocol?.toUpperCase()], ['Modelo', resource['board-name']], ['Arquitetura', resource['architecture-name']], ['RouterOS', resource.version],
         ['CPU', resource.cpu], ['Carga da CPU', resource['cpu-load'] ? resource['cpu-load'] + '%' : undefined],
         ['Tempo de atividade', resource.uptime],
       ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Indisponível'}</dd></div>)}</dl> :
-        <p className="notice">{router?.status === 'unconfigured' ? 'Configure a integração REST no primeiro acesso HTTPS.' : 'O diagnóstico consulta somente informações do equipamento.'}</p>}
+        <p className="notice">{router?.status === 'unconfigured' ? 'Configure a conexão MikroTik no primeiro acesso HTTPS.' : 'O diagnóstico consulta somente informações do equipamento.'}</p>}
       <button type="button" className="primary" disabled={busy} onClick={diagnose}>{busy ? 'Consultando…' : 'Testar conexão'} <ArrowRight size={17} /></button>
     </section>
   </>
@@ -192,7 +192,7 @@ function App() {
       <main className="content">
         <div className="title"><span className={'tile ' + current.color}><CurrentIcon size={26} /></span><div><h1>{current.name}</h1><p>{current.description}</p></div></div>
         {failure && <p role="alert" className="error">{failure}</p>}
-        {active === 0 ? <><Overview load={api} open={id=>{initSSID('');initDevice(id);setActive(1)}} openSSID={ssid=>{initDevice('');initSSID(ssid);setActive(1);window.scrollTo(0,0)}}/><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} initialSSID={initialSSID} key={active+'-'+initialSSID} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><details><summary>Conexão REST do MikroTik</summary><Onboarding request={api} done={()=>{}} logout={logout} editing/></details><Install/></> : <FutureModule dns={active===4}/>}
+        {active === 0 ? <><Overview load={api} open={id=>{initSSID('');initDevice(id);setActive(1)}} openSSID={ssid=>{initDevice('');initSSID(ssid);setActive(1);window.scrollTo(0,0)}}/><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} initialSSID={initialSSID} key={active+'-'+initialSSID} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><details><summary>Conexão MikroTik</summary><Onboarding request={api} done={()=>{}} logout={logout} editing/></details><Install/></> : <FutureModule dns={active===4}/>}
       </main>
       <Footer />
       <nav className="dock" aria-label="Navegação rápida">{[0,1,2,4,6].map((v,i)=>{const Icon=i===4?Menu:modules[v].icon;return <button key={v} aria-current={(i===4?open||[3,5,6].includes(active):active===v)?'page':undefined} onClick={()=>{if(i===4)setOpen(!open);else{initDevice('');initSSID('');setActive(v);setOpen(false)}window.scrollTo(0,0)}}><Icon size={19}/>{['Início','Dispositivos','Acesso','DNS','Mais'][i]}</button>})}</nav>
