@@ -1,5 +1,12 @@
 # Changelog
 
+## V4.6 R9 — início da revisão técnica (não publicada)
+
+- Branch criada a partir da R8 para evolução de identificação inteligente de dispositivos e módulo DNS.
+- Matriz de implementação, requisitos de segurança e critérios de aceite documentados em [R9-IMPLEMENTATION.md](R9-IMPLEMENTATION.md).
+- **Ainda não implementado/homologado nesta revisão:** novos coletores DNS, classificação inteligente por OUI, filtragem efetiva, testes físicos, imagem OCI R9 ou YAML instalável R9.
+- Versão comercial preservada como JekiTik V1.0 Beta1.
+
 ## V4.6 R8 — API nativa como seleção inicial
 
 - Assistente de conexão inicia com API nativa (TCP 8728) e geração de script. O aceite explícito de rede isolada continua obrigatório e desmarcado por padrão.
