@@ -121,3 +121,10 @@ Publicação R9 confirmada: CI 48291491165, fonte 672993a1f306b8e3df990487078502
 - Linux restritivo: EACCES reproduzido e corrigido, UDP/TCP 53, HTTP 80 e restart aprovados. Ensaio físico e OCI pendentes.
 
 R11: correção do smoke OCI após reinicialização — redescoberta da porta HTTPS efêmera, reautenticação, verificação explícita de persistência e listeners e logs de erro. Sem alterações no resolvedor ou requisitos de segurança.
+
+## V4.6 R12 — núcleo de filtragem
+
+- Portal HTTPS 443, bind com capability mínima; 8443 alternativa explícita.
+- Monitoramento com decisões would_block; filtragem real por app, categoria, domínio, CIDR e horário semanal.
+- Precedência revisada, teste de política, catálogo ampliado e contagens reais.
+- Testes Linux restritivo, duas origens, atualização de regras e restart. Homologação física e escopo ampliado pendentes.

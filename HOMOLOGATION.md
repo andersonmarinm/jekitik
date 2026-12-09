@@ -183,3 +183,7 @@ No DEV-01, Go 1.26.11, 48 testes/subtestes passaram com race detector, um ignora
 ## R11 — ensaio restritivo de software
 
 DEV-01: EACCES nas portas baixas sem capability, altas disponíveis; com xattr e bounding set mínimo, UID/GID 65532 e CapEff=0 fora do bind, consultas DNS UDP/TCP 53 permitidas/bloqueadas e HTTP 80, persistência após restart. Não equivale a homologação física Munich. R10 mantida, nenhuma alteração no roteador. Ver R11-IMPLEMENTATION.md.
+
+## R12
+
+Munich R11: conexão TCP 8443/53/80 e resposta UDP REFUSED confirmadas via DEV-01; autorização de origem e bloqueio físico pendentes. Linux restritivo R12: HTTPS 443 com TLS confiado, UDP/TCP 53, HTTP 80, UID 65532 e restart aprovados. Duas origens loopback testaram políticas opostas. Não equivale a dois clientes físicos. Ver matriz R12-IMPLEMENTATION.md.

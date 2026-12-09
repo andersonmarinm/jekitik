@@ -99,3 +99,7 @@ O YAML independente [jekitik-v46-r10-test.yaml](deploy/apps/jekitik-v46-r10-test
 ## R11 — capability específica
 
 A candidata mantém UID 65532 e portas 53 UDP/TCP, 80 TCP e 8443 TCP. A imagem tenta transportar somente CAP_NET_BIND_SERVICE em xattr do executável; é obrigatório verificar preservação pelo importador RouterOS. Não usar privileged=yes, root permanente ou NAT como alternativa silenciosa. YAML de bancada separado; R10 preservada.
+
+## R12 candidata
+
+Portas 443 TCP, 53 TCP/UDP e 80 TCP. YAML universal de bancada separado. UID 65532 preservado, sem NAT adicional obrigatório. R10 catálogo preservado; capability e acesso 443 no RouterOS requerem homologação.

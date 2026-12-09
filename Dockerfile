@@ -28,9 +28,9 @@ LABEL org.opencontainers.image.title="Jekitik" org.opencontainers.image.version=
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=builder /jekitik /jekitik
 COPY LICENSE THIRD-PARTY-NOTICES.txt /licenses/
-ENV JEKITIK_DATA=/data JEKITIK_LISTEN=0.0.0.0:8443 TZ=America/Sao_Paulo
+ENV JEKITIK_DATA=/data JEKITIK_LISTEN=0.0.0.0:443 TZ=America/Sao_Paulo
 COPY --from=builder --chown=65532:65532 /volume/ /
 VOLUME ["/data"]
-EXPOSE 8443 53/tcp 53/udp 80/tcp
+EXPOSE 443 53/tcp 53/udp 80/tcp
 USER 65532:65532
 ENTRYPOINT ["/jekitik"]

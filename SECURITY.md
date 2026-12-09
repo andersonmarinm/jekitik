@@ -41,3 +41,7 @@ O DNS inicia desativado. A escuta é em IP privado explícito, ACL RFC1918/ULA (
 ## R11 — privilégio mínimo de bind
 
 O binário OCI recebe apenas CAP_NET_BIND_SERVICE no conjunto permitted; habilitação efetiva temporária na thread de bind, restauração imediata. Não amplia UID/GID, não exige privileged, NAT ou alterações globais do RouterOS. Sem capability, a tentativa ordinária retorna erro. O transporte da xattr e bounding set no RouterOS ainda precisam ser verificados. O CI exige threshold 1024 e bounding set mínimo. Diagnóstico autenticado e relatório sem segredos.
+
+## R12
+
+HTTPS 443 com capability mínima já usada na R11; sem root permanente, NAT adicional ou fallback silencioso. ACLs preservadas. Horário e escopos não criam resolução pública. Precedência revisada exige revisão de políticas existentes. Não há separação de políticas obrigatórias nesta entrega. Listas externas não implementadas.

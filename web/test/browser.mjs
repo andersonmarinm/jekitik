@@ -161,6 +161,8 @@ try {
   await click('Página de bloqueio')
   await retry(()=>evalPage('document.body.innerText.includes("Acesso bloqueado")'))
   await screenshot('dns-servidor-aviso.png')
+  await click('Aplicativos')
+  await retry(()=>evalPage('Boolean(document.querySelector(\"select[aria-label=\\\"Política aplicativo Instagram\\\"]\"))'))
   await click('Filtro de conteúdo')
   await retry(()=>evalPage('Boolean(document.querySelector("select[aria-label=\\"Política Streaming de vídeo\\"]"))'))
   await evalPage(`{const el=document.querySelector('select[aria-label="Política Streaming de vídeo"]');el.value='block';el.dispatchEvent(new Event('change',{bubbles:true}));}`)

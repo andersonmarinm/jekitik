@@ -46,9 +46,20 @@ var dnsCatalog = []dnsApp{
 	{"Globoplay", "Streaming de vídeo", []string{"globoplay.globo.com"}},
 	{"Amazon", "Comércio eletrônico", []string{"amazon.com", "amazon.com.br"}},
 	{"Mercado Livre", "Comércio eletrônico", []string{"mercadolivre.com.br"}},
+	{"Gmail", "Webmail", []string{"mail.google.com"}},
+	{"Outlook.com", "Webmail", []string{"outlook.com", "outlook.live.com"}},
+	{"Google Drive", "Armazenamento em nuvem", []string{"drive.google.com"}},
+	{"OneDrive", "Armazenamento em nuvem", []string{"onedrive.live.com", "onedrive.com"}},
+	{"Dropbox", "Armazenamento em nuvem", []string{"dropbox.com", "dropboxapi.com"}},
+	{"Gemini", "Inteligência artificial", []string{"gemini.google.com"}},
+	{"Microsoft Copilot", "Inteligência artificial", []string{"copilot.microsoft.com"}},
+	{"Epic Games / Fortnite", "Jogos", []string{"epicgames.com", "fortnite.com"}},
+	{"Reddit", "Redes sociais", []string{"reddit.com", "redd.it"}},
+	{"LinkedIn", "Redes sociais", []string{"linkedin.com", "licdn.com"}},
+	{"Pinterest", "Redes sociais", []string{"pinterest.com", "pinimg.com"}},
 	{"Apple iCloud", "Armazenamento em nuvem", []string{"icloud.com"}},
 }
-var dnsCategories = []string{"Redes sociais", "Streaming de vídeo", "Streaming de música", "Mensageria", "Jogos", "Inteligência artificial", "Educação", "Produtividade", "Comércio eletrônico", "Notícias", "Serviços financeiros", "Publicidade", "Rastreamento", "Conteúdo adulto", "Apostas e jogos de azar", "Malware", "Phishing", "Serviços de anonimização", "VPN e Proxy", "Armazenamento em nuvem", "Atualizações de sistemas", "Serviços essenciais", "Não classificados"}
+var dnsCategories = []string{"Redes sociais", "Streaming de vídeo", "Streaming de música", "Mensageria", "Jogos", "Inteligência artificial", "Educação", "Produtividade", "Comércio eletrônico", "Notícias", "Serviços financeiros", "Publicidade", "Rastreamento", "Conteúdo adulto", "Apostas e jogos de azar", "Malware", "Phishing", "Serviços de anonimização", "VPN e Proxy", "Armazenamento em nuvem", "Atualizações de sistemas", "Serviços essenciais", "Webmail", "Downloads e compartilhamento de arquivos", "Torrent e P2P", "DNS criptografado", "Mineração de criptomoedas", "Não classificados"}
 
 type dnsDomain struct {
 	Domain   string
@@ -160,14 +171,8 @@ func evaluateDNS(d dnsDomain, rules []dnsRule) (string, []dnsRule) {
 			matches = append(matches, r)
 		}
 	}
-	// Explicit allow rules are exceptions, regardless of scope; blocks otherwise.
-	for _, r := range matches {
-		if r.Decision == "allow" {
-			return "allow", matches
-		}
-	}
-	if len(matches) > 0 {
-		return "block", matches
+	if winner, ok := winningDNSRule(matches); ok {
+		return winner.Decision, matches
 	}
 	return "allow", matches
 }
@@ -317,6 +322,12 @@ func (a *application) dnsRuleChange(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	actor := a.username(r)
+	modeAudit := "dry-run"
+	if a.resolver != nil {
+		if st := a.resolver.current.Load(); st != nil && a.resolver.live.Load() {
+			modeAudit = st.Config.Mode
+		}
+	}
 	tx, e := a.db.BeginTx(ctx, nil)
 	if e != nil {
 		dnsError(w)
@@ -347,7 +358,7 @@ func (a *application) dnsRuleChange(w http.ResponseWriter, r *http.Request) {
 		dnsError(w)
 		return
 	}
-	if _, e = tx.ExecContext(ctx, "INSERT INTO dns_audit(created,actor,action,kind,target,prior,desired) VALUES(?,?,?,?,?,?,?)", time.Now().Unix(), actor, "dry-run", rule.Kind, rule.Target, prior, rule.Decision); e != nil {
+	if _, e = tx.ExecContext(ctx, "INSERT INTO dns_audit(created,actor,action,kind,target,prior,desired) VALUES(?,?,?,?,?,?,?)", time.Now().Unix(), actor, modeAudit, rule.Kind, rule.Target, prior, rule.Decision); e != nil {
 		dnsError(w)
 		return
 	}

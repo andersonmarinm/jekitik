@@ -21,3 +21,7 @@ O resolvedor próprio deixa de ser apenas uma alternativa em avaliação e passa
 ## Implementação inicial R10
 
 O servidor DNS próprio aplica regras antes do cache; precedência por maior CIDR entre regras aplicáveis e exceção no mesmo escopo, senão regras globais. Bloqueio de aliases em resposta e proteção contra DNSSEC falsificado. NXDOMAIN, REFUSED ou aviso HTTP. Consulte [R10-IMPLEMENTATION.md](R10-IMPLEMENTATION.md); cache RouterOS R9 continua separado. Ainda não há regras estáveis por identidade, grupos, agendas ou listas externas.
+
+## R12 — precedência revisada (substitui regra de precedência anterior)
+
+Maior CIDR aplicável; horário correspondente prevalece sobre estático no mesmo escopo; domínio exato > sufixo mais longo > aplicativo > categoria; allow vence empate. Sem regra de escopo, regras globais. Monitoramento não bloqueia. Ver [detalhes](DNS-POLICY-PRECEDENCE.md). Revisar regras R11 antes de migrar.

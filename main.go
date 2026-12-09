@@ -91,7 +91,7 @@ func run() error {
 			}
 		}
 	}
-	addr := config("JEKITIK_LISTEN", "127.0.0.1:8080")
+	addr := config("JEKITIK_LISTEN", "127.0.0.1:443")
 	cert, key := os.Getenv("JEKITIK_TLS_CERT"), os.Getenv("JEKITIK_TLS_KEY")
 	if host := os.Getenv("JEKITIK_TLS_HOST"); host != "" {
 		if cert != "" || key != "" {
@@ -153,9 +153,19 @@ func run() error {
 			return err
 		}
 		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{pair}}
-		return srv.ListenAndServeTLS("", "")
+		listener, err := dnsListen("tcp", addr)
+		if err != nil {
+			return fmt.Errorf("portal HTTPS %s: %w; configure JEKITIK_LISTEN explicitamente se a porta estiver ocupada", addr, err)
+		}
+		defer listener.Close()
+		return srv.ServeTLS(listener, "", "")
 	}
-	return srv.ListenAndServe()
+	listener, err := dnsListen("tcp", addr)
+	if err != nil {
+		return err
+	}
+	defer listener.Close()
+	return srv.Serve(listener)
 }
 
 func openDatabase(dir string) (*sql.DB, error) {
@@ -274,6 +284,7 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/dns/collect", a.admin(a.dnsCollect))
 	mux.HandleFunc("POST /api/dns/rules", a.admin(a.dnsRuleChange))
 	mux.HandleFunc("POST /api/dns/simulate", a.admin(a.dnsSimulate))
+	mux.HandleFunc("POST /api/dns/test-policy", a.admin(a.dnsPolicyTest))
 	mux.HandleFunc("POST /api/dns/clear", a.admin(a.dnsClear))
 	mux.HandleFunc("GET /api/schedules", a.admin(a.schedules))
 	mux.HandleFunc("POST /api/schedules", a.admin(a.schedules))

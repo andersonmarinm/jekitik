@@ -1,4 +1,4 @@
-import os,sys,subprocess,socket,struct,time,tempfile,urllib.request,urllib.error,json,http.cookiejar,threading,shutil
+import os,sys,subprocess,socket,struct,time,tempfile,urllib.request,urllib.error,json,http.cookiejar,threading,shutil,ssl
 base=sys.argv[1]
 assert open('/proc/sys/net/ipv4/ip_unprivileged_port_start').read().strip()=='1024'
 assert os.geteuid()==0
@@ -19,12 +19,21 @@ def api(path,body=None,expect=200):
  return data
 proc=None
 def start(binary,bounding):
- global proc
+ global proc,origin,opener
  env={'JEKITIK_DATA':root,'JEKITIK_LISTEN':'127.0.0.1:18443','JEKITIK_DNS_BIND':'127.0.0.2','JEKITIK_SETUP_TOKEN':token}
+ if binary!=plain:
+  env.pop('JEKITIK_LISTEN')
+  env['JEKITIK_TLS_HOST']='127.0.0.1'
+  origin='https://127.0.0.1'
+ else:origin='http://127.0.0.1:18443'
  proc=subprocess.Popen(['setpriv','--reuid=65532','--regid=65532','--clear-groups','--bounding-set='+bounding,'--inh-caps=-all','--ambient-caps=-all',binary],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  for _ in range(100):
   if proc.poll() is not None: raise RuntimeError('process exited')
-  try: api('session');return
+  try:
+   if binary!=plain:
+    ctx=ssl.create_default_context(cafile=root+'/tls-identity/public.pem')
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),urllib.request.HTTPCookieProcessor(cookies),urllib.request.HTTPSHandler(context=ctx))
+   api('session');return
   except (OSError,urllib.error.URLError):time.sleep(.05)
  raise RuntimeError('portal not responding')
 def stop():
@@ -77,7 +86,7 @@ try:
  req=urllib.request.Request('http://127.0.0.2/',headers={'Host':'blocked.example'})
  try:opener.open(req,timeout=2);raise AssertionError('expected 403')
  except urllib.error.HTTPError as e:assert e.code==403 and 'Acesso bloqueado' in e.read().decode()
- print('COM CAPABILITY: UID 65532; CapEff=0, CapPrm=0x400, CapBnd=0x400; UDP/TCP 53 e HTTP 80 aprovados',flush=True)
+ print('COM CAPABILITY: UID 65532; CapEff=0, CapPrm=0x400, CapBnd=0x400; HTTPS 443, UDP/TCP 53 e HTTP 80 aprovados',flush=True)
  stop();start(base+'/jekitik','-all,+net_bind_service');api('login',{'username':'test-admin','password':password})
  d=api('dns/service');assert d['live'] and d['effectiveMode']=='filter'
  assert query('blocked.example','udp')=='127.0.0.2'

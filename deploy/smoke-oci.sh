@@ -21,7 +21,7 @@ chmod 644 "$work/tls/key.pem"
 setup_token="$(openssl rand -hex 24)"
 test_password="$(openssl rand -hex 20)"
 start() {
-  docker create --cap-drop ALL --cap-add NET_BIND_SERVICE --sysctl net.ipv4.ip_unprivileged_port_start=1024 --name "$container" -p 127.0.0.1::8443 -v "$volume:/data"     -e JEKITIK_TLS_CERT=/fixture/cert.pem -e JEKITIK_TLS_KEY=/fixture/key.pem -e JEKITIK_DNS_BIND=127.0.0.2     -e "JEKITIK_SETUP_TOKEN=$1" "$image" >/dev/null
+  docker create --cap-drop ALL --cap-add NET_BIND_SERVICE --sysctl net.ipv4.ip_unprivileged_port_start=1024 --name "$container" -p 127.0.0.1::443 -v "$volume:/data"     -e JEKITIK_TLS_CERT=/fixture/cert.pem -e JEKITIK_TLS_KEY=/fixture/key.pem -e JEKITIK_DNS_BIND=127.0.0.2     -e "JEKITIK_SETUP_TOKEN=$1" "$image" >/dev/null
   docker cp "$work/tls" "$container:/fixture"
   docker start "$container" >/dev/null
   wait_portal
@@ -29,7 +29,7 @@ start() {
 wait_portal() {
   for attempt in {1..45}; do
     local port
-    port="$(docker inspect --format '{{with (index .NetworkSettings.Ports "8443/tcp")}}{{(index . 0).HostPort}}{{end}}' "$container")"
+    port="$(docker inspect --format '{{with (index .NetworkSettings.Ports "443/tcp")}}{{(index . 0).HostPort}}{{end}}' "$container")"
     if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]]; then
       break
     fi
@@ -84,12 +84,12 @@ post login "$(jq -cn --arg password "$test_password" '{username:"smoke-admin", $
 echo "Etapa 5: validar permissões da identidade TLS"
 # Validate an application-generated key in the VM against another Linux UID.
 docker rm -f "$container" >/dev/null
-docker run -d --name "$container" -p 127.0.0.1::8443 -v "$volume:/data" -e JEKITIK_TLS_HOST=localhost "$image" >/dev/null
+docker run -d --cap-drop ALL --cap-add NET_BIND_SERVICE --sysctl net.ipv4.ip_unprivileged_port_start=1024 --name "$container" -p 127.0.0.1::443 -v "$volume:/data" -e JEKITIK_TLS_HOST=localhost "$image" >/dev/null
 for attempt in {1..20}; do
   if docker cp "$container:/data/tls-identity/public.pem" "$work/managed.crt" 2>/dev/null; then break; fi
   sleep 1
 done
-port="$(docker inspect --format '{{(index (index .NetworkSettings.Ports "8443/tcp") 0).HostPort}}' "$container")"
+port="$(docker inspect --format '{{(index (index .NetworkSettings.Ports "443/tcp") 0).HostPort}}' "$container")"
 curl -fsS --cacert "$work/managed.crt" "https://localhost:$port/api/session" >/dev/null
 docker exec "$container" /jekitik tls-metadata /data/tls-identity/private.pem | jq -e '.process_uid==65532 and .key.mode=="0600" and .parent.mode=="0700" and .readable' >/dev/null
 # EACCES on traversal is expected. An unexpectedly readable key fails this test.

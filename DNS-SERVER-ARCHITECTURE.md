@@ -31,3 +31,7 @@ A primeira implementação R10 foi publicada e seus digests foram verificados. O
 ## R11 — compatibilidade de bind
 
 Portas padrão imutáveis no fluxo universal. Capability mínima candidata, configuração desejada e aplicada separadas, diagnóstico de errno e retry. Linux restritivo aprovado, ambiente físico ainda não comprovado. Ver R11-IMPLEMENTATION.md.
+
+## R12
+
+TLS administrativo 443 usa listener com capability mínima; resolução DNS 53 e aviso 80 preservados. Modo monitor identifica would_block, sem bloquear. Motor aplica escopo CIDR, horário semanal e precedência por tipo; cache reavaliado. Ver DNS-POLICY-PRECEDENCE.md.

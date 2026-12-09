@@ -90,3 +90,7 @@ Detalhes e limitações: [R10-IMPLEMENTATION.md](R10-IMPLEMENTATION.md).
 ## R11 — instalação de laboratório
 
 Após publicação e digest, usar [YAML R11](deploy/apps/jekitik-v46-r11-test.yaml). Não mudar portas padrão, usuário ou modo privilegiado. Filtro DNS → Servidor DNS → Serviço → Monitoramento → salvar; se falhar, Diagnóstico → Testar portas e permissões → copiar relatório técnico. Configuração desejada preservada; retry explícito. Não alterar DHCP até testar DNS UDP/TCP e aviso HTTP. Ver [R11-IMPLEMENTATION.md](R11-IMPLEMENTATION.md).
+
+## R12 candidata
+
+Após publicação e conferência de digest, usar [YAML independente](deploy/apps/jekitik-v46-r12-test.yaml). Portal HTTPS 443 por padrão, alternativa explícita via JEKITIK_LISTEN e exposição correspondente. Ver [guia](DNS-FILTERING-GUIDE.md). Preserve volumes e revisão anterior. Não distribuir pelo DHCP sem teste em cliente autorizado.

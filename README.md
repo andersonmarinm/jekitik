@@ -178,3 +178,7 @@ A R10 implementa o resolvedor UDP/TCP 53, monitoramento, cache, encaminhamento c
 ## V4.6 R11 — candidata corretiva
 
 Correção de bind privilegiado com capability mínima, configuração DNS desejada persistente e diagnóstico detalhado. Portas padrão preservadas. Teste Linux restritivo aprovado; RouterOS físico ainda pendente. Catálogo operacional R10 preservado. Consulte [R11-IMPLEMENTATION.md](R11-IMPLEMENTATION.md).
+
+## R12 — candidata de bloqueio DNS
+
+HTTPS padrão 443, regras efetivas por domínio, categoria, aplicativo, IP/CIDR e horário semanal, monitor would_block e diagnóstico. [Implementação e matriz de pendências](R12-IMPLEMENTATION.md). Catálogo de produção permanece R10. Aguardar CI/digest e teste físico para promover.

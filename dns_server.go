@@ -35,6 +35,7 @@ type scopedDNSRule struct {
 	Decision string
 }
 type resolverConfig struct {
+	Scheduled    []scheduledDNSRule
 	Scoped       []scopedDNSRule
 	Organization string
 	NoticeTitle  string
@@ -48,9 +49,10 @@ type resolverConfig struct {
 	Retention    int
 }
 type resolverState struct {
-	Config resolverConfig
-	ACL    []netip.Prefix
-	Rules  []dnsRule
+	Location *time.Location
+	Config   resolverConfig
+	ACL      []netip.Prefix
+	Rules    []dnsRule
 }
 type queryEvent struct {
 	epoch                                                 uint64
@@ -204,7 +206,8 @@ func validateResolver(c resolverConfig, bind netip.Addr) (resolverConfig, []neti
 		seenScopes[key] = true
 		c.Scoped[i] = scopedDNSRule{p.String(), rule.Kind, rule.Target, rule.Decision}
 	}
-	return c, acl, nil
+	c, e := validateScheduled(c, acl)
+	return c, acl, e
 }
 func dnsQueryName(s string) (string, error) {
 	s = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(s)), ".")
@@ -336,7 +339,8 @@ func (s *dnsResolver) configureLocked(ctx context.Context, c resolverConfig, per
 			return errors.New("não foi possível gravar configuração DNS")
 		}
 	}
-	s.current.Store(&resolverState{Config: c, ACL: acl, Rules: rules})
+	loc, _ := time.LoadLocation(config("JEKITIK_TIMEZONE", "America/Sao_Paulo"))
+	s.current.Store(&resolverState{Config: c, ACL: acl, Rules: rules, Location: loc})
 	s.failure.Store(false)
 	s.cacheMu.Lock()
 	s.cache = map[string]cachedDNS{}
@@ -361,7 +365,7 @@ func (s *dnsResolver) refreshRulesLocked(ctx context.Context) error {
 		s.failure.Store(true)
 		return e
 	}
-	s.current.Store(&resolverState{Config: old.Config, ACL: old.ACL, Rules: rules})
+	s.current.Store(&resolverState{Config: old.Config, ACL: old.ACL, Rules: rules, Location: old.Location})
 	s.failure.Store(false)
 	return nil
 }
@@ -489,53 +493,11 @@ func (s *resolverState) decision(name string, peers ...netip.Addr) (bool, string
 	if s.Config.Mode != "filter" {
 		return false, ""
 	}
-	domain := classifyDomain(name)
-	// Among matching scoped rules, prefer longest client prefix, then explicit allow.
+	var ip netip.Addr
 	if len(peers) > 0 {
-		longest := -1
-		selected := []dnsRule{}
-		scope := ""
-		for _, sr := range s.Config.Scoped {
-			p, e := netip.ParsePrefix(sr.CIDR)
-			if e != nil || !p.Contains(peers[0]) {
-				continue
-			}
-			rule := dnsRule{Kind: sr.Kind, Target: sr.Target, Decision: sr.Decision}
-			_, matched := evaluateDNS(domain, []dnsRule{rule})
-			if len(matched) == 0 {
-				continue
-			}
-			if p.Bits() > longest {
-				longest = p.Bits()
-				selected = selected[:0]
-				scope = sr.CIDR
-			}
-			if p.Bits() == longest {
-				selected = append(selected, rule)
-			}
-		}
-		if len(selected) > 0 {
-			verdict, matched := evaluateDNS(domain, selected)
-			if verdict != "block" {
-				return false, ""
-			}
-			for _, r := range matched {
-				if r.Decision == "block" {
-					return true, scope + ":" + r.Kind + ":" + r.Target
-				}
-			}
-		}
+		ip = peers[0]
 	}
-	verdict, matches := evaluateDNS(domain, s.Rules)
-	if verdict != "block" {
-		return false, ""
-	}
-	for _, r := range matches {
-		if r.Decision == "block" {
-			return true, r.Kind + ":" + r.Target
-		}
-	}
-	return false, ""
+	return s.policy(name, ip, time.Now())
 }
 func dnsReply(q *dns.Msg, rcode int) *dns.Msg {
 	r := new(dns.Msg)
@@ -583,7 +545,11 @@ func aliasBlocked(st *resolverState, r *dns.Msg, peers ...netip.Addr) (bool, str
 			}
 			for _, n := range names {
 				if name, e := dnsQueryName(n); e == nil {
-					if blocked, p := st.decision(name, peers...); blocked {
+					var ip netip.Addr
+					if len(peers) > 0 {
+						ip = peers[0]
+					}
+					if blocked, p := st.policy(name, ip, time.Now()); blocked {
 						return true, p
 					}
 				}
@@ -684,7 +650,7 @@ func (s *dnsResolver) ServeDNS(w dns.ResponseWriter, q *dns.Msg) {
 	start := time.Now()
 	st := s.current.Load()
 	ip := peerIP(w.RemoteAddr())
-	if !s.live.Load() || !st.allowed(ip) {
+	if !s.live.Load() || st == nil || !st.allowed(ip) {
 		r := dnsReply(q, dns.RcodeRefused)
 		r.RecursionAvailable = false
 		_ = w.WriteMsg(r)
@@ -744,10 +710,20 @@ func (s *dnsResolver) ServeDNS(w dns.ResponseWriter, q *dns.Msg) {
 			r = s.blocked(q, st)
 			ev.Decision = "block"
 			ev.Policy = p
-		} else if b, p := aliasBlocked(st, r, ip); b {
+		} else if b, p := aliasBlocked(st, r, ip); b && st.Config.Mode == "filter" {
 			r = s.blocked(q, st)
 			ev.Decision = "block"
 			ev.Policy = p
+		}
+		if st.Config.Mode == "monitor" && ev.Decision == "allow" {
+			b, p := st.policy(name, ip, start)
+			if !b {
+				b, p = aliasBlocked(st, r, ip)
+			}
+			if b {
+				ev.Decision = "would_block"
+				ev.Policy = p
+			}
 		}
 	}
 	if r.Rcode == dns.RcodeServerFailure {
@@ -999,14 +975,14 @@ func (a *application) dnsEvents(w http.ResponseWriter, r *http.Request) {
 		dnsError(w)
 		return
 	}
-	var total, allowed, blocked, failed, clients, domains, cached int64
+	var total, allowed, blocked, failed, clients, domains, cached, wouldBlock int64
 	var latency float64
-	e = a.db.QueryRowContext(r.Context(), "SELECT count(*),COALESCE(sum(decision='allow'),0),COALESCE(sum(decision='block'),0),COALESCE(sum(decision='error'),0),count(DISTINCT client),count(DISTINCT domain),COALESCE(sum(cached),0),COALESCE(avg(latency),0) FROM dns_query_events").Scan(&total, &allowed, &blocked, &failed, &clients, &domains, &cached, &latency)
+	e = a.db.QueryRowContext(r.Context(), "SELECT count(*),COALESCE(sum(decision IN ('allow','would_block')),0),COALESCE(sum(decision='block'),0),COALESCE(sum(decision='error'),0),count(DISTINCT client),count(DISTINCT domain),COALESCE(sum(cached),0),COALESCE(avg(latency),0),COALESCE(sum(decision='would_block'),0) FROM dns_query_events").Scan(&total, &allowed, &blocked, &failed, &clients, &domains, &cached, &latency, &wouldBlock)
 	if e != nil {
 		dnsError(w)
 		return
 	}
-	respond(w, 200, map[string]any{"events": events, "total": total, "allowed": allowed, "blocked": blocked, "failed": failed, "clients": clients, "domains": domains, "cached": cached, "latency": latency})
+	respond(w, 200, map[string]any{"events": events, "total": total, "allowed": allowed, "blocked": blocked, "failed": failed, "clients": clients, "domains": domains, "cached": cached, "latency": latency, "wouldBlock": wouldBlock})
 }
 func configuredDNSBind() string {
 	if v := os.Getenv("JEKITIK_DNS_BIND"); v != "" {
