@@ -31,3 +31,7 @@ A agenda é civil no fuso America/Sao_Paulo. Faixas terminam no instante final e
 ## V3.9 R1
 
 JEKITIK_TIMEZONE aceita o identificador IANA de fuso da agenda no processo; o padrão é America/Sao_Paulo. O portal exibe o fuso configurado.
+
+## 09/12/2026 — Servidor DNS filtrante próprio
+
+O JekiTik será resolvedor DNS utilizado diretamente pelos clientes, com encaminhamento upstream, políticas efetivas e página de bloqueio HTTP quando tecnicamente possível. Decisão oficial: [DNS-SERVER-ARCHITECTURE.md](DNS-SERVER-ARCHITECTURE.md). R9 mantém cache e simulação; R10 é a próxima etapa de implementação. Sem interceptação TLS nem alteração automática de redes.

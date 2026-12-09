@@ -13,3 +13,7 @@ Políticas locais persistentes (até 1000): domínio exato, sufixo, aplicativo e
 - Resolvedor dedicado opt-in para granularidade por cliente/SSID/VLAN, com contingência independente. DNS Static/NXDOMAIN e Adlists são mecanismos globais do RouterOS, com impacto no cache e potencial de falsos positivos; não utilizar como filtro por dispositivo.
 - Catálogo editável, listas externas licenciadas com limites e rollback, auditoria consultável, testes físicos e de carga.
 - Aplicação real separada, aprovação, backup, objetos próprios e rollback; nunca interceptar TLS ou alterar DNS global automaticamente.
+
+## Decisão de arquitetura R10
+
+O resolvedor próprio deixa de ser apenas uma alternativa em avaliação e passa a ser requisito oficial do produto. Ver [DNS-SERVER-ARCHITECTURE.md](DNS-SERVER-ARCHITECTURE.md). A R9 ainda não escuta consultas DNS dos clientes nem aplica filtros reais.

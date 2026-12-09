@@ -20,6 +20,10 @@ O campo informativo `default-credentials: 'web setup'` indica configuração pel
 
 DNS permanece em leitura de cache e Dry Run; nenhuma regra é aplicada ao roteador. A base OUI depende de arquivos locais fornecidos pelo administrador. Não confundir publicação OCI com homologação física.
 
+## Servidor DNS filtrante — arquitetura oficial
+
+O JekiTik também será um servidor DNS próprio para as redes selecionadas, com consultas diretas dos clientes, filtragem por política e página de aviso HTTP. A R9 publicada ainda oferece cache e simulação; a implementação real está prevista para R10. HTTPS pode impedir a exibição do aviso sem infraestrutura adicional de confiança TLS. Consulte [a decisão de arquitetura](DNS-SERVER-ARCHITECTURE.md).
+
 ## Assistente multiprotocolo — instalação de teste
 
 **V4.6 R9 publicada e definida como revisão técnica atual de JekiTik V1.0 Beta1.** Imagem ARM64/AMD64 verificada no GHCR; homologação física ainda pendente. Instale em bancada independente e preserve os volumes existentes. O catálogo principal aponta para a R9; R8 permanece disponível para rollback.
