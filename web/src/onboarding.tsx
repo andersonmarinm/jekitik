@@ -1,4 +1,4 @@
-import {useState,type FormEvent} from 'react'
+import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {Router,Copy,ShieldCheck,Terminal,ArrowRight} from 'lucide-react'
 type Request=<T>(path:string,payload?:object)=>Promise<T>
 type Generated={script:string;manual?:boolean}
@@ -6,6 +6,8 @@ export function Onboarding({request,done,logout,editing=false}:{request:Request;
  const [url,setURL]=useState('https://'),[source,setSource]=useState(/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname)?location.hostname:''),[ca,setCA]=useState('')
  const [username,setUsername]=useState('jekitik'),[password,setPassword]=useState(''),[mode,setMode]=useState<'generate'|'manual'>('manual')
  const [script,setScript]=useState(''),[ready,setReady]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[copied,setCopied]=useState(false),[restart,setRestart]=useState(false)
+ const urlEdited=useRef(false)
+ useEffect(()=>{let live=true;request<{url:string}>('onboarding/defaults').then(v=>{if(live&&!urlEdited.current&&v.url)setURL(current=>current==='https://'?v.url:current)}).catch(()=>{});return()=>{live=false}},[request])
  function changed(){setScript('');setReady(false);setRestart(false);setCopied(false)}
  async function generate(e:FormEvent){e.preventDefault();setBusy(true);setError('');changed();try{
   const v=await request<Generated>('onboarding/generate',{URL:url,Source:source,Username:username,CA:ca,...(mode==='manual'?{Password:password}:{})})
@@ -17,7 +19,7 @@ export function Onboarding({request,done,logout,editing=false}:{request:Request;
  }catch(e){setError(e instanceof Error?e.message:'Falha na conexão.')}finally{setBusy(false)}}
  async function copy(){try{await navigator.clipboard.writeText(script);setCopied(true)}catch{setError('Selecione o script e copie manualmente.')}}
  return <section className="card onboarding"><div className="card-heading"><span className="tile blue"><Router/></span><div><h1>{editing?'Alterar conexão MikroTik':'Conectar ao MikroTik'}</h1><p>REST HTTPS com conta dedicada e validação de certificado.</p></div></div>
- <form onSubmit={generate}><label>URL REST HTTPS do MikroTik (inclua a porta, se diferente de 443)<input value={url} onChange={e=>{setURL(e.target.value);changed()}} required placeholder="https://router.exemplo.local:8443" type="url"/></label>
+ <form onSubmit={generate}><label>URL REST HTTPS do MikroTik (inclua a porta, se diferente de 443)<input value={url} onChange={e=>{urlEdited.current=true;setURL(e.target.value);changed()}} required placeholder="https://router.exemplo.local:8443" type="url"/></label>
  <label>IPv4 de origem do container<input value={source} onChange={e=>{setSource(e.target.value);changed()}} required placeholder="192.168.88.10"/></label>
  <label>Usuário REST dedicado<input value={username} onChange={e=>{setUsername(e.target.value);changed()}} required minLength={3} maxLength={24} pattern="[A-Za-z0-9][A-Za-z0-9_.-]{2,23}" autoComplete="off"/></label>
  <label>Modo de configuração<select value={mode} onChange={e=>{setMode(e.target.value==='manual'?'manual':'generate');setPassword('');changed()}}><option value="manual">Usar conta dedicada já provisionada</option><option value="generate">Gerar script de criação de conta</option></select></label>
