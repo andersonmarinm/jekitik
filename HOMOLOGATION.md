@@ -187,3 +187,7 @@ A candidata corretiva R11 está publicada nas duas arquiteturas. O catálogo pri
 ## R12 publicada para homologação
 
 A candidata R12 com HTTPS 443 e filtragem DNS foi publicada nas duas arquiteturas. Catálogo principal permanece R10 até aceite físico. [YAML independente](deploy/apps/jekitik-v46-r12-test.yaml) · [Evidências, digests e pendências](R12-IMPLEMENTATION.md) · [Guia de filtragem](DNS-FILTERING-GUIDE.md). Preserve R11 e não altere DHCP antes de validar clientes de laboratório. Próxima revisão R13: tráfego WAN real e consultas por aplicativo na Dashboard.
+
+## R13 publicada para homologação
+
+A candidata R13 com Dashboard WAN e ranking DNS real foi publicada para ARM64 e AMD64. [YAML independente](deploy/apps/jekitik-v46-r13-test.yaml) · [Evidências e digests](R13-IMPLEMENTATION.md) · [Pendências](R13-PENDING-TASKS.md). Catálogo principal preservado até homologação e autorização. Preserve R12; teste WAN e DNS com clientes autorizados antes de alterar DHCP.
