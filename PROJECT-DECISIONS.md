@@ -43,3 +43,7 @@ Utilizar resolvedor encaminhador próprio integrado em Go, serviço inicialmente
 ## 09/12/2026 — revisão técnica atual R10
 
 Publicação OCI confirmada; R10 promovida como revisão atual, mantendo V1.0 Beta1. R9 preservada para rollback. Homologação física pendente; serviço DNS inicialmente desativado. Ver R10-IMPLEMENTATION.md.
+
+## R11 — portas padrão e privilégio mínimo
+
+DNS 53/UDP e TCP, HTTP 80 e administração HTTPS 8443 mantidos. Resolver a abertura na imagem OCI, sem NAT obrigatório. Candidata com CAP_NET_BIND_SERVICE e diagnóstico; promover apenas após publicação, homologação e autorização.

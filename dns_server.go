@@ -18,6 +18,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/miekg/dns"
@@ -231,7 +232,43 @@ func (s *dnsResolver) load(ctx context.Context) error {
 		return e
 	}
 	e = s.configure(ctx, c, false)
+	for _, delay := range []time.Duration{time.Second, 2 * time.Second, 4 * time.Second} {
+		if !errors.Is(e, syscall.EADDRNOTAVAIL) {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(delay):
+		}
+		e = s.configure(ctx, c, false)
+	}
+	if e == nil && c.Mode != "disabled" {
+		desired, _, err := s.desiredConfig()
+		if err == nil {
+			d, _ := json.Marshal(desired)
+			a, _ := json.Marshal(c)
+			if string(d) == string(a) {
+				_ = s.recordAttempt(ctx, nil)
+			}
+		}
+	}
 	if e != nil {
+		// Preserve a pending desired configuration and its original error.
+		desired, attempt, err := s.desiredConfig()
+		if err == nil && desired.Mode == c.Mode && attempt.Code != "pending" && attempt.Error == "" && c.Mode != "disabled" {
+			var raw string
+			if s.db.QueryRow("SELECT document FROM dns_service_desired WHERE id=1").Scan(&raw) == nil {
+				d, _ := json.Marshal(desired)
+				a, _ := json.Marshal(c)
+				if string(d) == string(a) {
+					_ = s.recordAttempt(ctx, e)
+				}
+			} else if s.saveDesired(ctx, c, "startup") == nil {
+				_ = s.recordAttempt(ctx, e)
+			}
+		}
+
 		s.current.Store(&resolverState{Config: c})
 		s.failure.Store(true)
 	}
@@ -240,6 +277,9 @@ func (s *dnsResolver) load(ctx context.Context) error {
 func (s *dnsResolver) configure(ctx context.Context, c resolverConfig, persist bool, actors ...string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.configureLocked(ctx, c, persist, actors...)
+}
+func (s *dnsResolver) configureLocked(ctx context.Context, c resolverConfig, persist bool, actors ...string) error {
 	ip, _ := netip.ParseAddr(s.bind)
 	c, acl, e := validateResolver(c, ip)
 	if e != nil {
@@ -327,20 +367,20 @@ func (s *dnsResolver) refreshRulesLocked(ctx context.Context) error {
 }
 func (s *dnsResolver) start() error {
 	addr := net.JoinHostPort(s.bind, s.port)
-	u, e := net.ListenPacket("udp", addr)
+	u, e := dnsListenPacket("udp", addr)
 	if e != nil {
-		return errors.New("não foi possível abrir UDP DNS; confira IP e permissões")
+		return fmt.Errorf("UDP DNS %s: %w", addr, e)
 	}
-	t, e := net.Listen("tcp", addr)
+	t, e := dnsListen("tcp", addr)
 	if e != nil {
 		u.Close()
-		return errors.New("não foi possível abrir TCP DNS")
+		return fmt.Errorf("TCP DNS %s: %w", addr, e)
 	}
-	h, e := net.Listen("tcp", net.JoinHostPort(s.bind, s.noticePort))
+	h, e := dnsListen("tcp", net.JoinHostPort(s.bind, s.noticePort))
 	if e != nil {
 		u.Close()
 		t.Close()
-		return errors.New("não foi possível abrir HTTP de aviso")
+		return fmt.Errorf("HTTP aviso %s: %w", net.JoinHostPort(s.bind, s.noticePort), e)
 	}
 	// Bound DNS and HTTP TCP connections and wait for DNS servers to enter serving state.
 	readyUDP, readyTCP := make(chan struct{}), make(chan struct{})
@@ -904,20 +944,19 @@ func (a *application) dnsService(w http.ResponseWriter, r *http.Request) {
 			respond(w, 400, map[string]string{"error": "Confirme a alteração do serviço DNS."})
 			return
 		}
-		if e := s.configure(r.Context(), in.Config, true, a.username(r)); e != nil {
+		if e := s.applyDesired(r.Context(), in.Config, a.username(r)); e != nil {
 			respond(w, 400, map[string]string{"error": e.Error()})
 			return
 		}
 	}
-	st := s.current.Load()
-	c := defaultResolverConfig()
-	if st != nil {
-		c = st.Config
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	status, e := s.statusLocked()
+	if e != nil {
+		dnsError(w)
+		return
 	}
-	s.cacheMu.Lock()
-	n := len(s.cache)
-	s.cacheMu.Unlock()
-	respond(w, 200, map[string]any{"config": c, "bind": s.bind, "port": s.port, "noticePort": s.noticePort, "live": s.live.Load(), "cacheEntries": n, "dropped": s.dropped.Load(), "policyHealthy": !s.failure.Load()})
+	respond(w, 200, status)
 }
 func (a *application) dnsEvents(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {

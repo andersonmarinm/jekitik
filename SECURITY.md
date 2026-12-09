@@ -37,3 +37,7 @@ A PWA usa cache de caminhos públicos selecionados e exclui as APIs autenticadas
 ## R10 — segurança do resolvedor
 
 O DNS inicia desativado. A escuta é em IP privado explícito, ACL RFC1918/ULA (loopback permitido para laboratório), encaminhadores aprovados, limites de 500 consultas/s agregadas e 32 operações simultâneas, 32 conexões por listener TCP/HTTP, timeout e limite UDP 1232. O aviso não contém autenticação administrativa, solicitações de credenciais ou scripts arbitrários. Não valida DNSSEC localmente (AD removido). Logs DNS contêm dados potencialmente sensíveis: acesso administrativo, limite de 20.000 eventos, 1–30 dias, expiração periódica e exclusão; backups exigem política própria. A fila pode descartar eventos sob carga e registra contador de descarte. A implantação física ainda deve validar isolamento, origem, disponibilidade, bind e firewall; não há promessa de bloqueio absoluto.
+
+## R11 — privilégio mínimo de bind
+
+O binário OCI recebe apenas CAP_NET_BIND_SERVICE no conjunto permitted; habilitação efetiva temporária na thread de bind, restauração imediata. Não amplia UID/GID, não exige privileged, NAT ou alterações globais do RouterOS. Sem capability, a tentativa ordinária retorna erro. O transporte da xattr e bounding set no RouterOS ainda precisam ser verificados. O CI exige threshold 1024 e bounding set mínimo. Diagnóstico autenticado e relatório sem segredos.

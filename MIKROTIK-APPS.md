@@ -95,3 +95,7 @@ Consulte o [manual de instalação, segurança e recuperação R7](docs/R7-MULTI
 ## V4.6 R10 — portas DNS e aviso
 
 O YAML independente [jekitik-v46-r10-test.yaml](deploy/apps/jekitik-v46-r10-test.yaml) mantém LAN externa, UID 65532, volume e segredos; usa expose para 8443/tcp, 53/tcp, 53/udp e 80/tcp. Não configura ports nem NAT de publicação. O resolver fica desativado até configuração autenticada. Use IP estável e ACL de clientes; o bind às portas baixas no RouterOS ainda requer teste físico. O esquema oficial RouterOS 7.26 distingue expose de ports e documenta o sufixo /udp: https://manual.mikrotik.com/docs/containers/apps/. O campo web setup é informativo e deve ser conferido no Apps. Preserve a instalação R9 existente e seus volumes até homologar a R10.
+
+## R11 — capability específica
+
+A candidata mantém UID 65532 e portas 53 UDP/TCP, 80 TCP e 8443 TCP. A imagem tenta transportar somente CAP_NET_BIND_SERVICE em xattr do executável; é obrigatório verificar preservação pelo importador RouterOS. Não usar privileged=yes, root permanente ou NAT como alternativa silenciosa. YAML de bancada separado; R10 preservada.

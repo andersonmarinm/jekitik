@@ -86,3 +86,7 @@ Utilize [jekitik-v46-r10-test.yaml](deploy/apps/jekitik-v46-r10-test.yaml) somen
 7. Rollback: restaurar lista DNS anterior, renovar clientes de laboratório, verificar resolução e só então desativar serviço. Preserve volume e segredos; não suponha compatibilidade retroativa do DB sem backup.
 
 Detalhes e limitações: [R10-IMPLEMENTATION.md](R10-IMPLEMENTATION.md).
+
+## R11 — instalação de laboratório
+
+Após publicação e digest, usar [YAML R11](deploy/apps/jekitik-v46-r11-test.yaml). Não mudar portas padrão, usuário ou modo privilegiado. Filtro DNS → Servidor DNS → Serviço → Monitoramento → salvar; se falhar, Diagnóstico → Testar portas e permissões → copiar relatório técnico. Configuração desejada preservada; retry explícito. Não alterar DHCP até testar DNS UDP/TCP e aviso HTTP. Ver [R11-IMPLEMENTATION.md](R11-IMPLEMENTATION.md).

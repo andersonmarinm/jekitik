@@ -19,6 +19,8 @@ COPY internal/ui/ui.go internal/ui/
 COPY --from=frontend /src/internal/ui/dist/ internal/ui/dist/
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /jekitik .
 
+RUN apt-get update && apt-get install -y --no-install-recommends libcap2-bin && rm -rf /var/lib/apt/lists/* \
+ && setcap cap_net_bind_service=p /jekitik && getcap /jekitik
 RUN mkdir -p /volume/data && touch /volume/data/.keep
 
 FROM scratch

@@ -179,3 +179,7 @@ No DEV-01, Go 1.26.11, 48 testes/subtestes passaram com race detector, um ignora
 - Fonte: `039b5667e30e8041582deb18a8803d814ff7c8a4`; [CI aprovado](https://github.com/andersonmarinm/jekitik/actions/runs/48299214607).
 - Conferência independente no GHCR: digests, revisão de origem, UID/GID 65532, portas 53 TCP/UDP, 80 TCP, 8443 TCP. R9 permanece disponível, índice `sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8`.
 - Catálogo principal R10; auto-update desabilitado. DNS desativado inicialmente. Nenhum roteador alterado. Homologação física e funcionalidades avançadas permanecem pendentes.
+
+## R11 — ensaio restritivo de software
+
+DEV-01: EACCES nas portas baixas sem capability, altas disponíveis; com xattr e bounding set mínimo, UID/GID 65532 e CapEff=0 fora do bind, consultas DNS UDP/TCP 53 permitidas/bloqueadas e HTTP 80, persistência após restart. Não equivale a homologação física Munich. R10 mantida, nenhuma alteração no roteador. Ver R11-IMPLEMENTATION.md.

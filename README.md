@@ -174,3 +174,7 @@ Consulte o [manual de instalação, segurança e recuperação R7](docs/R7-MULTI
 ## V4.6 R10 — servidor DNS próprio (candidata de bancada)
 
 A R10 implementa o resolvedor UDP/TCP 53, monitoramento, cache, encaminhamento condicional, políticas globais e por CIDR, página HTTP de aviso e histórico de consultas efetivamente recebidas. Serviço desativado por padrão. A R10 está no catálogo principal; a R9 permanece disponível para recuperação. Consulte [implementação e limitações R10](R10-IMPLEMENTATION.md) e [manual de implantação](INSTALLATION.md). Publicação e digest conferidos. Homologação física ainda pendente.
+
+## V4.6 R11 — candidata corretiva
+
+Correção de bind privilegiado com capability mínima, configuração DNS desejada persistente e diagnóstico detalhado. Portas padrão preservadas. Teste Linux restritivo aprovado; RouterOS físico ainda pendente. Catálogo operacional R10 preservado. Consulte [R11-IMPLEMENTATION.md](R11-IMPLEMENTATION.md).

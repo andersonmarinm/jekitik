@@ -112,3 +112,10 @@ Publicação R9 confirmada: CI 48291491165, fonte 672993a1f306b8e3df990487078502
 - Fonte: `039b5667e30e8041582deb18a8803d814ff7c8a4`; [CI aprovado](https://github.com/andersonmarinm/jekitik/actions/runs/48299214607).
 - Conferência independente no GHCR: digests, revisão de origem, UID/GID 65532, portas 53 TCP/UDP, 80 TCP, 8443 TCP. R9 permanece disponível, índice `sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8`.
 - Catálogo principal R10; auto-update desabilitado. DNS desativado inicialmente. Nenhum roteador alterado. Homologação física e funcionalidades avançadas permanecem pendentes.
+
+## V4.6 R11 — candidata corretiva DNS
+
+- CAP_NET_BIND_SERVICE permitted no binário, bit efetivo somente durante bind; sem root permanente ou NAT.
+- Configuração desejada persistente, última aplicada independente, erro original do kernel e retry.
+- Diagnóstico de portas, capabilities, upstreams, estado e relatório; confirmação integrada.
+- Linux restritivo: EACCES reproduzido e corrigido, UDP/TCP 53, HTTP 80 e restart aprovados. Ensaio físico e OCI pendentes.

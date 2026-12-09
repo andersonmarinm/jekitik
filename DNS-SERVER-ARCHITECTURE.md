@@ -27,3 +27,7 @@ Referências: https://manual.mikrotik.com/docs/network-management/dns/ ; https:/
 Resolvedor e aviso HTTP implementados, testados em loopback no DEV-01, configuração e regras persistentes, ACL, cache, eventos e prévia DHCPv4. A implementação suporta um IP de escuta por instância, com IPv6 dual-stack ainda pendente; encaminhadores UDP/TCP explicitamente configurados. Escopo IP/CIDR inicial, sem atribuição persistente a dispositivo. Não valida DNSSEC localmente nem intercepta HTTPS. [Matriz da entrega](R10-IMPLEMENTATION.md). A arquitetura completa continua como objetivo, não como declaração de homologação.
 
 A primeira implementação R10 foi publicada e seus digests foram verificados. O catálogo principal aponta para R10, sem ativação automática do DNS. A arquitetura completa continua como objetivo; consultar a matriz de pendências em R10-IMPLEMENTATION.md.
+
+## R11 — compatibilidade de bind
+
+Portas padrão imutáveis no fluxo universal. Capability mínima candidata, configuração desejada e aplicada separadas, diagnóstico de errno e retry. Linux restritivo aprovado, ambiente físico ainda não comprovado. Ver R11-IMPLEMENTATION.md.

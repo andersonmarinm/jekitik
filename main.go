@@ -199,6 +199,7 @@ func openDatabase(dir string) (*sql.DB, error) {
  CREATE TRIGGER IF NOT EXISTS sync_retention AFTER INSERT ON sync_runs BEGIN DELETE FROM sync_runs WHERE id <= NEW.id-120; END;
  CREATE TABLE IF NOT EXISTS monitored_interfaces (name TEXT PRIMARY KEY, enabled INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS dns_service_audit(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, actor TEXT NOT NULL, prior TEXT NOT NULL, desired TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS dns_service_desired(id INTEGER PRIMARY KEY CHECK(id=1), document TEXT NOT NULL, attempt_at INTEGER NOT NULL, error TEXT NOT NULL, code TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS dns_service_config(id INTEGER PRIMARY KEY CHECK(id=1), document TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS dns_query_events(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, client TEXT NOT NULL, domain TEXT NOT NULL, app TEXT NOT NULL, category TEXT NOT NULL, qtype TEXT NOT NULL, decision TEXT NOT NULL, policy TEXT NOT NULL, rcode INTEGER NOT NULL, latency INTEGER NOT NULL, cached INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS dns_query_at ON dns_query_events(at);
@@ -266,6 +267,7 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/dns/deployment", a.admin(a.dnsDeployment))
 	mux.HandleFunc("GET /api/dns/service", a.admin(a.dnsService))
 	mux.HandleFunc("POST /api/dns/service", a.admin(a.dnsService))
+	mux.HandleFunc("POST /api/dns/diagnostics", a.admin(a.dnsDiagnostics))
 	mux.HandleFunc("GET /api/dns/events", a.admin(a.dnsEvents))
 	mux.HandleFunc("POST /api/dns/events", a.admin(a.dnsEvents))
 	mux.HandleFunc("GET /api/dns", a.admin(a.dnsOverview))

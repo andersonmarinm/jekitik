@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_beta:
-        description: Publicar candidata 1.0.0-beta.1-v4.6-r10 no GHCR
+        description: Publicar candidata 1.0.0-beta.1-v4.6-r11 no GHCR
         type: boolean
         default: false
 permissions:
@@ -33,6 +33,14 @@ jobs:
       - run: go mod verify
       - run: go vet ./...
       - run: go test -race ./...
+      - name: Validar portas privilegiadas em Linux isolado
+        run: |
+          w=$(mktemp -d /var/tmp/jekitik-cap.XXXXXX)
+          trap 'sudo rm -rf "$w"' EXIT
+          chmod 755 "$w"
+          CGO_ENABLED=0 go build -o "$w/jekitik" .
+          sudo setcap cap_net_bind_service=p "$w/jekitik"
+          sudo unshare -n bash -c 'ip link set lo up; python3 "$1" "$2"' bash "$PWD/deploy/test-restricted-linux.py" "$w"
       - name: Preparar Chrome for Testing
         run: |
           endpoint=https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json
@@ -69,12 +77,12 @@ jobs:
       - run: bash deploy/smoke-oci.sh jekitik:ci
 
   publish:
-    if: github.ref == 'refs/heads/release/v4.6-r10' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_beta))
+    if: github.ref == 'refs/heads/release/v4.6-r11' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_beta))
     needs: [verify, image]
     runs-on: ubuntu-24.04
     environment: ghcr-beta
     concurrency:
-      group: publish-jekitik-v46-r10
+      group: publish-jekitik-v46-r11
       cancel-in-progress: false
     permissions:
       contents: read
@@ -100,14 +108,14 @@ jobs:
           repo = os.environ["IMAGE"].removeprefix("ghcr.io/")
           with urllib.request.urlopen("https://ghcr.io/token?service=ghcr.io&scope=repository:"+repo+":pull", timeout=20) as response:
               token = json.load(response)["token"]
-          req = urllib.request.Request("https://ghcr.io/v2/"+repo+"/manifests/1.0.0-beta.1-v4.6-r10", headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json"})
+          req = urllib.request.Request("https://ghcr.io/v2/"+repo+"/manifests/1.0.0-beta.1-v4.6-r11", headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json"})
           try:
               with urllib.request.urlopen(req, timeout=20):
-                  raise SystemExit("Tag R10 já existe; use uma nova revisão, sem sobrescrever.")
+                  raise SystemExit("Tag R11 já existe; use uma nova revisão, sem sobrescrever.")
           except urllib.error.HTTPError as e:
               if e.code != 404:
                   raise
-              print("Tag R10 ainda não publicada; publicação autorizada.")
+              print("Tag R11 ainda não publicada; publicação autorizada.")
           PY
       - id: publish
         uses: docker/build-push-action@v6
@@ -121,7 +129,7 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.licenses=GPL-3.0-only
-          tags: ${{ steps.name.outputs.image }}:1.0.0-beta.1-v4.6-r10
+          tags: ${{ steps.name.outputs.image }}:1.0.0-beta.1-v4.6-r11
       - name: Identificar digest e código-fonte
         env:
           IMAGE: ${{ steps.name.outputs.image }}
