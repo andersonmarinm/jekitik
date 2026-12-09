@@ -25,6 +25,7 @@ var errTransportTLS = errors.New("identidade TLS não confirmada")
 
 // All transports are restricted to the fixed inventory paths and safe property names.
 var readPaths = map[string]bool{
+	"/rest/ip/dns/cache": true,
 	"/rest/system/resource": true, "/rest/system/identity": true,
 	"/rest/interface": true, "/rest/interface/vlan": true,
 	"/rest/ip/address": true, "/rest/ipv6/address": true,

@@ -87,3 +87,9 @@ O diagnóstico discrimina falhas de transporte, TLS, DNS, timeout e status HTTP.
 ## V3.9 R1
 
 Dashboard de inventário, anel interativo, dispositivos recentes, navegação inferior, instalação PWA, cache estático versionado e fuso de horários configurável.
+
+## V4.6 R9 — incremento em desenvolvimento (V1.0 Beta1)
+
+- Base OUI local MA-L/MA-M/MA-S e evidências, filtros de inventário e personalização de modelo/observações.
+- DNS: coleta manual de cache, catálogo local, histórico limitado, políticas persistentes e simulação; nenhuma escrita no RouterOS.
+- Sem homologação física ou publicação OCI R9 neste incremento.

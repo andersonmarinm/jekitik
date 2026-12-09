@@ -1,5 +1,15 @@
-# Políticas DNS
+# DNS R9 — fundação funcional (candidata, não homologada)
 
-Planejamento da fase 5. A precedência proposta é exceção explícita no escopo, bloqueios manuais, listas diretas e categorias habilitadas. A política efetiva será consultada antes de servir uma resposta em cache. Uma permissão DNS não altera o estado do firewall.
+Coleta manual autenticada de `/ip/dns/cache/print` (REST: GET /rest/ip/dns/cache) através do transporte configurado, somente a propriedade name. Não ativa logging, não limpa cache, não modifica DNS, DHCP, NAT nem firewall. Cache contém nomes resolvidos pelo próprio roteador e por clientes; não é contagem de consultas, nem origem de clientes. Domínios podem estar ausentes devido a TTL, DNS externo, DoH/DoT/DoQ, VPN, cache dos clientes ou indisponibilidade. Nenhuma métrica de consultas ou bloqueios é inferida. Referência: https://manual.mikrotik.com/docs/network-management/dns/
 
-As categorias oficiais são Jogos de azar, Jogos online, Redes sociais, Streaming, Webmail, Conteúdo adulto e Malware e phishing. Consultas DNS medem resoluções observadas. VPNs e DNS criptografado podem contornar o filtro DNS. A contingência deve funcionar sem o container.
+A coleta exige confirmação administrativa. SQLite armazena até 30 amostras de até 10.000 nomes distintos e 2 MiB cada; expiração de sete dias executada na coleta e abertura do módulo (não é limpeza contínua enquanto o portal está parado). Exclusão de histórico disponível; backups antigos e páginas livres SQLite exigem política de retenção própria. O histórico contém nomes potencialmente sensíveis. Não enviar ao GitHub ou terceiros. Não atribui IP nem dispositivo.
+
+Catálogo inicial curado localmente, classificação ASCII/punycode por limite de subdomínio e maior sufixo; não considera CDN genérica como aplicativo. Classificações são aproximações, não provas de uso. Ranking e rosca representam apenas domínios distintos no cache. Dados sem amostra ficam indisponíveis.
+
+Políticas locais persistentes (até 1000): domínio exato, sufixo, aplicativo e categoria. Precedência determinística: qualquer permissão explícita correspondente vence bloqueios; sem regra, permite na simulação. Remover regra é reversão local; histórico de até 1000 alterações registra ator, regra anterior e decisão. Dry Run de um domínio lista decisão e correspondências; nenhuma regra é aplicada ao RouterOS. Não promete granularidade por cliente. Categorias sem catálogo são apenas rótulos.
+
+## Próximas etapas
+- Captura autorizada de eventos DNS reais, atribuição quando disponível, retenção configurável e expiração periódica.
+- Resolvedor dedicado opt-in para granularidade por cliente/SSID/VLAN, com contingência independente. DNS Static/NXDOMAIN e Adlists são mecanismos globais do RouterOS, com impacto no cache e potencial de falsos positivos; não utilizar como filtro por dispositivo.
+- Catálogo editável, listas externas licenciadas com limites e rollback, auditoria consultável, testes físicos e de carga.
+- Aplicação real separada, aprovação, backup, objetos próprios e rollback; nunca interceptar TLS ou alterar DNS global automaticamente.

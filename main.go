@@ -191,6 +191,9 @@ func openDatabase(dir string) (*sql.DB, error) {
  CREATE TABLE IF NOT EXISTS sync_runs (id INTEGER PRIMARY KEY, report TEXT NOT NULL);
  CREATE TRIGGER IF NOT EXISTS sync_retention AFTER INSERT ON sync_runs BEGIN DELETE FROM sync_runs WHERE id <= NEW.id-120; END;
  CREATE TABLE IF NOT EXISTS monitored_interfaces (name TEXT PRIMARY KEY, enabled INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS dns_snapshots (id INTEGER PRIMARY KEY, observed INTEGER NOT NULL, domains TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS dns_rules (kind TEXT NOT NULL, target TEXT NOT NULL, decision TEXT NOT NULL CHECK(decision IN ('allow','block')), PRIMARY KEY(kind,target));
+ CREATE TABLE IF NOT EXISTS dns_audit (id INTEGER PRIMARY KEY, created INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, prior TEXT NOT NULL, desired TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS access_history (
   id TEXT NOT NULL, device_id TEXT NOT NULL REFERENCES device_identity(id),
   desired TEXT NOT NULL CHECK(desired IN ('allow','block','default')),
@@ -248,6 +251,11 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/onboarding/reset", a.admin(a.resetOnboarding))
 	mux.HandleFunc("POST /api/onboarding/generate", a.admin(a.generateOnboarding))
 	mux.HandleFunc("POST /api/onboarding/connect", a.admin(a.connectOnboarding))
+	mux.HandleFunc("GET /api/dns", a.admin(a.dnsOverview))
+	mux.HandleFunc("POST /api/dns/collect", a.admin(a.dnsCollect))
+	mux.HandleFunc("POST /api/dns/rules", a.admin(a.dnsRuleChange))
+	mux.HandleFunc("POST /api/dns/simulate", a.admin(a.dnsSimulate))
+	mux.HandleFunc("POST /api/dns/clear", a.admin(a.dnsClear))
 	mux.HandleFunc("GET /api/schedules", a.admin(a.schedules))
 	mux.HandleFunc("POST /api/schedules", a.admin(a.schedules))
 	mux.HandleFunc("GET /api/protections", a.admin(a.protectionSettings))

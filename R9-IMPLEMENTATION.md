@@ -53,3 +53,11 @@
 - Atualizar README, CHANGELOG, INSTALLATION, manual MikroTik Apps, segurança, dispositivos, DNS e matriz de testes.
 - **Não apontar YAML de instalação para tag R9 até que a tag OCI correspondente esteja publicada e o digest confirmado.**
 - Não alterar produção nem declarar conclusão, homologação ou publicação sem resultados verificáveis.
+
+## Incremento de código R9 — primeira entrega parcial
+
+- API nativa e 8728 já constavam na branch auditada, com consentimento desmarcado; não alterados.
+- OUI local fornecido pelo administrador: maior prefixo MA-S/MA-M/MA-L, rejeição de conflitos e MAC privado, evidência do titular da interface. Arquivos opcionais JEKITIK_OUI_CSV, JEKITIK_OUI_MAM_CSV, JEKITIK_OUI_MAS_CSV. Não distribui base IEEE sem validação de licença; atualização automática e normalização de marcas pendentes.
+- Inventário: filtros fabricante/categoria/VLAN, novos ícones, modelo e observações manuais preservados; sem varredura adicional.
+- DNS: coleta explícita do cache por transporte existente, snapshots SQLite limitados, classificação local, gráfico por categoria, ranking de aplicativos por domínios, políticas persistentes e Dry Run por domínio, sem bloqueio real. Ver DNS-POLICIES.md.
+- A R9 ainda é parcial: CI, ensaio físico, publicação, YAML final, fontes DNS reais, listas externas e outras prioridades não estão concluídos. O fluxo de publicação continua desabilitado nesta branch até consolidar o aceite.
