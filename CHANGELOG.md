@@ -119,3 +119,5 @@ Publicação R9 confirmada: CI 48291491165, fonte 672993a1f306b8e3df990487078502
 - Configuração desejada persistente, última aplicada independente, erro original do kernel e retry.
 - Diagnóstico de portas, capabilities, upstreams, estado e relatório; confirmação integrada.
 - Linux restritivo: EACCES reproduzido e corrigido, UDP/TCP 53, HTTP 80 e restart aprovados. Ensaio físico e OCI pendentes.
+
+R11: correção do smoke OCI após reinicialização — redescoberta da porta HTTPS efêmera, reautenticação, verificação explícita de persistência e listeners e logs de erro. Sem alterações no resolvedor ou requisitos de segurança.

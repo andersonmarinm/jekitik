@@ -21,3 +21,7 @@ Filtro DNS → Servidor DNS → Diagnóstico: UID/GID, CapEff/CapPrm/CapBnd/NoNe
 
 ## Instalação de bancada
 Usar deploy/apps/jekitik-v46-r11-test.yaml após comprovar CI e digest. Mantém UID 65532, descrição, web setup, portas 53 UDP/TCP, 80 TCP, 8443 TCP, placeholders, segredos e volume. Não substituir R10 até backup e aprovação. Não mudar DHCP, firewall ou RouterOS global. Configurar monitoramento, testar portas e copiar relatório. Testar DNS e página HTTP em clientes de laboratório. Se permission denied, capability ausente/ineficaz ou endereço inválido, não contornar com root/NAT; registrar evidência e manter R10. Confirmar origem, rollback e reinício. Homologação física via Arthur GPT depende de aprovação administrativa; não realizada nesta entrega.
+
+## Correção do pipeline — execução 48309855729
+
+Verify aprovado, inclusive Linux restritivo; builds das duas arquiteturas concluídos. O smoke OCI falhou ao consultar HTTPS após reinício, com conexão recusada na porta temporária 32768. A hipótese é reutilização do mapeamento efêmero anterior; o log não comprovou a causa exata. O teste agora redescobre a porta atual, aguarda a API, autentica novamente e exige que configuração aplicada, modo monitor e os três listeners estejam ativos. Diagnósticos de falha incluem estado do container e logs limitados, sem variáveis de ambiente. Fail-fast desativado para obter evidências independentes de ambas as arquiteturas. Nenhum requisito de capability ou threshold foi relaxado. Nova publicação somente se todos os testes passarem.

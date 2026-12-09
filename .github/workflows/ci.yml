@@ -61,6 +61,7 @@ jobs:
   image:
     needs: verify
     strategy:
+      fail-fast: false
       matrix:
         include:
           - platform: linux/amd64
