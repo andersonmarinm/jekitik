@@ -1,12 +1,29 @@
 # MikroTik Apps
 
-**Configuração obrigatória após instalar:** a definição YAML não cria a conta REST nem configura automaticamente o leitor RouterOS. Crie `jekitik` no grupo dedicado `jekitik-read` (`read,api,rest-api`), escolha uma senha exclusiva e configure a URL HTTPS, o usuário e o arquivo de senha conforme o [passo a passo do README](README.md#configuração-obrigatória--rest-api-do-mikrotik). O segredo `bootstrap` serve apenas para criar o administrador do portal, não para autenticação REST. O catálogo inclui o pré-requisito no campo `descr` e em comentários YAML; comentários podem não aparecer no WinBox.
+**Configuração manual REST legada:** a definição YAML não cria a conta REST nem configura automaticamente o leitor RouterOS. Crie `jekitik` no grupo dedicado `jekitik-read` (`read,api,rest-api`), escolha uma senha exclusiva e configure a URL HTTPS, o usuário e o arquivo de senha conforme o [passo a passo do README](README.md#configuração-obrigatória--rest-api-do-mikrotik). O segredo `bootstrap` serve apenas para criar o administrador do portal, não para autenticação REST. O catálogo inclui o pré-requisito no campo `descr` e em comentários YAML; comentários podem não aparecer no WinBox.
 
 ## Novo assistente de primeiro acesso (em homologação)
 
 ![Guia visual do novo fluxo de instalação JekiTik](docs/images/installation-flow.svg)
 
-O fluxo preferencial após a homologação será criar o administrador no portal, gerar o script personalizado, executá-lo na RB e testar a conexão. Consulte o [manual de instalação](INSTALLATION.md#novo-fluxo-de-instalação-pelo-portal-em-homologação). A imagem OCI atual não contém o assistente; utilize a configuração manual acima até a atualização do catálogo.
+O fluxo preferencial após a homologação será criar o administrador no portal, gerar o script personalizado, executá-lo na RB e testar a conexão. Consulte o [manual de instalação](INSTALLATION.md#novo-fluxo-de-instalação-pelo-portal-em-homologação). A R8 publicada contém o assistente multiprotocolo; R9 em preparação. A configuração REST manual permanece alternativa.
+
+## Assistente multiprotocolo — instalação de teste
+
+**R8 publicada; R9 em desenvolvimento.** A imagem R8 tem API nativa selecionada inicialmente. A R9 acrescenta a fundação DNS e melhorias de identificação, ainda sujeitas à validação. Não utilizar o YAML R9 antes de verificar sua publicação e digest.
+
+1. Instale o App em bancada independente, com rede e volume próprios.
+2. Abra o portal HTTPS, confira sua identidade e crie o administrador com o segredo bootstrap.
+3. Confirme o IP privado do RouterOS e o IP de origem do container (sugeridos pelos placeholders do Apps), usuário dedicado e porta. O padrão para novas instalações é API nativa TCP 8728; o aceite de rede isolada começa desmarcado.
+4. Use API sem TLS somente em segmento privado comprovadamente isolado, protegido por firewall, nunca na WAN. Para comunicação criptografada, escolha SSH, API-SSL ou REST HTTPS. Cada protocolo apresenta apenas seus campos pertinentes.
+5. Gere o script personalizado de leitura ou selecione conta dedicada existente. O script verifica serviço, porta, origens permitidas e conflitos; não habilita serviços nem altera firewall. Execute no Terminal somente após a revisão administrativa.
+6. Teste a conexão, valide as consultas, reinicie somente o container se solicitado e selecione as interfaces monitoradas.
+
+Preserve /data, bootstrap e config-key. Credenciais são independentes da senha de administrador do portal; não compartilhe o script. Não mude automaticamente protocolos de instalações existentes.
+
+O diagrama anterior em `docs/images/installation-flow.svg` representa o fluxo REST legado, não uma captura do assistente atual.
+
+[Multiprotocolo](docs/R7-MULTIPROTOCOLO.md) · [DNS e simulação](DNS-POLICIES.md) · [Matriz R9](R9-IMPLEMENTATION.md)
 
 ## Situação após a atualização manual do RB5009
 

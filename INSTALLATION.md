@@ -1,27 +1,21 @@
 # Instalação e empacotamento
 
-## Novo fluxo de instalação pelo portal (em homologação)
+## Assistente multiprotocolo — instalação de teste
 
-> **Em homologação:** o novo assistente está implementado na [candidata de desenvolvimento (PR #2)](https://github.com/andersonmarinm/jekitik/pull/2). A imagem OCI distribuída atualmente ainda é a V3.9 R1 e requer a configuração manual descrita no [README](README.md#configuração-obrigatória--rest-api-do-mikrotik). Não procure o assistente nessa imagem até a publicação de uma revisão homologada.
+**R8 publicada; R9 em desenvolvimento.** A imagem R8 tem API nativa selecionada inicialmente. A R9 acrescenta a fundação DNS e melhorias de identificação, ainda sujeitas à validação. Não utilizar o YAML R9 antes de verificar sua publicação e digest.
 
-![Guia visual: instalar o App, criar administrador, gerar script personalizado, colar no terminal RouterOS, testar REST HTTPS e selecionar interfaces](docs/images/installation-flow.svg)
+1. Instale o App em bancada independente, com rede e volume próprios.
+2. Abra o portal HTTPS, confira sua identidade e crie o administrador com o segredo bootstrap.
+3. Confirme o IP privado do RouterOS e o IP de origem do container (sugeridos pelos placeholders do Apps), usuário dedicado e porta. O padrão para novas instalações é API nativa TCP 8728; o aceite de rede isolada começa desmarcado.
+4. Use API sem TLS somente em segmento privado comprovadamente isolado, protegido por firewall, nunca na WAN. Para comunicação criptografada, escolha SSH, API-SSL ou REST HTTPS. Cada protocolo apresenta apenas seus campos pertinentes.
+5. Gere o script personalizado de leitura ou selecione conta dedicada existente. O script verifica serviço, porta, origens permitidas e conflitos; não habilita serviços nem altera firewall. Execute no Terminal somente após a revisão administrativa.
+6. Teste a conexão, valide as consultas, reinicie somente o container se solicitado e selecione as interfaces monitoradas.
 
-*Ilustração do fluxo pretendido; não é uma captura de uma instalação homologada. Os endereços e a saída do terminal são exemplos.*
+Preserve /data, bootstrap e config-key. Credenciais são independentes da senha de administrador do portal; não compartilhe o script. Não mude automaticamente protocolos de instalações existentes.
 
-1. Instale o JekiTik pelo MikroTik Apps ou pelo procedimento manual.
-2. Abra o portal HTTPS, estabeleça confiança no certificado e crie o administrador com o token de instalação (secret `bootstrap` no Apps).
-3. No primeiro acesso autenticado, o novo assistente **Conectar ao MikroTik** solicita a origem REST HTTPS (sem `/rest`), o IPv4 privado de origem do container e, se necessário, a CA em PEM.
-4. Clique em **Gerar script**. O portal gera uma senha aleatória exclusiva e inclui a criação de `jekitik-read` e do usuário `jekitik` com acesso de leitura restrito à origem informada.
-5. Copie o script real e cole no Terminal da RB que será monitorada. O script não habilita serviços compartilhados nem modifica o firewall. Confira antes o serviço `www-ssl`, o REST seguro, as origens permitidas e o certificado.
-6. Volte ao portal e clique em **Testar e conectar**. Só após uma resposta REST autenticada com TLS válido a integração é confirmada. Selecione as interfaces monitoradas em Configurações.
+O diagrama anterior em `docs/images/installation-flow.svg` representa o fluxo REST legado, não uma captura do assistente atual.
 
-O script contém uma credencial: não o compartilhe, não o publique e evite armazená-lo em histórico desprotegido. O arquivo local da senha é protegido por permissões `0600`; preserve o volume `/data` e proteja seus backups. A conta REST é independente do administrador e do token bootstrap. Instalações já configuradas externamente não têm suas credenciais substituídas.
-
-[MikroTik Apps](MIKROTIK-APPS.md) · [Integração RouterOS](ROUTEROS-INTEGRATION.md)
-
-## Instalação disponível na V3.9 R1
-
-Para o catálogo atual, siga a configuração manual da [REST API no README](README.md#configuração-obrigatória--rest-api-do-mikrotik). Os YAMLs estão em [deploy/apps](deploy/apps/); o teste de instalação e atualização pelo menu Apps ainda está pendente. O script externo experimental é uma alternativa de bancada, não o fluxo preferencial futuro.
+[Multiprotocolo](docs/R7-MULTIPROTOCOLO.md) · [DNS e simulação](DNS-POLICIES.md) · [Matriz R9](R9-IMPLEMENTATION.md)
 
 ## Build OCI
 

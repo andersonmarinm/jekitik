@@ -4,32 +4,32 @@
 
 > **Revisão técnica V4.6 R9 em preparação:** o planejamento e a matriz de aceite estão em [R9-IMPLEMENTATION.md](R9-IMPLEMENTATION.md). As instruções REST HTTPS abaixo documentam o fluxo legado e **não devem ser tomadas como descrição do assistente inicial da R8**, que passou a selecionar a API nativa (TCP 8728). Uma imagem R9 e um YAML R9 instalável ainda não foram verificados; não substitua o catálogo de instalação com uma tag inexistente.
 
-**V1.0 Beta1 em desenvolvimento.** Painel de monitoramento e controle de rede para MikroTik RouterOS v7, com o RB5009 ARM64 como alvo prioritário. A versão atual inclui autenticação, diagnóstico por REST HTTPS e inventário persistente de dispositivos. A coleta consulta somente as interfaces configuradas.
+**V1.0 Beta1 em desenvolvimento.** Painel de monitoramento e controle de rede para MikroTik RouterOS v7, com o RB5009 ARM64 como alvo prioritário. A R8 inclui autenticação, comunicação multiprotocolo e inventário persistente. A R9 em desenvolvimento inclui coleta DNS de cache e simulação de políticas. A coleta consulta somente as interfaces configuradas.
 
-## Guia visual — instalação e primeiro acesso
+## Assistente multiprotocolo — instalação de teste
 
-> **Em homologação:** o novo assistente está implementado na [candidata de desenvolvimento (PR #2)](https://github.com/andersonmarinm/jekitik/pull/2). A imagem OCI distribuída atualmente ainda é a V3.9 R1 e requer a configuração manual descrita abaixo. Não procure o assistente nessa imagem até a publicação de uma revisão homologada.
+**R8 publicada; R9 em desenvolvimento.** A imagem R8 tem API nativa selecionada inicialmente. A R9 acrescenta a fundação DNS e melhorias de identificação, ainda sujeitas à validação. Não utilizar o YAML R9 antes de verificar sua publicação e digest.
 
-![Guia visual: instalar o App, criar administrador, gerar script personalizado, colar no terminal RouterOS, testar REST HTTPS e selecionar interfaces](docs/images/installation-flow.svg)
+1. Instale o App em bancada independente, com rede e volume próprios.
+2. Abra o portal HTTPS, confira sua identidade e crie o administrador com o segredo bootstrap.
+3. Confirme o IP privado do RouterOS e o IP de origem do container (sugeridos pelos placeholders do Apps), usuário dedicado e porta. O padrão para novas instalações é API nativa TCP 8728; o aceite de rede isolada começa desmarcado.
+4. Use API sem TLS somente em segmento privado comprovadamente isolado, protegido por firewall, nunca na WAN. Para comunicação criptografada, escolha SSH, API-SSL ou REST HTTPS. Cada protocolo apresenta apenas seus campos pertinentes.
+5. Gere o script personalizado de leitura ou selecione conta dedicada existente. O script verifica serviço, porta, origens permitidas e conflitos; não habilita serviços nem altera firewall. Execute no Terminal somente após a revisão administrativa.
+6. Teste a conexão, valide as consultas, reinicie somente o container se solicitado e selecione as interfaces monitoradas.
 
-*Ilustração do fluxo pretendido; não é uma captura de uma instalação homologada. Os endereços e a saída do terminal são exemplos.*
+Preserve /data, bootstrap e config-key. Credenciais são independentes da senha de administrador do portal; não compartilhe o script. Não mude automaticamente protocolos de instalações existentes.
 
-1. Instale o JekiTik pelo MikroTik Apps ou pelo procedimento manual.
-2. Abra o portal HTTPS, estabeleça confiança no certificado e crie o administrador com o token de instalação (secret `bootstrap` no Apps).
-3. No primeiro acesso autenticado, o novo assistente **Conectar ao MikroTik** solicita a origem REST HTTPS (sem `/rest`), o IPv4 privado de origem do container e, se necessário, a CA em PEM.
-4. Clique em **Gerar script**. O portal gera uma senha aleatória exclusiva e inclui a criação de `jekitik-read` e do usuário `jekitik` com acesso de leitura restrito à origem informada.
-5. Copie o script real e cole no Terminal da RB que será monitorada. O script não habilita serviços compartilhados nem modifica o firewall. Confira antes o serviço `www-ssl`, o REST seguro, as origens permitidas e o certificado.
-6. Volte ao portal e clique em **Testar e conectar**. Só após uma resposta REST autenticada com TLS válido a integração é confirmada. Selecione as interfaces monitoradas em Configurações.
+O diagrama anterior em `docs/images/installation-flow.svg` representa o fluxo REST legado, não uma captura do assistente atual.
 
-O script contém uma credencial: não o compartilhe, não o publique e evite armazená-lo em histórico desprotegido. O arquivo local da senha é protegido por permissões `0600`; preserve o volume `/data` e proteja seus backups. A conta REST é independente do administrador e do token bootstrap. Instalações já configuradas externamente não têm suas credenciais substituídas.
-
-[Manual de instalação completo](INSTALLATION.md) · [MikroTik Apps](MIKROTIK-APPS.md) · [Integração RouterOS](ROUTEROS-INTEGRATION.md)
+[Multiprotocolo](docs/R7-MULTIPROTOCOLO.md) · [DNS e simulação](DNS-POLICIES.md) · [Matriz R9](R9-IMPLEMENTATION.md)
 
 ## Alternativa experimental: script externo de bancada
 
 Para instalações novas de teste via MikroTik Apps, está disponível o [script de integração](deploy/jekitik-integrate.rsc), acompanhado da [definição YAML de ensaio](deploy/apps/jekitik-integration-test.yaml) e do [passo a passo](deploy/INTEGRATION-SCRIPT.md). Ele prepara a conta REST e os parâmetros do container com um segredo exclusivo por instalação. A prévia é somente leitura por padrão. O ensaio físico está pendente; não substitua o App em produção. A configuração manual abaixo permanece válida.
 
-## Configuração obrigatória — REST API do MikroTik
+<a id="configuração-obrigatória--rest-api-do-mikrotik"></a>
+
+## Configuração manual REST API do MikroTik (legado)
 
 A instalação do container, inclusive pelo menu **Apps**, não cria automaticamente a conta no RouterOS nem configura a conexão REST. Sem esta etapa, o portal pode abrir, mas não coleta o inventário.
 

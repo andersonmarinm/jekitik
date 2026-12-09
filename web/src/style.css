@@ -511,3 +511,11 @@ footer {
 .onboarding{width:min(100%,680px);padding:clamp(1rem,3vw,2rem);display:grid;gap:1rem;overflow-wrap:anywhere}.onboarding .card-heading{margin:0}.onboarding textarea{width:100%;min-width:0;resize:vertical;padding:.75rem;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;font-family:monospace}.onboarding-script{display:grid;gap:.75rem}.onboarding summary{cursor:pointer}.onboarding a{color:var(--brand)}
 
 .dns-module{display:grid;gap:1rem}.dns-module .card{display:grid;gap:.65rem}.dns-module .segments{flex-wrap:wrap}.dns-module .category{flex-wrap:wrap;overflow-wrap:anywhere}.dns-rank{display:grid;grid-template-columns:1fr auto;gap:.25rem}.dns-rank progress{width:100%;grid-column:1/-1;height:12px}.dns-module select{max-width:100%}
+.dns-color-0{color:#2563eb;accent-color:#2563eb}
+.dns-color-1{color:#7c3aed;accent-color:#7c3aed}
+.dns-color-2{color:#0d9488;accent-color:#0d9488}
+.dns-color-3{color:#e11d48;accent-color:#e11d48}
+.dns-color-4{color:#d97706;accent-color:#d97706}
+.dns-color-5{color:#0891b2;accent-color:#0891b2}
+.dns-color-6{color:#65a30d;accent-color:#65a30d}
+.dns-color-7{color:#db2777;accent-color:#db2777}
