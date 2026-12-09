@@ -17,7 +17,7 @@ const chromeBin = process.env.CHROME_BIN ?? (process.platform === 'darwin'
 const url = 'http://127.0.0.1:' + port
 const token = randomBytes(24).toString('hex')
 const password = randomBytes(24).toString('hex')
-const app = spawn(binary, [], { env: { JEKITIK_LISTEN: '127.0.0.1:' + port, JEKITIK_DATA: root, JEKITIK_SETUP_TOKEN: token } })
+const app = spawn(binary, [], { env: { JEKITIK_LISTEN: '127.0.0.1:' + port, JEKITIK_DATA: root, JEKITIK_SETUP_TOKEN: token, JEKITIK_DEFAULT_REST_URL: 'https://router.example.local:8443' } })
 let chrome
 const chromeArgs = process.env.GITHUB_ACTIONS === 'true' && process.platform === 'linux'
   ? ['--no-sandbox', '--disable-dev-shm-usage']
@@ -105,6 +105,11 @@ try {
     document.querySelector('input[name='+name+']').value=value;
   } document.querySelector('form').requestSubmit();`)
   await retry(() => evalPage('Boolean(document.querySelector("nav"))'))
+  await click('Configurações')
+  await retry(()=>evalPage('document.querySelector(".onboarding input[type=url]")?.value === "https://router.example.local:8443"'))
+  await evalPage(`{const el=document.querySelector('.onboarding input[type=url]'); const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; setter.call(el,'https://another.example.local'); el.dispatchEvent(new Event('input',{bubbles:true}));}`)
+  await retry(()=>evalPage('document.querySelector(".onboarding input[type=url]")?.value === "https://another.example.local"'))
+  await click('Dashboard')
   await click('Dispositivos')
   await retry(() => evalPage('document.body.innerText.includes("Notebook de teste")'))
   await screenshot('dispositivos-desktop.png')
