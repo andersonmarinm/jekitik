@@ -186,3 +186,7 @@ HTTPS padrão 443, regras efetivas por domínio, categoria, aplicativo, IP/CIDR 
 ## R13 — Dashboard real
 
 Candidata com tráfego WAN medido por contadores RouterOS e agregações reais do histórico DNS. [Implementação](R13-IMPLEMENTATION.md) · [Pendências](R13-PENDING-TASKS.md) · [Monitoramento WAN](WAN-MONITORING-ARCHITECTURE.md). Catálogo principal preservado até aceite.
+
+## R14 candidata
+
+Listas externas por categoria, base inicial adulta/apostas, toggles compactos, ícones locais e telemetria DNS. [Implementação](R14-IMPLEMENTATION.md) · [Listas externas](DNS-EXTERNAL-LISTS.md) · [Pendências](R14-PENDING-TASKS.md). Catálogo principal preservado.

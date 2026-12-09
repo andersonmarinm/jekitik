@@ -397,6 +397,16 @@ func (a *application) dnsSimulate(w http.ResponseWriter, r *http.Request) {
 	}
 	domain := classifyDomain(d)
 	decision, matches := evaluateDNS(domain, rules)
+	if a.resolver != nil {
+		if st := a.resolver.current.Load(); st != nil {
+			domain = st.classify(d)
+			matches = st.matches(domain, rules)
+			decision = "allow"
+			if winner, ok := winningDNSRule(matches); ok {
+				decision = winner.Decision
+			}
+		}
+	}
 	respond(w, 200, map[string]any{"domain": domain, "decision": decision, "matches": matches, "mode": "dry-run", "applied": false, "conflict": len(matches) > 1})
 }
 func (a *application) dnsClear(w http.ResponseWriter, r *http.Request) {

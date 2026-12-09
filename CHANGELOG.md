@@ -135,3 +135,9 @@ R11: correção do smoke OCI após reinicialização — redescoberta da porta H
 - Controle de banda com múltiplas WANs independentes, nomes, operadoras e capacidade nominal.
 - Ranking de consultas DNS por aplicativo/categoria/IP sobre período retido, indicadores reais e autoatualização.
 - Preserva portas 443, 53 TCP/UDP e 80, filtragem R12 e proteções da PWA. Homologação física e escopo avançado pendentes.
+
+## V4.6 R14 — candidata
+
+- Bases iniciais adultas/apostas e importação HTTPS/hosts/texto, atualização, rollback, limites e índice de categorias.
+- Filtro de conteúdo clean, toggles, cobertura, marcas SVG locais e indicadores compactos.
+- Telemetria DNS/ACL, teste real local, histórico de origem local, página HTTP com app/categoria. WAN preservada. Homologação física pendente.

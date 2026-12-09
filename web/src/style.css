@@ -541,3 +541,39 @@ footer {
 .metric-category{border:0;background:none;text-align:left;display:block;padding:5px 0;color:inherit;font-size:.85rem}
 .dns-live-dashboard .signal-stats{margin-top:14px}
 @media(max-width:400px){.metric-dual{gap:8px}.metric-dual strong{font-size:1rem}}
+
+/* R14 compact content switches and locally bundled brand marks */
+.clean-content-filter{padding:1rem;min-width:0}
+.clean-content-filter p{font-size:.84rem;margin:0}
+.category-toggle-list{display:grid;gap:0}
+.category-toggle-row{display:grid;grid-template-columns:36px minmax(0,1fr) 48px;align-items:center;gap:10px;min-height:54px;padding:6px 0;border-bottom:1px solid var(--line)}
+.category-toggle-row:last-child{border-bottom:0}
+.category-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:9px}
+.category-icon strong{font-size:12px}
+.category-toggle-name{font-size:.92rem;font-weight:600;overflow-wrap:anywhere;line-height:1.2}
+.coverage-warning{display:block;font-size:.68rem;color:#d97706;font-weight:500;margin-top:3px}
+.category-toggle{width:48px;height:44px;min-height:44px;padding:0;border:0;background:transparent;display:grid;place-items:center;position:relative}
+.category-toggle:before{content:'';width:44px;height:26px;background:#64748b;border-radius:14px;position:absolute;left:2px}
+.category-toggle[aria-checked=true]:before{background:#16a34a}
+.category-toggle>span{width:20px;height:20px;background:white;border-radius:50%;position:absolute;left:5px;top:12px;transition:transform .12s ease}
+.category-toggle[aria-checked=true]>span{transform:translateX(18px)}
+.category-toggle:disabled{opacity:.55}
+.brand-app-icon{width:32px;height:32px;flex:0 0 32px;border-radius:8px;background:var(--soft);display:grid;place-items:center;color:var(--text)}
+.brand-app-icon svg{flex:none}
+.dns-live-dashboard{padding:1rem;min-width:0}
+.dns-live-dashboard .metric-ranking{margin:8px 0;gap:9px}
+.dns-live-dashboard .metric-ranking-body{gap:3px;font-size:.88rem}
+.dns-live-dashboard .metric-track{height:5px}
+.compact-dns-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+.compact-dns-stats>div,.compact-dns-stats>div:last-child{grid-column:auto!important;grid-template-columns:1fr!important;padding:8px!important;border-radius:10px;gap:2px;min-width:0}
+.compact-dns-stats strong{font-size:1.1rem!important;overflow-wrap:anywhere}
+.compact-dns-stats span{font-size:.68rem;overflow-wrap:anywhere}
+.compact-dns-stats [data-metric=Permitidas] strong{color:#16a34a}
+.compact-dns-stats [data-metric=Bloqueadas] strong{color:#dc2626}
+.compact-dns-stats [data-metric="Seriam bloqueadas"] strong{color:#d97706}
+.list-editor,.list-source{display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.list-editor label{min-width:0}
+.diagnostic-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:350px;overflow:auto;font-size:.75rem}
+@media(max-width:400px){.clean-content-filter,.dns-live-dashboard{padding:12px}.category-toggle-row{gap:7px}.compact-dns-stats span{font-size:.63rem}}
+
+.brand-app-icon[data-brand=true]{background:#fff}.category-icon{background:var(--soft)}svg.metric-track{width:100%;display:block}.source-symbol{background:#475569}.metric-category svg{width:9px;height:9px;display:inline-block;flex:none}

@@ -25,3 +25,18 @@ Não houve homologação física da R13; publicação depende de CI ARM64/AMD64 
 ## Verificação local final
 
 56 testes/subtestes aprovados, zero falhas e um ignorado (TestManagedTLSModes sob root). go vet, go mod verify, build TypeScript/Vite e verificação de fontes OCI passaram. Chromium local confirmou os asserts da regressão de interface; um ensaio anterior falhou somente na remoção do perfil temporário, corrigida por encerramento gracioso sem relaxar os asserts. Linux em namespace restritivo confirmou UID/GID 65532, HTTPS 443, DNS UDP/TCP 53, HTTP 80, bloqueio e persistência após restart. CI e digests ainda não verificados nesta etapa. Base documental consultada: main 496da9f, preservadas evidências publicadas R11/R12.
+
+## Publicação candidata R13 — 09/12/2026, 15:23 UTC
+
+Imagem `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r13` publicada. [CI 48334572473](https://github.com/andersonmarinm/jekitik/actions/runs/48334572473): verify, ARM64, AMD64 e publish aprovados.
+
+- Fonte exata: [dd451acd20ecdc5f4f169d0b6e1e4168fae989c3](https://github.com/andersonmarinm/jekitik/tree/dd451acd20ecdc5f4f169d0b6e1e4168fae989c3)
+- Índice OCI: `sha256:6dfc5ff14b4403f738d2a77f50e952eae942cb4908188b788fb7e3e3ebd65e13`
+- ARM64: `sha256:309e8c760efd97925a79066b121084049ff08bacf86c15b7edc87e28960634de`
+- AMD64: `sha256:369dfd000eeb22ea61b9f1df297e816af365b685306a94f600195f3ad4c5a2c3`
+- Conferência independente no GHCR: hashes dos manifests e configurações, commit de origem, UID/GID 65532 e portas 443 TCP, 53 TCP/UDP e 80 TCP verificados.
+- Rollback R12: `sha256:7318b15a87abc8995f994342c365e8e7e12bf1ad4fd869b3c1df9adf535f0267`; R11 e R10 também conferidas e preservadas.
+
+[YAML de bancada R13](https://raw.githubusercontent.com/andersonmarinm/jekitik/main/deploy/apps/jekitik-v46-r13-test.yaml). Instalação independente, IP e volume próprios; preservar R12. Portal HTTPS 443. DNS inicialmente desativado. Catálogo principal preservado até homologação física e autorização. Nenhuma alteração no Munich, DHCP, firewall ou rotas nesta etapa.
+
+Próximos testes: confirmar interfaces WAN independentes, medir deltas de contadores reais e verificar gráficos/consumo observado; configurar DNS em dois clientes autorizados, verificar ranking e bloqueio. As pendências avançadas permanecem em R13-PENDING-TASKS.md.

@@ -121,7 +121,7 @@ func winningDNSRule(matches []dnsRule) (dnsRule, bool) {
 	return best, score >= 0
 }
 func (s *resolverState) policy(name string, ip netip.Addr, now time.Time) (bool, string) {
-	d := classifyDomain(name)
+	d := s.classify(name)
 	type candidate struct {
 		rule  dnsRule
 		scope string
@@ -134,7 +134,7 @@ func (s *resolverState) policy(name string, ip netip.Addr, now time.Time) (bool,
 		if e != nil || !p.Contains(ip) {
 			return
 		}
-		_, m := evaluateDNS(d, []dnsRule{r})
+		m := s.matches(d, []dnsRule{r})
 		if len(m) == 0 {
 			return
 		}
@@ -179,7 +179,7 @@ func (s *resolverState) policy(name string, ip netip.Addr, now time.Time) (bool,
 			return r.Decision == "block", prefix + r.Kind + ":" + r.Target
 		}
 	}
-	_, matches := evaluateDNS(d, s.Rules)
+	matches := s.matches(d, s.Rules)
 	if r, ok := winningDNSRule(matches); ok {
 		return r.Decision == "block", r.Kind + ":" + r.Target
 	}
@@ -225,5 +225,5 @@ func (a *application) dnsPolicyTest(w http.ResponseWriter, r *http.Request) {
 	if b {
 		decision = "block"
 	}
-	respond(w, 200, map[string]any{"domain": classifyDomain(name), "decision": decision, "policy": p, "mode": st.Config.Mode, "applied": false, "at": now.Format(time.RFC3339), "ip": ip.String()})
+	respond(w, 200, map[string]any{"domain": st.classify(name), "decision": decision, "policy": p, "mode": st.Config.Mode, "applied": false, "at": now.Format(time.RFC3339), "ip": ip.String()})
 }

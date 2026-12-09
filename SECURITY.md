@@ -49,3 +49,7 @@ HTTPS 443 com capability mínima já usada na R11; sem root permanente, NAT adic
 ## R13
 
 Monitoramento WAN utiliza consultas fixas somente leitura. Configuração local autenticada e validação de origem. Sem alteração de rotas/firewall. Telemetria DNS continua privada e não fica no cache da PWA. Retenção WAN e limites de memória/armazenamento. Listas externas não implementadas.
+
+## R14
+
+HTTPS de listas com hostname público, pinning dos IPs resolvidos, TLS válido, sem proxy/redirect/query/credenciais, limites de tamanho/tempo e armazenamento. Recusas ACL agregadas em memória sem domínio; endpoints administrativos autenticados, política de origem preservada. Sem relaxar CSP. Teste completo de segurança e benchmark físico pendentes.

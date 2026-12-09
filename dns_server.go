@@ -49,6 +49,7 @@ type resolverConfig struct {
 	Retention    int
 }
 type resolverState struct {
+	Lists    *listIndex
 	Location *time.Location
 	Config   resolverConfig
 	ACL      []netip.Prefix
@@ -68,9 +69,12 @@ type cachedDNS struct {
 	ttl time.Duration
 }
 type dnsResolver struct {
-	db      *sql.DB
-	mu      sync.Mutex
-	current atomic.Pointer[resolverState]
+	telemetry dnsTelemetry
+	listIndex atomic.Pointer[listIndex]
+	listsMu   sync.Mutex
+	db        *sql.DB
+	mu        sync.Mutex
+	current   atomic.Pointer[resolverState]
 	// Configuration and listener lifecycle are serialized by mu.
 	bind             string
 	port, noticePort string
@@ -296,6 +300,10 @@ func (s *dnsResolver) configureLocked(ctx context.Context, c resolverConfig, per
 	if e != nil {
 		return e
 	}
+	idx, e := s.indexLocked(ctx)
+	if e != nil {
+		return e
+	}
 	started := false
 	if c.Mode != "disabled" && s.udp != nil && !s.live.Load() {
 		s.stop()
@@ -340,7 +348,7 @@ func (s *dnsResolver) configureLocked(ctx context.Context, c resolverConfig, per
 		}
 	}
 	loc, _ := time.LoadLocation(config("JEKITIK_TIMEZONE", "America/Sao_Paulo"))
-	s.current.Store(&resolverState{Config: c, ACL: acl, Rules: rules, Location: loc})
+	s.current.Store(&resolverState{Config: c, ACL: acl, Rules: rules, Location: loc, Lists: idx})
 	s.failure.Store(false)
 	s.cacheMu.Lock()
 	s.cache = map[string]cachedDNS{}
@@ -365,7 +373,7 @@ func (s *dnsResolver) refreshRulesLocked(ctx context.Context) error {
 		s.failure.Store(true)
 		return e
 	}
-	s.current.Store(&resolverState{Config: old.Config, ACL: old.ACL, Rules: rules, Location: old.Location})
+	s.current.Store(&resolverState{Config: old.Config, ACL: old.ACL, Rules: rules, Location: old.Location, Lists: old.Lists})
 	s.failure.Store(false)
 	return nil
 }
@@ -620,14 +628,19 @@ func (s *dnsResolver) resolve(ctx context.Context, st *resolverState, q *dns.Msg
 	servers := st.servers(name)
 	key := fmt.Sprintf("%s/%d/%t/%t/%s", name, q.Question[0].Qtype, do, q.CheckingDisabled, strings.Join(servers, ","))
 	if r, ok := s.cacheGet(key); ok {
+		s.telemetry.CacheHits.Add(1)
 		return r, true
 	}
 	for _, addr := range servers {
 		c := &dns.Client{Net: "udp", Timeout: 2 * time.Second, UDPSize: 1232}
+		s.telemetry.UpstreamRequests.Add(1)
 		r, _, e := c.ExchangeContext(ctx, req, addr)
+		s.trackUpstream(r, e)
 		if e == nil && r != nil && r.Truncated {
 			c.Net = "tcp"
+			s.telemetry.UpstreamRequests.Add(1)
 			r, _, e = c.ExchangeContext(ctx, req, addr)
+			s.trackUpstream(r, e)
 		}
 		if e != nil || r == nil || !r.Response || r.Truncated || len(r.Question) != 1 || !strings.EqualFold(r.Question[0].Name, req.Question[0].Name) || r.Question[0].Qtype != req.Question[0].Qtype || r.Question[0].Qclass != dns.ClassINET || r.Rcode == dns.RcodeServerFailure || r.Rcode == dns.RcodeRefused {
 			continue
@@ -648,16 +661,25 @@ func (s *dnsResolver) resolve(ctx context.Context, st *resolverState, q *dns.Msg
 }
 func (s *dnsResolver) ServeDNS(w dns.ResponseWriter, q *dns.Msg) {
 	start := time.Now()
+	s.telemetry.Received.Add(1)
+	s.telemetry.LastReceived.Store(start.Unix())
 	st := s.current.Load()
 	ip := peerIP(w.RemoteAddr())
 	if !s.live.Load() || st == nil || !st.allowed(ip) {
+		if !s.live.Load() || st == nil {
+			s.telemetry.Unavailable.Add(1)
+		} else {
+			s.telemetry.refuse(w.RemoteAddr(), ip)
+		}
 		r := dnsReply(q, dns.RcodeRefused)
 		r.RecursionAvailable = false
-		_ = w.WriteMsg(r)
+		s.earlyResponse(w, r)
 		return
 	}
+	s.telemetry.Accepted.Add(1)
 	if q.Response || q.Opcode != dns.OpcodeQuery || len(q.Question) != 1 || q.Question[0].Qclass != dns.ClassINET || q.Question[0].Qtype == dns.TypeANY || q.Question[0].Qtype == dns.TypeAXFR || q.Question[0].Qtype == dns.TypeIXFR || q.IsTsig() != nil {
-		_ = w.WriteMsg(dnsReply(q, dns.RcodeRefused))
+		s.telemetry.Invalid.Add(1)
+		s.earlyResponse(w, dnsReply(q, dns.RcodeRefused))
 		return
 	}
 	s.rateMu.Lock()
@@ -670,24 +692,27 @@ func (s *dnsResolver) ServeDNS(w dns.ResponseWriter, q *dns.Msg) {
 	limited := s.rateCount > 500
 	s.rateMu.Unlock()
 	if limited {
+		s.telemetry.RateLimited.Add(1)
 		s.dropped.Add(1)
-		_ = w.WriteMsg(dnsReply(q, dns.RcodeServerFailure))
+		s.earlyResponse(w, dnsReply(q, dns.RcodeServerFailure))
 		return
 	}
 	name, e := dnsQueryName(q.Question[0].Name)
 	if e != nil {
-		_ = w.WriteMsg(dnsReply(q, dns.RcodeFormatError))
+		s.telemetry.Invalid.Add(1)
+		s.earlyResponse(w, dnsReply(q, dns.RcodeFormatError))
 		return
 	}
 	select {
 	case s.slots <- struct{}{}:
 		defer func() { <-s.slots }()
 	default:
-		_ = w.WriteMsg(dnsReply(q, dns.RcodeServerFailure))
+		s.earlyResponse(w, dnsReply(q, dns.RcodeServerFailure))
 		s.dropped.Add(1)
+		s.telemetry.RateLimited.Add(1)
 		return
 	}
-	d := classifyDomain(name)
+	d := st.classify(name)
 	ev := queryEvent{epoch: s.historyEpoch.Load(), At: start.Unix(), Client: ip.String(), Domain: name, App: d.App, Category: d.Category, Type: dns.TypeToString[q.Question[0].Qtype], Decision: "allow"}
 	var r *dns.Msg
 	if s.failure.Load() {
@@ -703,7 +728,7 @@ func (s *dnsResolver) ServeDNS(w dns.ResponseWriter, q *dns.Msg) {
 		cancel()
 		// Re-evaluate the current policy before replying, including aliases and cache hits.
 		st = s.current.Load()
-		if !st.allowed(ip) || s.failure.Load() {
+		if st == nil || !st.allowed(ip) || s.failure.Load() {
 			r = dnsReply(q, dns.RcodeRefused)
 			ev.Decision = "error"
 		} else if b, p := st.decision(name, ip); b {
@@ -723,6 +748,17 @@ func (s *dnsResolver) ServeDNS(w dns.ResponseWriter, q *dns.Msg) {
 			if b {
 				ev.Decision = "would_block"
 				ev.Policy = p
+			}
+		}
+	}
+	if st != nil {
+		d = st.classify(name)
+		ev.App = d.App
+		ev.Category = d.Category
+		for _, c := range dnsCategories {
+			if strings.HasSuffix(ev.Policy, "category:"+c) {
+				ev.Category = c
+				break
 			}
 		}
 	}
@@ -759,13 +795,31 @@ func (s *dnsResolver) ServeDNS(w dns.ResponseWriter, q *dns.Msg) {
 		}
 		r.Truncate(size)
 	}
+	if bind, err := netip.ParseAddr(s.bind); err == nil && ip == bind {
+		ev.Policy = "origem-local:" + ev.Policy
+	}
 	ev.Rcode = r.Rcode
 	ev.Latency = time.Since(start).Milliseconds()
 	if e := w.WriteMsg(r); e != nil {
 		ev.Decision = "error"
+		s.telemetry.WriteFailures.Add(1)
+	} else {
+		s.telemetry.LastResponse.Store(time.Now().Unix())
+	}
+	switch ev.Decision {
+	case "allow":
+		s.telemetry.Allowed.Add(1)
+	case "would_block":
+		s.telemetry.WouldBlock.Add(1)
+		s.telemetry.Allowed.Add(1)
+	case "block":
+		s.telemetry.Blocked.Add(1)
+	default:
+		s.telemetry.Errors.Add(1)
 	}
 	select {
 	case s.events <- ev:
+		s.telemetry.Enqueued.Add(1)
 	default:
 		s.dropped.Add(1)
 	}
@@ -795,6 +849,7 @@ func (s *dnsResolver) eventWorker(ctx context.Context) {
 		}
 		tx, e := s.db.BeginTx(ctx, nil)
 		if e != nil {
+			s.telemetry.PersistenceFailures.Add(1)
 			s.dropped.Add(uint64(len(batch)))
 			batch = batch[:0]
 			return
@@ -812,7 +867,11 @@ func (s *dnsResolver) eventWorker(ctx context.Context) {
 		}
 		if e != nil {
 			_ = tx.Rollback()
+			s.telemetry.PersistenceFailures.Add(1)
 			s.dropped.Add(uint64(len(batch)))
+		} else {
+			s.telemetry.Written.Add(uint64(len(batch)))
+			s.telemetry.LastWrite.Store(time.Now().Unix())
 		}
 		batch = batch[:0]
 	}
@@ -836,7 +895,7 @@ func (s *dnsResolver) eventWorker(ctx context.Context) {
 	}
 }
 
-var noticeTemplate = template.Must(template.New("notice").Parse(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JekiTik — Acesso bloqueado</title><style>body{font-family:system-ui,sans-serif;background:#f1f5f9;color:#172554;margin:0;padding:32px 16px}main{max-width:540px;margin:8vh auto;background:white;border:1px solid #dbe4ef;border-radius:18px;padding:32px;text-align:center}h1{color:#b91c1c;font-size:2rem}h2{font-size:1.15rem}p{line-height:1.6;overflow-wrap:anywhere}footer{color:#64748b;font-size:.85rem}svg{width:64px;height:64px}</style></head><body><main><img src="/jekitik-logo.png" alt="JekiTik" width="180" style="max-width:100%;height:auto"><h2>{{.Organization}}</h2><svg viewBox="0 0 64 64" fill="none" stroke="#b91c1c" stroke-width="4"><path d="M32 4L56 13V30C56 44 45 55 32 60C19 55 8 44 8 30V13Z"/><path d="M20 20L44 44M44 20L20 44"/></svg><h1>{{.Title}}</h1><p>{{.Text}}</p>{{if .Domain}}<p><strong>Domínio solicitado:</strong> {{.Domain}}<br><strong>Categoria:</strong> {{.Category}}</p>{{end}}<p>Caso necessite acessar este conteúdo, entre em contato com o administrador.</p>{{if .Support}}<p>{{.Support}}</p>{{end}}<footer>Protegido por JekiTik — Smart Network Control</footer></main></body></html>`))
+var noticeTemplate = template.Must(template.New("notice").Parse(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JekiTik — Acesso bloqueado</title><style>body{font-family:system-ui,sans-serif;background:#f1f5f9;color:#172554;margin:0;padding:32px 16px}main{max-width:540px;margin:8vh auto;background:white;border:1px solid #dbe4ef;border-radius:18px;padding:32px;text-align:center}h1{color:#b91c1c;font-size:2rem}h2{font-size:1.15rem}p{line-height:1.6;overflow-wrap:anywhere}footer{color:#64748b;font-size:.85rem}svg{width:64px;height:64px}</style></head><body><main><img src="/jekitik-logo.png" alt="JekiTik" width="180" style="max-width:100%;height:auto"><h2>{{.Organization}}</h2><svg viewBox="0 0 64 64" fill="none" stroke="#b91c1c" stroke-width="4"><path d="M32 4L56 13V30C56 44 45 55 32 60C19 55 8 44 8 30V13Z"/><path d="M20 20L44 44M44 20L20 44"/></svg><h1>{{.Title}}</h1><p>{{.Text}}</p>{{if .Domain}}<p><strong>Domínio solicitado:</strong> {{.Domain}}<br><strong>Categoria:</strong> {{.Category}}{{if .App}}<br><strong>Aplicativo:</strong> {{.App}}{{end}}</p>{{end}}<p>Caso necessite acessar este conteúdo, entre em contato com o administrador.</p>{{if .Support}}<p>{{.Support}}</p>{{end}}<footer>Protegido por JekiTik — Smart Network Control</footer></main></body></html>`))
 
 func (s *dnsResolver) blockPage(w http.ResponseWriter, r *http.Request) {
 	st := s.current.Load()
@@ -875,8 +934,14 @@ func (s *dnsResolver) blockPage(w http.ResponseWriter, r *http.Request) {
 	}
 	d := dnsDomain{}
 	if name, e := dnsQueryName(host); e == nil {
-		if b, _ := st.decision(name, ip.Unmap()); b {
-			d = classifyDomain(name)
+		if b, policy := st.decision(name, ip.Unmap()); b {
+			d = st.classify(name)
+			for _, c := range dnsCategories {
+				if strings.HasSuffix(policy, "category:"+c) {
+					d.Category = c
+					break
+				}
+			}
 		}
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

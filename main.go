@@ -138,6 +138,7 @@ func run() error {
 		log.Print("Servidor DNS não iniciado: revise a configuração e portas no portal.")
 	}
 	go app.resolver.eventWorker(ctx)
+	go app.resolver.listWorker(ctx)
 	app.wan = newWAN(db)
 	go app.wan.poll(ctx, app)
 	if router != nil {
@@ -217,6 +218,7 @@ func openDatabase(dir string) (*sql.DB, error) {
  CREATE TABLE IF NOT EXISTS wan_settings(id INTEGER PRIMARY KEY CHECK(id=1), document TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS wan_usage(source TEXT NOT NULL,name TEXT NOT NULL,bucket INTEGER NOT NULL,rx INTEGER NOT NULL,tx INTEGER NOT NULL,seconds REAL NOT NULL,PRIMARY KEY(source,name,bucket));
  CREATE INDEX IF NOT EXISTS wan_usage_bucket ON wan_usage(bucket);
+ CREATE TABLE IF NOT EXISTS dns_external_lists(id INTEGER PRIMARY KEY,meta TEXT NOT NULL,content TEXT NOT NULL,backup TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS dns_query_events(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, client TEXT NOT NULL, domain TEXT NOT NULL, app TEXT NOT NULL, category TEXT NOT NULL, qtype TEXT NOT NULL, decision TEXT NOT NULL, policy TEXT NOT NULL, rcode INTEGER NOT NULL, latency INTEGER NOT NULL, cached INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS dns_query_at ON dns_query_events(at);
  CREATE TABLE IF NOT EXISTS dns_snapshots (id INTEGER PRIMARY KEY, observed INTEGER NOT NULL, domains TEXT NOT NULL);
@@ -286,6 +288,10 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/dns/diagnostics", a.admin(a.dnsDiagnostics))
 	mux.HandleFunc("GET /api/wan", a.admin(a.wanAPI))
 	mux.HandleFunc("POST /api/wan", a.admin(a.wanAPI))
+	mux.HandleFunc("GET /api/dns/telemetry", a.admin(a.dnsTelemetryAPI))
+	mux.HandleFunc("POST /api/dns/telemetry", a.admin(a.dnsTelemetryAPI))
+	mux.HandleFunc("GET /api/dns/lists", a.admin(a.dnsLists))
+	mux.HandleFunc("POST /api/dns/lists", a.admin(a.dnsLists))
 	mux.HandleFunc("GET /api/dns/dashboard", a.admin(a.dnsDashboard))
 	mux.HandleFunc("GET /api/dns/events", a.admin(a.dnsEvents))
 	mux.HandleFunc("POST /api/dns/events", a.admin(a.dnsEvents))

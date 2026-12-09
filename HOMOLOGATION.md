@@ -191,3 +191,7 @@ Munich R11: conexão TCP 8443/53/80 e resposta UDP REFUSED confirmadas via DEV-0
 ## R13
 
 Leitura autenticada do inventário confirmou R12 instalada no Munich. DEV-01: TCP 443,53,80 conectaram, UDP/TCP DNS respondeu REFUSED; resolução autorizada e bloqueio físicos ainda não comprovados. Testes WAN com fixtures e agregação DNS; sem alteração do roteador. Ver R13-IMPLEMENTATION.md.
+
+## R14
+
+R13 física: 14 consultas autorizadas UDP/TCP, 15 registros no screenshot, bloqueio DNS de YouTube/Netflix/Prime Video e HTTP 403, controles permitidos. Adulto R13 sem base; resposta externa reservada não comprova bloqueio local. R14 software: base inicial e listas, telemetria/ACL e testes locais. R14 física pendente. Nenhuma alteração no Munich.

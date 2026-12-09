@@ -5,3 +5,7 @@ Por consulta, avaliar domínio classificado pelo sufixo de catálogo mais longo.
 ## R13
 
 Nenhuma alteração da precedência R12; políticas DNS por ID, perfis e listas externas não foram introduzidas.
+
+## R14
+
+Regras de categoria consideram todas as associações de listas ativas e categoria principal do catálogo. Demais precedências R12 mantidas. Exceção exata pode prevalecer; não há política de segurança obrigatória separada.

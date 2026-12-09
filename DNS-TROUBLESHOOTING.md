@@ -5,3 +5,7 @@ Se portal não abrir, valide IP próprio, porta 443/TCP e certificado. Não há 
 ## R13
 
 Ausência de consultas no ranking não significa ausência de uso de internet: confira período, ACLs, DNS configurado nos clientes e descartes de eventos. Dados não são derivados do cache RouterOS.
+
+## R14
+
+Diagnóstico > Telemetria DNS distingue recebidas, ACL recusadas, upstream, cache, fila e SQLite. Teste ACL pelo IP real do cliente; teste DNS local não comprova origem externa. Confira cobertura das categorias e status das fontes. Não alterar firewall/DHCP automaticamente.

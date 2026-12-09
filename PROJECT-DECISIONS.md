@@ -55,3 +55,7 @@ Portal padrão 443 TCP, DNS 53 TCP/UDP, HTTP aviso 80. 8443 alternativa explíci
 ## R13
 
 Dashboard prioritária, apenas contadores e consultas reais. Auto WAN conservadora por lista explícita, seleção local e rejeição de sobreposição conhecida. Períodos observados, não estimar lacunas. Não vincular IP observado a identidade permanente. Preservar R12 e catálogo principal até aceite.
+
+## R14
+
+Categorias com cobertura vazia não simulam proteção; toggles compactos. Base inicial pequena e fontes opcionais explícitas; sem ativar regras na migração. Privilégio mínimo e portas preservados. Sem promoção automática.

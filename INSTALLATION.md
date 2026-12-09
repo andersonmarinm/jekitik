@@ -98,3 +98,7 @@ Após publicação e conferência de digest, usar [YAML independente](deploy/app
 ## R13 candidata
 
 Após publicação e conferência do digest, usar [YAML independente](deploy/apps/jekitik-v46-r13-test.yaml). Acesse HTTPS 443; configure integração e consulte Controle de banda para seleção WAN. Preserve revisões anteriores e volume/IP separados. Ver [diagnóstico WAN](WAN-TROUBLESHOOTING.md). Não mudar DHCP/firewall para testar.
+
+## R14
+
+Após CI e digest, instalar YAML de bancada jekitik-v46-r14-test.yaml com IP e volume próprios. HTTPS 443, DNS 53 UDP/TCP, HTTP 80. Importar fontes opcionais e testar cobertura antes de ligar bloqueios. Não alterar DHCP antes do aceite físico.

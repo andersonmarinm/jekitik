@@ -29,3 +29,7 @@ Maior CIDR aplicável; horário correspondente prevalece sobre estático no mesm
 ## R13
 
 Políticas R12 mantidas. Dashboard mostra contagens reais; identidade persistente, perfis e listas externas ainda pendentes. Ver R13-PENDING-TASKS.md.
+
+## R14
+
+Fontes externas ampliam associação de categorias; uma categoria por fonte, múltiplas categorias por domínio possíveis. Mantida precedência R12, allow em empate. Ver DNS-CATEGORY-COVERAGE.md.

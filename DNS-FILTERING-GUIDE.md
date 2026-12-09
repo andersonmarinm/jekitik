@@ -11,3 +11,7 @@ Substitua IP_A/B por endereços reais autorizados. Insira uma regra por linha em
 ## R13
 
 Dashboard apresenta ranking SQL sobre histórico real retido. Clientes precisam consultar o resolvedor autorizado; monitoramento não bloqueia. IP observado não é identidade permanente.
+
+## R14
+
+Importe listas opcionais em Listas externas, verifique cobertura e ligue categorias no filtro compacto. Teste DNS local em Diagnóstico e valide clientes físicos separados. Base inicial não oferece cobertura ampla.

@@ -107,3 +107,7 @@ Portas 443 TCP, 53 TCP/UDP e 80 TCP. YAML universal de bancada separado. UID 655
 ## R13
 
 YAML universal de laboratório, portas padrão R12 e UID/GID 65532 preservados. Catálogo principal sem promoção automática.
+
+## R14
+
+YAML de homologação independente, portas e privilégios R13 preservados. Catálogo principal não promovido automaticamente.
