@@ -14,8 +14,8 @@ if missing:
     raise SystemExit("Missing OCI Go sources: "+", ".join(missing))
 if "COPY internal/accesscontrol internal/accesscontrol" not in docker or "COPY internal/ui/ui.go internal/ui/" not in docker:
     raise SystemExit("Missing internal sources")
-manifest=(root/"deploy/apps/jekitik-v46-r7-test.yaml").read_text()
-for item in ['descr: "Jekitik V1.0 Beta1 — inventário de rede"','[networkRouterIP]','[containerIP]','JEKITIK_CONFIG_KEY_FILE: /run/secrets/config-key','1.0.0-beta.1-v4.6-r7']:
+manifest=(root/"deploy/apps/jekitik-v46-r8-test.yaml").read_text()
+for item in ['descr: "Jekitik V1.0 Beta1 — inventário de rede"','[networkRouterIP]','[containerIP]','JEKITIK_CONFIG_KEY_FILE: /run/secrets/config-key','1.0.0-beta.1-v4.6-r8']:
     if item not in manifest:
         raise SystemExit("Missing universal manifest invariant: "+item)
 import re

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_beta:
-        description: Publicar candidata 1.0.0-beta.1-v4.6-r7 no GHCR
+        description: Publicar candidata 1.0.0-beta.1-v4.6-r8 no GHCR
         type: boolean
         default: false
 permissions:
@@ -69,7 +69,7 @@ jobs:
       - run: bash deploy/smoke-oci.sh jekitik:ci
 
   publish:
-    if: github.ref == 'refs/heads/release/v4.6-r7' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_beta))
+    if: github.ref == 'refs/heads/release/v4.6-r8' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_beta))
     needs: [verify, image]
     runs-on: ubuntu-24.04
     environment: ghcr-beta
@@ -100,7 +100,7 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.licenses=GPL-3.0-only
-          tags: ${{ steps.name.outputs.image }}:1.0.0-beta.1-v4.6-r7
+          tags: ${{ steps.name.outputs.image }}:1.0.0-beta.1-v4.6-r8
       - name: Identificar digest e código-fonte
         env:
           IMAGE: ${{ steps.name.outputs.image }}

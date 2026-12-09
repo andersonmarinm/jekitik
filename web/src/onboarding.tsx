@@ -13,7 +13,7 @@ const descriptions:Record<Protocol,string>={
  rest:'REST HTTPS com conta dedicada e validação do certificado do RouterOS.'
 }
 export function Onboarding({request,done,logout,editing=false}:{request:Request;done:()=>void;logout:()=>void;editing?:boolean}){
- const [protocol,setProtocol]=useState<Protocol>('ssh'),[port,setPort]=useState('22')
+ const [protocol,setProtocol]=useState<Protocol>('api'),[port,setPort]=useState(String(ports.api))
  const [url,setURL]=useState('https://'),[source,setSource]=useState(/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname)?location.hostname:''),[ca,setCA]=useState('')
  const [username,setUsername]=useState('jekitik'),[password,setPassword]=useState(''),[mode,setMode]=useState<'generate'|'manual'>('generate')
  const [script,setScript]=useState(''),[ready,setReady]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[copied,setCopied]=useState(false),[restart,setRestart]=useState(false)
@@ -52,7 +52,7 @@ export function Onboarding({request,done,logout,editing=false}:{request:Request;
  async function copy(){try{await navigator.clipboard.writeText(script);setCopied(true)}catch{setError('Selecione o script e copie manualmente.')}}
  return <section className="card onboarding"><div className="card-heading"><span className="tile blue"><Router/></span><div><h1>{editing?'Alterar conexão MikroTik':'Conectar ao MikroTik'}</h1><p>Escolha como o JekiTik consulta seu RouterOS.</p></div></div>
  <form onSubmit={generate}>
- <label>Método de comunicação<select aria-label="Método de comunicação" value={protocol} disabled={busy||restart} onChange={e=>changeProtocol(e.target.value as Protocol)}><option value="ssh">SSH — criptografado (recomendado)</option><option value="api">API nativa — rede isolada</option><option value="api-ssl">API-SSL — criptografada</option><option value="rest">REST HTTPS — avançado</option></select></label>
+ <label>Método de comunicação<select aria-label="Método de comunicação" value={protocol} disabled={busy||restart} onChange={e=>changeProtocol(e.target.value as Protocol)}><option value="api">API nativa — rede isolada (padrão)</option><option value="ssh">SSH — criptografado (recomendado para segurança)</option><option value="api-ssl">API-SSL — criptografada</option><option value="rest">REST HTTPS — avançado</option></select></label>
  <p className="notice">{descriptions[protocol]}</p>
  <button type="button" className="icon" disabled={busy||detecting} onClick={detect}>{detecting?'Consultando gateway…':'Detectar serviços no gateway'}</button>
  {!!services.length&&<details open><summary>Serviços detectados (somente TCP)</summary>{services.map(s=><p key={s.protocol+':'+s.port}>{s.protocol.toUpperCase()} · {s.port} · {s.tcp?'Porta acessível':'Indisponível'}{s.fingerprint&&<><br/>Fingerprint SSH observada (não verificada): <code style={{overflowWrap:'anywhere'}}>{s.fingerprint}</code></>}</p>)}<p>Uma porta acessível não comprova o protocolo, a identidade ou as permissões. Compare a fingerprint com a fonte administrativa confiável antes de confirmar.</p></details>}

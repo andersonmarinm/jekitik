@@ -1,5 +1,11 @@
 # Changelog
 
+## V4.6 R8 — API nativa como seleção inicial
+
+- Assistente de conexão inicia com API nativa (TCP 8728) e geração de script. O aceite explícito de rede isolada continua obrigatório e desmarcado por padrão.
+- SSH, API-SSL e REST HTTPS continuam disponíveis. Nenhum protocolo de instalações existentes é alterado automaticamente.
+- YAML universal e descrição oficial preservados; imagem candidata independente da R7.
+
 ## V4.6 R7 — candidata multiprotocolo
 
 - Conectores de leitura API nativa, API-SSL e SSH, com camada comum e REST preservado; quatro sessões simultâneas no máximo nos novos transportes.
