@@ -9,7 +9,7 @@
 # A instalação por Apps não cria automaticamente a conta REST.
 # Homologação física deste YAML via Apps ainda pendente.
 name: jekitik-r6-test
-descr: "JekiTik V4.6 R6 — instalação experimental com assistente REST HTTPS personalizado."
+descr: "Jekitik V1.0 Beta1 — inventário de rede"
 category: networking
 icon: https://raw.githubusercontent.com/andersonmarinm/jekitik/main/web/public/icons/jekitik-192.png
 page: https://github.com/andersonmarinm/jekitik
