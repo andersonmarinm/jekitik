@@ -12,8 +12,8 @@
 - Preservar ThreatGuard, identificação manual, inventário CAPsMAN, HTTPS do portal, PWA, persistência e rollback.
 
 ## Etapa 0 — verificar R8
-- [ ] Conferir execução GitHub Actions e publicação multi-arquitetura no GHCR (digest ARM64 e AMD64).
-- [ ] Confirmar que o formulário inicial seleciona API nativa e porta 8728, com aviso de segurança desmarcado.
+- [x] R8: CI 48285172028 aprovado; índice GHCR verificado sha256:21e2a7d60638c829487f41a6cf08572e3f083ceb9d46c6e41aa9e683c969afb4. ARM64 e AMD64 presentes.
+- [x] API nativa e porta 8728 confirmadas em código e teste Chrome; aceite inicialmente desmarcado.
 - [ ] Confirmar assinatura e compatibilidade de YAML, bem como `default-credentials: 'web setup'` na definição, se suportado pelo esquema MikroTik Apps.
 - [ ] Corrigir README/INSTALLATION, hoje ainda ancorados em REST HTTPS.
 - [ ] Registrar a situação física dos protocolos sem equiparar testes simulados a homologação.
@@ -60,4 +60,8 @@
 - OUI local fornecido pelo administrador: maior prefixo MA-S/MA-M/MA-L, rejeição de conflitos e MAC privado, evidência do titular da interface. Arquivos opcionais JEKITIK_OUI_CSV, JEKITIK_OUI_MAM_CSV, JEKITIK_OUI_MAS_CSV. Não distribui base IEEE sem validação de licença; atualização automática e normalização de marcas pendentes.
 - Inventário: filtros fabricante/categoria/VLAN, novos ícones, modelo e observações manuais preservados; sem varredura adicional.
 - DNS: coleta explícita do cache por transporte existente, snapshots SQLite limitados, classificação local, gráfico por categoria, ranking de aplicativos por domínios, políticas persistentes e Dry Run por domínio, sem bloqueio real. Ver DNS-POLICIES.md.
-- A R9 ainda é parcial: CI, ensaio físico, publicação, YAML final, fontes DNS reais, listas externas e outras prioridades não estão concluídos. O fluxo de publicação continua desabilitado nesta branch até consolidar o aceite.
+- A R9 ainda é parcial: CI, ensaio físico, publicação, YAML final, fontes DNS reais, listas externas e outras prioridades não estão concluídos. Publicação autorizada como revisão técnica atual pelo responsável do projeto. A promoção do catálogo depende da comprovação do registro OCI; homologação física continua pendente.
+
+## Consolidação da R9
+
+CI [48290280194](https://github.com/andersonmarinm/jekitik/actions/runs/48290280194): verificação, build e smoke test ARM64 e AMD64 aprovados. Publicação habilitada para esta revisão exclusiva, sem sobrescrever tags. A R9 é a revisão técnica atual designada pelo responsável, ainda sujeita à disponibilidade OCI e à homologação física. A versão comercial permanece V1.0 Beta1.

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_beta:
-        description: Publicar candidata 1.0.0-beta.1-v4.6-r8 no GHCR
+        description: Publicar candidata 1.0.0-beta.1-v4.6-r9 no GHCR
         type: boolean
         default: false
 permissions:
@@ -69,10 +69,13 @@ jobs:
       - run: bash deploy/smoke-oci.sh jekitik:ci
 
   publish:
-    if: github.ref == 'refs/heads/release/v4.6-r8' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_beta))
+    if: github.ref == 'refs/heads/release/v4.6-r9' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_beta))
     needs: [verify, image]
     runs-on: ubuntu-24.04
     environment: ghcr-beta
+    concurrency:
+      group: publish-jekitik-v46-r9
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: write
@@ -88,6 +91,24 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: name
         run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - name: Proteger tag de revisão contra sobrescrita
+        env:
+          IMAGE: ${{ steps.name.outputs.image }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          repo = os.environ["IMAGE"].removeprefix("ghcr.io/")
+          with urllib.request.urlopen("https://ghcr.io/token?service=ghcr.io&scope=repository:"+repo+":pull", timeout=20) as response:
+              token = json.load(response)["token"]
+          req = urllib.request.Request("https://ghcr.io/v2/"+repo+"/manifests/1.0.0-beta.1-v4.6-r9", headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json"})
+          try:
+              with urllib.request.urlopen(req, timeout=20):
+                  raise SystemExit("Tag R9 já existe; use uma nova revisão, sem sobrescrever.")
+          except urllib.error.HTTPError as e:
+              if e.code != 404:
+                  raise
+              print("Tag R9 ainda não publicada; publicação autorizada.")
+          PY
       - id: publish
         uses: docker/build-push-action@v6
         with:
@@ -100,7 +121,7 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.licenses=GPL-3.0-only
-          tags: ${{ steps.name.outputs.image }}:1.0.0-beta.1-v4.6-r8
+          tags: ${{ steps.name.outputs.image }}:1.0.0-beta.1-v4.6-r9
       - name: Identificar digest e código-fonte
         env:
           IMAGE: ${{ steps.name.outputs.image }}
