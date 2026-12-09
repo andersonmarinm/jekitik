@@ -91,3 +91,7 @@ Reúne o assistente autenticado e a interface compacta. A publicação e a atual
 ## R7 — comunicação multiprotocolo (candidata)
 
 Consulte o [manual de instalação, segurança e recuperação R7](docs/R7-MULTIPROTOCOLO.md). O REST é opcional; SSH recomendado, API nativa somente em rede isolada, API-SSL com TLS verificado. O [YAML universal R7](deploy/apps/jekitik-v46-r7-test.yaml) mantém a descrição comercial e depende de CI/publicação e homologação física. Preserve o volume e os segredos de bootstrap/config-key. Não modifique serviços ou contas existentes sem autorização.
+
+## V4.6 R10 — portas DNS e aviso
+
+O YAML independente [jekitik-v46-r10-test.yaml](deploy/apps/jekitik-v46-r10-test.yaml) mantém LAN externa, UID 65532, volume e segredos; usa expose para 8443/tcp, 53/tcp, 53/udp e 80/tcp. Não configura ports nem NAT de publicação. O resolver fica desativado até configuração autenticada. Use IP estável e ACL de clientes; o bind às portas baixas no RouterOS ainda requer teste físico. O esquema oficial RouterOS 7.26 distingue expose de ports e documenta o sufixo /udp: https://manual.mikrotik.com/docs/containers/apps/. O campo web setup é informativo e deve ser conferido no Apps. Preserve o app R9 e o catálogo principal.

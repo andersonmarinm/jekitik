@@ -34,6 +34,7 @@ import (
 const cookieName = "jekitik_session"
 
 type application struct {
+	resolver          *dnsResolver
 	routerMu          sync.RWMutex
 	activationPending bool
 	dataDir           string
@@ -130,6 +131,12 @@ func run() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	app.pollContext = ctx
+	app.resolver = newDNSResolver(db, configuredDNSBind(), config("JEKITIK_DNS_PORT", "53"), config("JEKITIK_NOTICE_PORT", "80"))
+	defer app.resolver.close()
+	if err := app.resolver.load(ctx); err != nil {
+		log.Print("Servidor DNS não iniciado: revise a configuração e portas no portal.")
+	}
+	go app.resolver.eventWorker(ctx)
 	if router != nil {
 		go app.inventory.poll(ctx)
 	}
@@ -191,6 +198,10 @@ func openDatabase(dir string) (*sql.DB, error) {
  CREATE TABLE IF NOT EXISTS sync_runs (id INTEGER PRIMARY KEY, report TEXT NOT NULL);
  CREATE TRIGGER IF NOT EXISTS sync_retention AFTER INSERT ON sync_runs BEGIN DELETE FROM sync_runs WHERE id <= NEW.id-120; END;
  CREATE TABLE IF NOT EXISTS monitored_interfaces (name TEXT PRIMARY KEY, enabled INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS dns_service_audit(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, actor TEXT NOT NULL, prior TEXT NOT NULL, desired TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS dns_service_config(id INTEGER PRIMARY KEY CHECK(id=1), document TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS dns_query_events(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, client TEXT NOT NULL, domain TEXT NOT NULL, app TEXT NOT NULL, category TEXT NOT NULL, qtype TEXT NOT NULL, decision TEXT NOT NULL, policy TEXT NOT NULL, rcode INTEGER NOT NULL, latency INTEGER NOT NULL, cached INTEGER NOT NULL);
+ CREATE INDEX IF NOT EXISTS dns_query_at ON dns_query_events(at);
  CREATE TABLE IF NOT EXISTS dns_snapshots (id INTEGER PRIMARY KEY, observed INTEGER NOT NULL, domains TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS dns_rules (kind TEXT NOT NULL, target TEXT NOT NULL, decision TEXT NOT NULL CHECK(decision IN ('allow','block')), PRIMARY KEY(kind,target));
  CREATE TABLE IF NOT EXISTS dns_audit (id INTEGER PRIMARY KEY, created INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, prior TEXT NOT NULL, desired TEXT NOT NULL);
@@ -251,6 +262,12 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/onboarding/reset", a.admin(a.resetOnboarding))
 	mux.HandleFunc("POST /api/onboarding/generate", a.admin(a.generateOnboarding))
 	mux.HandleFunc("POST /api/onboarding/connect", a.admin(a.connectOnboarding))
+	mux.HandleFunc("GET /api/dns/deployment", a.admin(a.dnsDeployment))
+	mux.HandleFunc("POST /api/dns/deployment", a.admin(a.dnsDeployment))
+	mux.HandleFunc("GET /api/dns/service", a.admin(a.dnsService))
+	mux.HandleFunc("POST /api/dns/service", a.admin(a.dnsService))
+	mux.HandleFunc("GET /api/dns/events", a.admin(a.dnsEvents))
+	mux.HandleFunc("POST /api/dns/events", a.admin(a.dnsEvents))
 	mux.HandleFunc("GET /api/dns", a.admin(a.dnsOverview))
 	mux.HandleFunc("POST /api/dns/collect", a.admin(a.dnsCollect))
 	mux.HandleFunc("POST /api/dns/rules", a.admin(a.dnsRuleChange))

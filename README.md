@@ -170,3 +170,7 @@ O certificado HTTPS do portal é independente do certificado REST do roteador. O
 ## R7 — comunicação multiprotocolo (candidata)
 
 Consulte o [manual de instalação, segurança e recuperação R7](docs/R7-MULTIPROTOCOLO.md). O REST é opcional; SSH recomendado, API nativa somente em rede isolada, API-SSL com TLS verificado. O [YAML universal R7](deploy/apps/jekitik-v46-r7-test.yaml) mantém a descrição comercial e depende de CI/publicação e homologação física. Preserve o volume e os segredos de bootstrap/config-key. Não modifique serviços ou contas existentes sem autorização.
+
+## V4.6 R10 — servidor DNS próprio (candidata de bancada)
+
+A R10 implementa o resolvedor UDP/TCP 53, monitoramento, cache, encaminhamento condicional, políticas globais e por CIDR, página HTTP de aviso e histórico de consultas efetivamente recebidas. Serviço desativado por padrão. A R9 permanece no catálogo principal até promoção explicitamente autorizada. Consulte [implementação e limitações R10](R10-IMPLEMENTATION.md) e [manual de implantação](INSTALLATION.md). Não instale uma tag sem conferir publicação e digest.

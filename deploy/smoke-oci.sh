@@ -19,7 +19,7 @@ chmod 644 "$work/tls/key.pem"
 setup_token="$(openssl rand -hex 24)"
 test_password="$(openssl rand -hex 20)"
 start() {
-  docker create --name "$container" -p 127.0.0.1::8443 -v "$volume:/data"     -e JEKITIK_TLS_CERT=/fixture/cert.pem -e JEKITIK_TLS_KEY=/fixture/key.pem     -e "JEKITIK_SETUP_TOKEN=$1" "$image" >/dev/null
+  docker create --name "$container" -p 127.0.0.1::8443 -v "$volume:/data"     -e JEKITIK_TLS_CERT=/fixture/cert.pem -e JEKITIK_TLS_KEY=/fixture/key.pem -e JEKITIK_DNS_BIND=127.0.0.2     -e "JEKITIK_SETUP_TOKEN=$1" "$image" >/dev/null
   docker cp "$work/tls" "$container:/fixture"
   docker start "$container" >/dev/null
   for attempt in {1..30}; do
@@ -44,6 +44,11 @@ start "$setup_token"
 jq -e '.setup == true' "$work/session.json" >/dev/null
 post setup "$(jq -cn --arg password "$test_password" --arg token "$setup_token" '{username:"smoke-admin", $password, $token}')"   | jq -e '.username == "smoke-admin"' >/dev/null
 curl -fsS --cacert "$work/tls/cert.pem" -b "$work/cookies" "$origin/api/devices" | jq -e '.devices == []' >/dev/null
+# Check the resolver binds privileged ports as the image's non-root user.
+dnsconfig=$(jq -cn '{Confirm:true,Config:{Mode:"monitor",ACL:["127.0.0.0/8"],Upstreams:["127.0.0.1:9"],Routes:[],Scoped:[],Block:"nxdomain",Retention:7}}')
+curl -fsS --cacert "$work/tls/cert.pem" -b "$work/cookies" -H "Origin: $origin" -H 'Content-Type: application/json' --data "$dnsconfig" "$origin/api/dns/service" | jq -e '.live==true and .port=="53" and .noticePort=="80"' >/dev/null
+dnsconfig=$(jq -cn '{Confirm:true,Config:{Mode:"disabled",ACL:[],Upstreams:[],Routes:[],Scoped:[],Block:"nxdomain",Retention:7}}')
+curl -fsS --cacert "$work/tls/cert.pem" -b "$work/cookies" -H "Origin: $origin" -H 'Content-Type: application/json' --data "$dnsconfig" "$origin/api/dns/service" | jq -e '.live==false and .config.Mode=="disabled"' >/dev/null
 docker stats "$container" --no-stream --format 'CPU={{.CPUPerc}} Memória={{.MemUsage}}'
 docker image inspect "$image" --format 'Arquitetura={{.Architecture}} Tamanho local={{.Size}} bytes'
 docker rm -f "$container" >/dev/null

@@ -165,3 +165,7 @@ Imagem `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v3.9-r1`, commit `4f95448da8
 | Índice | `sha256:ed42e474e5cf6decd6c181f1b57495035a4e505ff46e86bd6cfbcb73ee1d006d` | — |
 | arm64 | `sha256:d4654dcf2ab04b13218a9f5ad5c6febb7133ec4c795515ca9d135a57d80d338c` | 6657109 |
 | amd64 | `sha256:32007c2f1e81496408349961a820a0daacd24fd84ac5e191450e0384bb12af08` | 7038116 |
+
+## V4.6 R10 — laboratório de software
+
+No DEV-01, Go 1.26.11, 48 testes/subtestes passaram com race detector, um ignorado em root. Ensaios reais UDP/TCP, fallback TCP, duas origens loopback com decisões distintas, evento SQLite e HTTP 403 de aviso aprovado. Não constitui homologação física; nenhum DHCP ou roteador modificado. CI valida também Chrome e OCI. Ver R10-IMPLEMENTATION.md.

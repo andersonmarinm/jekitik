@@ -35,3 +35,7 @@ JEKITIK_TIMEZONE aceita o identificador IANA de fuso da agenda no processo; o pa
 ## 09/12/2026 — Servidor DNS filtrante próprio
 
 O JekiTik será resolvedor DNS utilizado diretamente pelos clientes, com encaminhamento upstream, políticas efetivas e página de bloqueio HTTP quando tecnicamente possível. Decisão oficial: [DNS-SERVER-ARCHITECTURE.md](DNS-SERVER-ARCHITECTURE.md). R9 mantém cache e simulação; R10 é a próxima etapa de implementação. Sem interceptação TLS nem alteração automática de redes.
+
+## R10 — implementação inicial
+
+Utilizar resolvedor encaminhador próprio integrado em Go, serviço inicialmente desativado, teste em monitoramento antes da filtragem. Políticas por CIDR são primeira granularidade, sem confundir com identidade persistente. DHCPv4 apenas prévia/rollback. Manter R9 no catálogo principal até decisão de promoção e preservar infraestrutura. Ver R10-IMPLEMENTATION.md.

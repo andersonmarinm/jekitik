@@ -95,3 +95,10 @@ Dashboard de inventário, anel interativo, dispositivos recentes, navegação in
 - CI e smoke tests ARM64/AMD64 aprovados no commit 9d7a9df; publicação da revisão consolidada habilitada. Homologação física pendente; não há aplicação real de políticas DNS.
 
 Publicação R9 confirmada: CI 48291491165, fonte 672993a1f306b8e3df990487078502151c778275, índice sha256:dcbee43398ebd995eb49fefb047b4baaf37af3e1200e69e9ff1bf98222f698c8. ARM64 e AMD64 conferidos diretamente no GHCR, inclusive o rótulo de revisão do código-fonte. Catálogo atualizado; R8 preservada; homologação física pendente.
+
+## V4.6 R10 — primeira candidata DNS Server
+
+- Resolvedor DNS real UDP/TCP, cache, encaminhamento condicional, monitoramento e filtragem explícita por regras globais/CIDR. Configuração e histórico persistentes; ACL e limites.
+- NXDOMAIN, REFUSED e página HTTP de aviso separada, personalizada por texto. Sem interceptação TLS.
+- Painel de consultas reais e ranking, prévia DHCPv4 com rollback sem escrita automática, YAML de bancada com portas internas 53 e 80.
+- 48 testes/subtestes locais aprovados, um ignorado por execução root; publicação condicionada a CI e smoke OCI. Homologação física e funções avançadas pendentes, catálogo principal preservado.

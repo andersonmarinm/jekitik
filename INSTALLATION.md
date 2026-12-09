@@ -72,3 +72,17 @@ Para instalar o portal na tela inicial e estabelecer confiança no certificado, 
 ## R7 — comunicação multiprotocolo (candidata)
 
 Consulte o [manual de instalação, segurança e recuperação R7](docs/R7-MULTIPROTOCOLO.md). O REST é opcional; SSH recomendado, API nativa somente em rede isolada, API-SSL com TLS verificado. O [YAML universal R7](deploy/apps/jekitik-v46-r7-test.yaml) mantém a descrição comercial e depende de CI/publicação e homologação física. Preserve o volume e os segredos de bootstrap/config-key. Não modifique serviços ou contas existentes sem autorização.
+
+## Instalação de teste R10 — JekiTik DNS Server
+
+Utilize [jekitik-v46-r10-test.yaml](deploy/apps/jekitik-v46-r10-test.yaml) somente após conferir publicação e digest. Instale em rede/volume próprios; IP do container deve ser estável. O YAML expõe 8443, 53 TCP/UDP e 80 TCP na rede do container, não cria mapeamentos de portas do roteador. Confira permissões de bind e ACL antes de entregar DNS a clientes. O RouterOS permanece gateway.
+
+1. Acesse o portal HTTPS, crie o administrador e configure inventário como na R9.
+2. Abra Filtro DNS → Servidor DNS → Serviço. Selecione Monitoramento. Informe CIDRs privados autorizados e servidores upstream em IP:porta, explicitamente. Não selecione DNS externo para clientes diretamente. Encaminhamento condicional: zona = IP:porta (por exemplo zona corporativa). Não aponte upstream para o próprio JekiTik nem para um gateway que encaminhe ao JekiTik.
+3. Salve e confirme estado ativo. Configure manualmente apenas um cliente de laboratório e teste consultas A/AAAA por UDP/TCP, DNS corporativo e falhas. Confirme eventos no histórico.
+4. Cadastre as políticas locais. Ative Filtragem ativa apenas após ensaio em monitoramento. Defina modo NXDOMAIN, REFUSED ou aviso HTTP. Políticas por CIDR usam IP observado, não identidade permanente; DHCP pode mudar IP.
+5. Teste o aviso HTTP em domínio de laboratório controlado. HTTPS/HSTS pode não mostrar a página; não ignore erros TLS. Personalização textual disponível.
+6. Opcional: Implantação DHCP → Consultar redes → selecionar apenas rede autorizada → gerar prévia e rollback. Nenhuma escrita automática. Verifique firewall, DNS interno, opções DHCP, IP estável, backup e contingência; submeta à aprovação. Não implante em AD sem validar SRV, registro dinâmico, zonas e autenticação.
+7. Rollback: restaurar lista DNS anterior, renovar clientes de laboratório, verificar resolução e só então desativar serviço. Preserve volume e segredos; não suponha compatibilidade retroativa do DB sem backup.
+
+Detalhes e limitações: [R10-IMPLEMENTATION.md](R10-IMPLEMENTATION.md).
