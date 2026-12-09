@@ -130,3 +130,11 @@ A interface inclui navegação mobile e instalação como PWA. Consulte [Instala
 ## Candidata V4.6 R1 — revisão de teste
 
 Esta branch reúne o assistente de primeiro acesso e a interface compacta com navegação por SSID. A publicação da imagem candidata depende da aprovação de todos os jobs CI e do ambiente ghcr-beta. O catálogo operacional permanece na V3.9 R1 até verificação do digest. Descoberta exclusivamente pela Registration Table, base OUI, gráficos reais e homologação física ainda estão pendentes.
+
+## V4.6 R3 — URL REST sugerida no primeiro acesso
+
+A revisão experimental R3 aceita `JEKITIK_DEFAULT_REST_URL` como sugestão inicial editável no assistente, **sem** configurar a conexão, criar usuário ou alterar serviços. A sugestão é entregue somente após login e não substitui uma conexão já ativa. Ausente ou inválida, mantém o campo inicial `https://`.
+
+O [YAML experimental R3](deploy/apps/jekitik-v46-r3-test.yaml) usa `https://[networkRouterIP]` como sugestão padrão do Apps. Edite para a origem HTTPS que corresponde ao certificado real do roteador, incluindo a porta administrativa se diferente de 443; por exemplo `https://router.example.local:8443`. Não inclua `/rest`, credenciais, query ou fragmento. O endereço precisa resolver para IPv4 privado dentro do container; TLS, conta dedicada e validação real permanecem obrigatórios. Não use `JEKITIK_ROUTER_URL` apenas para preencher o assistente. O usuário pode alterar a sugestão sem que uma resposta assíncrona sobrescreva sua edição.
+
+A imagem R3 tem tag independente `1.0.0-beta.1-v4.6-r3`; aguarde publicação GHCR e validação do digest. A instalação nativa e a conexão REST física permanecem sujeitas à homologação. Não substitua a versão em produção.
