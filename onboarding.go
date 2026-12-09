@@ -58,10 +58,18 @@ func defaultRESTURL() string {
 }
 
 func (a *application) onboardingDefaults(w http.ResponseWriter, r *http.Request) {
- value := ""
- if a.router == nil {value=defaultRESTURL()}
- result:=map[string]string{"url":value}
- if a.router==nil {if ip:=strings.TrimSpace(os.Getenv("JEKITIK_DEFAULT_REST_IP"));validPrivateIP(ip){result["connectIP"]=ip}}
+ result:=map[string]string{"url":""}
+ if a.router==nil {
+  result["url"]=defaultRESTURL()
+  if ip:=strings.TrimSpace(os.Getenv("JEKITIK_DEFAULT_REST_IP"));validPrivateIP(ip){
+   result["connectIP"]=ip
+   if result["url"]=="" && os.Getenv("JEKITIK_DISCOVER_REST")=="true" {
+    result["url"]=autoRESTOrigin(ip)
+    if result["url"]=="" {result["discovery"]="manual"} else {result["discovery"]="detected"}
+   }
+  }
+  if ip:=strings.TrimSpace(os.Getenv("JEKITIK_DEFAULT_SOURCE_IP"));validPrivateIP(ip){result["sourceIP"]=ip}
+ }
  respond(w,200,result)
 }
 
