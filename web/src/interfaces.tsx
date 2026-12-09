@@ -21,7 +21,7 @@ export function Interfaces({request}: {request: <T>(path: string, payload?: obje
     } catch(e) { setError(e instanceof Error ? e.message : 'Falha ao salvar.') }
     finally { setSaving(false) }
   }
-  return <section className="card diagnostic"><h2>Interfaces monitoradas</h2>
+  return <section className="card diagnostic"><h2>Interfaces monitoradas</h2><p>Somente interfaces não dinâmicas. Os rádios dinâmicos continuam sendo consultados automaticamente para identificar clientes Wi-Fi.</p>
     {error && <p role="alert">{error}</p>}
     {!catalog && !error && <p>Consultando o RouterOS…</p>}
     {!!catalog?.unavailable.length && <p>Fontes indisponíveis: {catalog.unavailable.join(', ')}</p>}
