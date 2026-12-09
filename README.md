@@ -2,6 +2,8 @@
 
 ![Logotipo JekiTik](web/src/assets/jekitik-logo.png)
 
+> **Revisão técnica V4.6 R9 em preparação:** o planejamento e a matriz de aceite estão em [R9-IMPLEMENTATION.md](R9-IMPLEMENTATION.md). As instruções REST HTTPS abaixo documentam o fluxo legado e **não devem ser tomadas como descrição do assistente inicial da R8**, que passou a selecionar a API nativa (TCP 8728). Uma imagem R9 e um YAML R9 instalável ainda não foram verificados; não substitua o catálogo de instalação com uma tag inexistente.
+
 **V1.0 Beta1 em desenvolvimento.** Painel de monitoramento e controle de rede para MikroTik RouterOS v7, com o RB5009 ARM64 como alvo prioritário. A versão atual inclui autenticação, diagnóstico por REST HTTPS e inventário persistente de dispositivos. A coleta consulta somente as interfaces configuradas.
 
 ## Guia visual — instalação e primeiro acesso
