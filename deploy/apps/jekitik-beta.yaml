@@ -1,5 +1,5 @@
-# JekiTik V4.6 R23 — ensaio de instalação nova via MikroTik Apps.
-# OCI conferida: sha256:88e8dfe0e9ba4606e0afe0326ffe7ad67cf269f70e874c4743c8cd6ee32ddf0d; homologação física pendente.
+# JekiTik V4.6 R24 — ensaio de instalação nova via MikroTik Apps.
+# OCI conferida: sha256:f49d7aeb8c5db64fa3cd603d3363ad5edbd48eba37f5c61ab1d9a59251ef6413; homologação física pendente.
 # Canal Beta inicial; auto-update permanece false.
 # Candidata de homologação física; não substitua produção sem backup.
 # Instale separadamente; não substitua o App de produção.
@@ -10,7 +10,7 @@
 # A instalação por Apps não modifica serviços nem cria automaticamente contas RouterOS.
 # Homologação física deste YAML via Apps ainda pendente.
 name: jekitik
-descr: "Jekitik V1.0 Beta2.1 — inventário de rede"
+descr: "Jekitik V1.0 Beta3 — inventário de rede"
 default-credentials: 'web setup'
 category: networking
 icon: https://raw.githubusercontent.com/andersonmarinm/jekitik/main/web/public/icons/jekitik-192.png
@@ -19,7 +19,7 @@ auto-update: false
 supported-archs: [arm64, x86]
 services:
   portal:
-    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r23
+    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.3-v4.6-r24
     user: "65532:65532"
     restart: unless-stopped
     expose: ["443", "53", "53/udp", "80"]

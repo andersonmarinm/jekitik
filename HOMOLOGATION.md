@@ -227,3 +227,7 @@ Publicação exclusivamente Beta. Marca compacta JTik; filtro de aplicativos R21
 ## V1.0 Beta2.1 — V4.6 R23
 
 Publicação exclusivamente Beta. Liberação por domínio e Log DNS com ações diretas. Stable R19 preservada. Fonte: e6176fd35883937ba7253d331d54aa3afc7f9fb3. OCI: sha256:88e8dfe0e9ba4606e0afe0326ffe7ad67cf269f70e874c4743c8cd6ee32ddf0d. YAML e manifesto Beta conferidos. Homologação física pendente. Catálogo principal e imagens anteriores preservados.
+
+## V1.0 Beta3 — V4.6 R24
+
+Publicação exclusivamente Beta. Internacionalização e interface refinada; contrato de atualização compatível com R23. Stable R19 preservada. Fonte: 8e01148a3e0178cf186ff442c37d0f005fbbdc0f. OCI: sha256:f49d7aeb8c5db64fa3cd603d3363ad5edbd48eba37f5c61ab1d9a59251ef6413. YAML e manifesto Beta conferidos. Homologação física pendente. Catálogo principal e imagens anteriores preservados.
