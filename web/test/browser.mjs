@@ -112,6 +112,60 @@ try {
   } document.querySelector('form').requestSubmit();`)
   await retry(() => evalPage('Boolean(document.querySelector("nav"))'))
   await click('Configurações')
+
+  // R16 UI fixture: intercept only the interface endpoint on the disposable browser.
+  // Real persistence and dynamic-interface exclusion remain covered by TestMonitoredInterfaces.
+  await evalPage(`{
+    window.originalInterfaceFetch=window.fetch;
+    window.interfaceFixture=[
+      {name:'ether1',comment:'sw.wan.itexpert',enabled:false,type:'ether',ipv4:['192.0.2.1/24'],devices:0},
+      {name:'vlan-lab',comment:'Rede de laboratório',enabled:true,type:'vlan',ipv6:['2001:db8::/64'],devices:12},
+      {name:'bridge-lan',comment:'',enabled:true,type:'bridge'},
+      {name:'ether2',comment:'Comentário longo para verificar quebra de linha sem rolagem horizontal',enabled:false,type:'ether'}
+    ];
+    window.interfaceFail=false;window.interfacePosts=0;
+    window.fetch=async (input,options)=>{
+      if(typeof input==='string'&&input==='/api/interfaces'){
+        if(options?.method==='POST'){
+          window.interfacePosts++;
+          if(window.interfaceFail)return new Response(JSON.stringify({error:'Falha simulada ao salvar.'}),{status:500});
+          const change=JSON.parse(options.body);window.interfaceFixture.find(i=>i.name===change.name).enabled=change.enabled;
+          return new Response(JSON.stringify({enabled:change.enabled}),{status:200});
+        }
+        return new Response(JSON.stringify({interfaces:window.interfaceFixture,unavailable:[]}),{status:200});
+      }
+      return window.originalInterfaceFetch(input,options);
+    };
+  }`)
+  await click('Dashboard')
+  await click('Configurações')
+  await retry(()=>evalPage('document.querySelectorAll(".interface-monitored .interface-row").length===2 && document.querySelector(".interface-others")?.open===false'))
+  await retry(()=>evalPage('!document.querySelector(".interface-other-list").getClientRects().length && !document.querySelector(".interfaces-panel").innerText.includes("ether1") && !document.querySelector(".interfaces-panel").innerText.includes("IPv4:") && !document.querySelector(".interfaces-panel").innerText.includes("dispositivos identificados")'))
+  await evalPage('document.querySelector(".interface-others summary").click()')
+  await retry(()=>evalPage('document.querySelector(".interface-others").open && document.querySelector(".interface-other-list").innerText.includes("ether1")'))
+  await retry(()=>evalPage('document.querySelector(".interface-monitored").innerText.includes("Rede de laboratório") && document.querySelector(".interface-other-list").innerText.includes("sw.wan.itexpert")'))
+  await evalPage(`document.querySelector('input[aria-label="Monitorar ether1"]').click()`)
+  await retry(()=>evalPage('document.querySelector(".interface-monitored").innerText.includes("ether1") && window.interfacePosts===1 && document.querySelector(".interface-others").open'))
+  await evalPage(`document.querySelector('input[aria-label="Monitorar vlan-lab"]').click()`)
+  await retry(()=>evalPage('document.querySelector(".interface-other-list").innerText.includes("vlan-lab") && window.interfacePosts===2'))
+  await evalPage(`window.interfaceFail=true;document.querySelector('input[aria-label="Monitorar ether2"]').click()`)
+  await retry(()=>evalPage('document.querySelector(".interfaces-panel [role=alert]")?.innerText.includes("Falha simulada") && document.querySelector(\'input[aria-label="Monitorar ether2"]\').checked===false && window.interfacePosts===3'))
+  await evalPage('window.interfaceFail=false;document.querySelector(".interface-others summary").click()')
+  await retry(()=>evalPage('document.querySelector(".interface-others").open===false'))
+  for(const width of [320,390,768,1366]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<600})
+    await evalPage('document.querySelector(".interface-others summary").click()')
+    if(!await evalPage('document.documentElement.scrollWidth<=innerWidth'))throw Error('Interfaces excedem viewport '+width)
+    await evalPage('document.querySelector(".interface-others summary").click()')
+  }
+  await screenshot('interfaces-clean.png')
+  await click('Dashboard')
+  await click('Configurações')
+  await retry(()=>evalPage('document.querySelector(".interface-monitored")?.innerText.includes("ether1") && !document.querySelector(".interface-monitored")?.innerText.includes("vlan-lab") && document.querySelector(".interface-others")?.open===false'))
+  await evalPage('window.fetch=window.originalInterfaceFetch;delete window.originalInterfaceFetch;delete window.interfaceFixture;delete window.interfaceFail;delete window.interfacePosts')
+  await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false})
+  await click('Dashboard')
+  await click('Configurações')
   await retry(()=>evalPage('document.querySelector("select[aria-label=\\"Método de comunicação\\"]")?.value==="api"'))
   await retry(()=>evalPage('document.querySelector(".onboarding input[type=number]")?.value==="8728" && !document.querySelector(".onboarding input[type=url]") && document.querySelector(".onboarding input[type=checkbox]")?.checked===false && document.querySelector(".onboarding input[type=checkbox]")?.required===true'))
   await evalPage(`{const el=document.querySelector('select[aria-label="Método de comunicação"]');el.value='ssh';el.dispatchEvent(new Event('change',{bubbles:true}))}`)

@@ -148,3 +148,8 @@ R11: correção do smoke OCI após reinicialização — redescoberta da porta H
 - Gráfico DNS por categoria centralizado, maior, legenda compacta abaixo e cores fixas.
 - Detalhes quantitativos sob demanda, seleção por legenda ou gráfico, link para Filtro DNS.
 - Motor DNS, histórico, políticas e monitoramento WAN preservados.
+
+## V4.6 R16 — candidata
+
+- Simplifica Interfaces monitoradas: nome, comentário, seleção; demais interfaces recolhidas por padrão em seção expansível.
+- Preserva salvamento automático e descoberta de dispositivos.

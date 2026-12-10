@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 
-type Link = {name: string; comment: string; type: string; vlan: string; ipv4: string[] | null; ipv6: string[] | null; devices: number; enabled: boolean}
+type Link = {name: string; comment: string; enabled: boolean}
 type Catalog = {interfaces: Link[]; unavailable: string[]}
 
 export function Interfaces({request}: {request: <T>(path: string, payload?: object) => Promise<T>}) {
@@ -21,14 +22,24 @@ export function Interfaces({request}: {request: <T>(path: string, payload?: obje
     } catch(e) { setError(e instanceof Error ? e.message : 'Falha ao salvar.') }
     finally { setSaving(false) }
   }
-  return <section className="card diagnostic"><h2>Interfaces monitoradas</h2><p>Somente interfaces não dinâmicas. Os rádios dinâmicos continuam sendo consultados automaticamente para identificar clientes Wi-Fi.</p>
-    {error && <p role="alert">{error}</p>}
+  const monitored = catalog?.interfaces.filter(i => i.enabled) ?? []
+  const others = catalog?.interfaces.filter(i => !i.enabled) ?? []
+  const row = (i: Link) => <label className="interface-row" key={i.name}>
+    <span className="interface-row-text"><strong>{i.name}</strong>{i.comment?.trim() && <small>{i.comment}</small>}</span>
+    <input type="checkbox" checked={i.enabled} disabled={saving} aria-label={'Monitorar '+i.name} onChange={e => void toggle(i.name, e.target.checked)} />
+  </label>
+  return <section className="card diagnostic interfaces-panel">
+    <h2>Interfaces monitoradas</h2>
+    {error && <p role="alert" className="error">{error}</p>}
     {!catalog && !error && <p>Consultando o RouterOS…</p>}
-    {!!catalog?.unavailable.length && <p>Fontes indisponíveis: {catalog.unavailable.join(', ')}</p>}
-    {catalog?.interfaces.map(i => <article key={i.name}>
-      <label className="checkbox"><input type="checkbox" checked={i.enabled} disabled={saving} onChange={e => void toggle(i.name, e.target.checked)} />{i.name}</label>
-      <p>{i.comment && i.comment + ' · '}{i.type}{i.vlan && ' · VLAN ' + i.vlan} · {i.devices} dispositivos identificados · {i.enabled ? 'Monitorada' : ['wifi','wlan','cap'].includes(i.type.toLowerCase()) ? 'Fonte auxiliar de rádio' : 'Não monitorada'}</p>
-      <p>IPv4: {i.ipv4?.join(', ') || '—'} · IPv6: {i.ipv6?.join(', ') || '—'}</p>
-    </article>)}
+    {!!catalog?.unavailable.length && <p className="interface-warning">Fontes indisponíveis: {catalog.unavailable.join(', ')}</p>}
+    {catalog && <>
+      <div className="interface-monitored">{monitored.length ? monitored.map(row) : <p className="interface-empty">Nenhuma interface monitorada.</p>}</div>
+      <div className="interface-divider" aria-hidden="true"/>
+      <details className="interface-others">
+        <summary>Demais interfaces <ChevronRight size={18} aria-hidden="true"/></summary>
+        <div className="interface-other-list">{others.length ? others.map(row) : <p className="interface-empty">Nenhuma outra interface disponível.</p>}</div>
+      </details>
+    </>}
   </section>
 }
