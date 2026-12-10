@@ -1,4 +1,17 @@
-# V1.0 Beta3 — V4.6 R24: checkpoint de desenvolvimento
+# V1.0 Beta3 — V4.6 R24: publicação e histórico de desenvolvimento
+
+## R24 — publicação e verificação pós-lançamento (10/12/2026)
+
+- V1.0 Beta3 / V4.6 R24 publicada no canal Beta às 15:52 BRT; código imutável de referência: 8e01148a3e0178cf186ff442c37d0f005fbbdc0f.
+- GitHub Actions [48620442877](https://github.com/andersonmarinm/jekitik/actions/runs/48620442877): verify, smoke OCI AMD64/ARM64, publish e announce aprovados.
+- GHCR: `1.0.0-beta.3-v4.6-r24`, alias `1.0.0-beta.2-v4.6-r24` e `beta` correspondem ao índice `sha256:f49d7aeb8c5db64fa3cd603d3363ad5edbd48eba37f5c61ab1d9a59251ef6413`. Stable R19 e R23 imutável preservadas.
+- Verificador oficial OCI executado novamente contra o registro real: manifesto publicado idêntico ao manifesto verificado, metadados/arquiteturas aprovados. Regressão Go race de atualização e compatibilidade legada, e i18n (1115 chaves por idioma, escopo parcial) aprovadas.
+- Consulta física somente leitura confirmou um container R24 em execução em RB5009; image-id coincide com digest da configuração OCI ARM64. Não houve instalação, reinício ou alteração de rede nesta verificação. TLS do portal: certificado autoassinado não confiável no ambiente de teste; validação não foi desativada. Não equivale à homologação funcional, DNS, backup/rollback ou PWA.
+- YAML Beta publicado: https://raw.githubusercontent.com/andersonmarinm/jekitik/main/deploy/apps/jekitik-beta.yaml . Não substituir instalações existentes sem backup e ensaio autorizado. Não promover RC1 ou Stable.
+
+---
+
+**Checkpoint histórico anterior à publicação:**
 
 ## Estado
 Candidata em desenvolvimento; não publicada. Base R23 e6176fd35883937ba7253d331d54aa3afc7f9fb3. A R23 permanece no canal Beta e R19 no Stable. Nenhuma alteração física nos roteadores.

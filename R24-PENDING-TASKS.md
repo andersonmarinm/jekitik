@@ -1,3 +1,23 @@
+# R24 — pendências pós-publicação (10/12/2026)
+
+## Concluídos
+- Logo original, cabeçalho, testes locais e CI oficial multiarch.
+- Publicação Beta R24, verificação de tag canônica/alias/manifesto/YAML, preservação da Stable R19 e R23.
+- Inventário físico somente leitura: R24 em execução e identidade da configuração OCI ARM64 conferida. Isso não comprova homologação funcional.
+
+## Pendentes
+1. Homologar portal com certificado confiável obtido por procedimento administrativo autorizado; não desativar TLS. Validar login, configuração RouterOS e coleta em bancada isolada.
+2. Auditoria integral PT-BR/EN/ES (erros e diagnósticos dinâmicos, acessibilidade, pluralização, regionalização); 1115 chaves não equivalem a cobertura integral.
+3. Validar DNS e políticas, instalação nova/primeira sincronização, reinício e persistência, sem alterar a rede ou produção.
+4. Homologar PWA instalada, Safari/iPhone/iPad, Firefox e Edge; medir CPU/RAM no RB5009 com cenário comparável à R23.
+5. Backup consistente e restauração em bancada, atualização R23 → R24 e rollback físico. Não presumir R23 instalada fisicamente.
+6. Não sobrescrever tags ou código de release imutável; eventuais correções de código exigem nova revisão. Não promover RC1 ou Stable sem autorização e aceite.
+
+
+---
+
+## Registro histórico pré-publicação
+
 # R24 — critérios ainda não concluídos
 
 1. CONCLUÍDO: original lg-IT.webp incorporado, SHA-256 verificado e teste de alinhamento nos dois temas aprovado. Variantes completas preservadas.
