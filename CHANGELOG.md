@@ -169,3 +169,11 @@ Imagem `ghcr.io/andersonmarinm/jekitik:1.0.0-beta.1-v4.6-r14` publicada. [CI 483
 - Rollback R13: `sha256:6dfc5ff14b4403f738d2a77f50e952eae942cb4908188b788fb7e3e3ebd65e13` conferido.
 
 [YAML de bancada R14](https://raw.githubusercontent.com/andersonmarinm/jekitik/main/deploy/apps/jekitik-v46-r14-test.yaml). Instalação independente, IP e volume próprios. DNS inicialmente desativado; importar fontes externas explicitamente. Catálogo principal preservado até homologação física e autorização. Nenhuma alteração no Munich, DHCP, firewall ou rotas nesta etapa.
+
+## Publicação R15 para homologação
+
+CI [48435234117](https://github.com/andersonmarinm/jekitik/actions/runs/48435234117) aprovado. Fonte exata: `a9ac129142c19325932e133db66bb5a499095b11`. Índice OCI: `sha256:36e54c9755150e914f7d9dc7e6dfe8ec53e8b92b11b58d53d549f25e079de814`; ARM64: `sha256:d82d46819fab010382db5a215825a8a21d0ed8f7615c2f9c2fae210165b1d830`; AMD64: `sha256:9b935677f53f012bb1702e1c417240b0d94b7f07f074bda29a80603559b4b534`. Conferência independente de hashes, commit, usuário 65532:65532 e portas 443/tcp, 53/tcp, 53/udp, 80/tcp aprovada. [YAML independente](https://raw.githubusercontent.com/andersonmarinm/jekitik/main/deploy/apps/jekitik-v46-r15-test.yaml). Catálogo principal preservado, instalação física pendente.
+
+## Publicação R16 para homologação
+
+CI [48444846042](https://github.com/andersonmarinm/jekitik/actions/runs/48444846042) aprovado. Fonte exata: `98c49e38398d26c3c91ecf25569ad418a91a8657`. Índice OCI: `sha256:1f268ecfef5f619ea2c9756d10ac9db8db39cd98fe3e9a992a526e7700d23a1c`; ARM64: `sha256:addc5cd2a124bf32a33c8fada8c47f73446b14adad39a9257c90e7e180a3adbe`; AMD64: `sha256:e3bebe50cb64285c98408fc949fb9d81372b321b29a7b8b39e529ba121266886`. Conferência independente de hashes, commit, usuário 65532:65532 e portas 443/tcp, 53/tcp, 53/udp, 80/tcp aprovada. [YAML independente](https://raw.githubusercontent.com/andersonmarinm/jekitik/main/deploy/apps/jekitik-v46-r16-test.yaml). Catálogo principal preservado, instalação física pendente.

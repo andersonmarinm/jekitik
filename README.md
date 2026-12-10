@@ -190,3 +190,7 @@ A candidata R13 com Dashboard WAN e ranking DNS real foi publicada para ARM64 e 
 ## R14 publicada para homologação
 
 Candidata R14 com listas DNS externas, toggles e telemetria publicada para ARM64 e AMD64. [YAML independente](deploy/apps/jekitik-v46-r14-test.yaml) · [Evidências e digests](R14-IMPLEMENTATION.md) · [Pendências](R14-PENDING-TASKS.md). Catálogo principal preservado até homologação e autorização. Preserve R13; importe listas explicitamente e teste com clientes autorizados antes de alterar DHCP. Código-fonte exato na branch release/v4.6-r14; a main disponibiliza documentação e YAML de bancada, não é promoção do código.
+
+## R15 e R16 publicadas para homologação
+
+R15: Monitor de tráfego, gráfico centralizado e legenda clean. R16: interfaces monitoradas no topo, nome/comentário e demais recolhidas. [YAML R16](deploy/apps/jekitik-v46-r16-test.yaml) · [YAML R15](deploy/apps/jekitik-v46-r15-test.yaml) · [Evidências R16](R16-IMPLEMENTATION.md) · [Evidências R15](R15-IMPLEMENTATION.md). Ambas as arquiteturas conferidas. Instalações independentes com IP e volume próprios; catálogo principal preservado até autorização. A main disponibiliza documentação e YAMLs, sem promoção do código.
