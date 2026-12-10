@@ -193,3 +193,7 @@ Publicação nos canais Stable e Beta, autorizada pelo administrador. Menu simpl
 ## V1.0 Beta2.1 — V4.6 R20
 
 Publicação exclusivamente Beta. Assistente de inventário, estados da Dashboard e coleta parcial segura. Stable R19 preservada. Fonte: 0c756074479539c8f9a20f69a133e7bb6f154942. OCI: sha256:d48e95417502b61b477b8a2ce7e1a54d64975c2439d358a4766ca4b7470436b5. YAML e manifesto Beta conferidos. Homologação física pendente. Catálogo principal e imagens anteriores preservados.
+
+## V1.0 Beta2.1 — V4.6 R21
+
+Publicação exclusivamente Beta. Bloqueio por aplicativo simplificado; detalhes recolhidos. Stable R19 preservada. Fonte: 1fca07a3f8d79390cb6736b072897435cf82a071. OCI: sha256:457469114ec17c70e84fb1897503ee264b6b55a578d73a7d850074456d6088c9. YAML e manifesto Beta conferidos. Homologação física pendente. Catálogo principal e imagens anteriores preservados.

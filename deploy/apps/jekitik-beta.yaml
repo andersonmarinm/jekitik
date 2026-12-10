@@ -1,5 +1,5 @@
-# JekiTik V4.6 R20 — ensaio de instalação nova via MikroTik Apps.
-# OCI conferida: sha256:d48e95417502b61b477b8a2ce7e1a54d64975c2439d358a4766ca4b7470436b5; homologação física pendente.
+# JekiTik V4.6 R21 — ensaio de instalação nova via MikroTik Apps.
+# OCI conferida: sha256:457469114ec17c70e84fb1897503ee264b6b55a578d73a7d850074456d6088c9; homologação física pendente.
 # Canal Beta inicial; auto-update permanece false.
 # Candidata de homologação física; não substitua produção sem backup.
 # Instale separadamente; não substitua o App de produção.
@@ -19,7 +19,7 @@ auto-update: false
 supported-archs: [arm64, x86]
 services:
   portal:
-    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r20
+    image: ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r21
     user: "65532:65532"
     restart: unless-stopped
     expose: ["443", "53", "53/udp", "80"]
