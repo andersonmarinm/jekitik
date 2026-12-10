@@ -1,16 +1,17 @@
 {
   "Version": "V1.0 Beta2",
-  "Revision": 19,
+  "Revision": 20,
   "Series": "4.6",
   "Channel": "beta",
-  "Tag": "1.0.0-beta.2-v4.6-r19",
-  "Digest": "sha256:0174ab534320016af91263bf6bfc3fd3bce8e09a87a1e8600d80827beb0d816a",
-  "Commit": "727c81c16a59892400711030266ff0232877c317",
-  "Published": "2026-12-10T03:05:44Z",
+  "Tag": "1.0.0-beta.2-v4.6-r20",
+  "Digest": "sha256:d48e95417502b61b477b8a2ce7e1a54d64975c2439d358a4766ca4b7470436b5",
+  "Commit": "0c756074479539c8f9a20f69a133e7bb6f154942",
+  "Published": "2026-12-10T03:17:24Z",
   "Notes": [
-    "V1.0 Beta2.1 — revisão R19.",
-    "Logo IT Expert alinhada à esquerda no menu, sem traços; logon preservado.",
-    "Atalhos Diagnóstico e Perfil e administração removidos do menu.",
-    "Sobre o JekiTik no final da página Atualização."
+    "V1.0 Beta2.1 — revisão R20.",
+    "Assistente inicial exige seleção das interfaces e tentativa de primeira sincronização.",
+    "Dashboard distingue escopo vazio, coleta em andamento, falha, parcial e inventário vazio.",
+    "Coletas parciais preservam evidências anteriores, aceitam observações positivas e não marcam ausentes como offline.",
+    "Atualização periódica do inventário na Dashboard; configurações existentes preservadas."
   ]
 }

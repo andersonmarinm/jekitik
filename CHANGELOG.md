@@ -189,3 +189,7 @@ Publicação nos canais Stable e Beta. Menu e logon com assinatura IT Expert; At
 ## V1.0 Beta2.1 — V4.6 R19
 
 Publicação nos canais Stable e Beta, autorizada pelo administrador. Menu simplificado, Sobre o JekiTik em Atualização, logon preservado. Fonte: 727c81c16a59892400711030266ff0232877c317. OCI: sha256:0174ab534320016af91263bf6bfc3fd3bce8e09a87a1e8600d80827beb0d816a. YAMLs e manifestos conferidos. Homologação física pendente. Catálogo principal e imagens anteriores preservados.
+
+## V1.0 Beta2.1 — V4.6 R20
+
+Publicação exclusivamente Beta. Assistente de inventário, estados da Dashboard e coleta parcial segura. Stable R19 preservada. Fonte: 0c756074479539c8f9a20f69a133e7bb6f154942. OCI: sha256:d48e95417502b61b477b8a2ce7e1a54d64975c2439d358a4766ca4b7470436b5. YAML e manifesto Beta conferidos. Homologação física pendente. Catálogo principal e imagens anteriores preservados.
