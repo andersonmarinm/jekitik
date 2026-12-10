@@ -1,6 +1,6 @@
 # JekiTik — Matriz de prontidão para V1.0 RC1
 
-Marco inicial: V1.0 Beta2.1. R19 consolidada nos canais Stable e Beta após correção do teste visual (CI [48461061656](https://github.com/andersonmarinm/jekitik/actions/runs/48461061656), commit 727c81c16a59892400711030266ff0232877c317, OCI sha256:0174ab534320016af91263bf6bfc3fd3bce8e09a87a1e8600d80827beb0d816a). R20 candidata Beta, commit 0c756074479539c8f9a20f69a133e7bb6f154942. Administrador confirmou descoberta básica de dispositivos e Wi-Fi na R18 no Munich; aceite físico da R19/R20 pendente.
+Marco inicial: V1.0 Beta2.1. R19 consolidada nos canais Stable e Beta após correção do teste visual (CI [48461061656](https://github.com/andersonmarinm/jekitik/actions/runs/48461061656), commit 727c81c16a59892400711030266ff0232877c317, OCI sha256:0174ab534320016af91263bf6bfc3fd3bce8e09a87a1e8600d80827beb0d816a). R20 publicada no canal Beta, commit 0c756074479539c8f9a20f69a133e7bb6f154942. Administrador confirmou descoberta básica de dispositivos e Wi-Fi na R18 no Munich; aceite físico da R19/R20 pendente.
 
 ## Método
 24 critérios de aceite, peso unitário. Só “Homologado” conta como concluído, com evidência do escopo exato. Testes locais, simulações e código implementado não contam como homologação física. P0 impede RC1, P1 obrigatório antes da RC1, P2 desejável, P3 pós-RC1. Percentual inicial 4/24 = 16,7%. Sem estimativa de prazo. Revalidar critérios afetados em cada revisão. RC1 exige autorização explícita.
@@ -45,6 +45,8 @@ Não modificar Munich, DHCP, NAT, firewall, permissões, volumes de produção n
 ## Evidências do ciclo R20
 
 - R19: CI corrigido integralmente aprovado, manifesto e alias Stable/Beta verificados pelo mesmo digest, ARM64/AMD64, tags anteriores preservadas.
-- R20: build, Go vet, 65 testes/subtestes aprovados com race detector, 0 falhas, 3 skips (TestR14SourceFiles, TestR14LiveHTTPSImport, TestManagedTLSModes), Chromium aprovado com fixtures. Nova tabela inventory_setup compatível com migração aditiva; coleta parcial preserva metadados anteriores e não expira dispositivos ausentes. Sem alteração no Munich. CI candidato [48462435039](https://github.com/andersonmarinm/jekitik/actions/runs/48462435039) ainda não confirmado.
+- R20: build, Go vet, 65 testes/subtestes aprovados com race detector, 0 falhas, 3 skips (TestR14SourceFiles, TestR14LiveHTTPSImport, TestManagedTLSModes), Chromium aprovado com fixtures. Nova tabela inventory_setup compatível com migração aditiva; coleta parcial preserva metadados anteriores e não expira dispositivos ausentes. Sem alteração no Munich. CI candidato [48462435039](https://github.com/andersonmarinm/jekitik/actions/runs/48462435039) concluído com sucesso (verificação, ARM64, AMD64, publicação OCI e anúncio). Manifesto e YAML Beta conferidos; Stable R19 preservada.
 - Prontidão permanece **4/24 = 16,7%**, pois novos recursos não foram homologados fisicamente.
 - Próximo ciclo P0: atualização ponta a ponta em instância de bancada com volume preservado, confirmação do digest antes/depois, backup integral, histórico, verificação pós-restart e rollback; arquitetura de privilégio separado e autorização individual. Protocolo atual valida versão comercial Beta2 estrita: antes da RC1, introduzir migração compatível de metadados e testar atualização por clientes R17–R20, sem trocar prematuramente manifesto aceito.
+
+- Publicação R20 confirmada em 10/12/2026 às 00h17 BRT. Digest OCI `sha256:d48e95417502b61b477b8a2ce7e1a54d64975c2439d358a4766ca4b7470436b5`. Homologação física e atualização entre revisões permanecem pendentes.
