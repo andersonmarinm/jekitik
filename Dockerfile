@@ -24,7 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libcap2-bin && 
 RUN mkdir -p /volume/data && touch /volume/data/.keep
 
 FROM scratch
-LABEL org.opencontainers.image.title="Jekitik" org.opencontainers.image.version="V1.0 Beta2.1" org.opencontainers.image.licenses="GPL-3.0-only"
+LABEL org.opencontainers.image.title="Jekitik" org.opencontainers.image.version="V1.0 Beta3" org.opencontainers.image.licenses="GPL-3.0-only"
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=builder /jekitik /jekitik
 COPY LICENSE THIRD-PARTY-NOTICES.txt /licenses/

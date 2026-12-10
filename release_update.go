@@ -18,11 +18,13 @@ import (
 	"time"
 )
 
-const productVersion = "V1.0 Beta2.1"
+const productVersion = "V1.0 Beta3"
 
-// R17 clients enforce this exact wire version and tag family. Keep the wire contract until migrated.
+// R17–R23 clients enforce this exact wire version and tag family. R24 has a
+// Beta3 commercial tag plus a legacy immutable alias. Do not add fields to
+// the channel manifest: older strictJSON clients reject unknown fields.
 const releaseProtocolVersion = "V1.0 Beta2"
-const releaseRevision = 23
+const releaseRevision = 24
 const releaseSeries = "4.6"
 const updateChannel = "stable"
 const updateRepo = "andersonmarinm/jekitik"
@@ -33,7 +35,7 @@ func channelManifestURL(channel string) string {
 }
 func validChannel(channel string) bool { return channel == "stable" || channel == "beta" }
 
-const releaseTag = "1.0.0-beta.2-v4.6-r23"
+const releaseTag = "1.0.0-beta.3-v4.6-r24"
 const updateCheckTTL = 6 * time.Hour
 
 var releaseHash = regexp.MustCompile("^[a-f0-9]{40}$")

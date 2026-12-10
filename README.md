@@ -196,3 +196,7 @@ Listas externas por categoria, base inicial adulta/apostas, toggles compactos, �
 Central de atualização assistida e canais Stable e Beta. [Guia](UPDATE-GUIDE.md) · [Implementação](BETA2-R17-IMPLEMENTATION.md). Instalação física e publicação do manifesto dependem de verificação OCI.
 
 - Changelog da revisão disponível abaixo do seletor Stable/Beta, com link ao commit exato e notas verificadas por canal.
+
+## Candidata V1.0 Beta3 — V4.6 R24 (não publicada)
+
+Veja R24-IMPLEMENTATION.md e R24-PENDING-TASKS.md. O YAML R24 em deploy/apps/jekitik-v46-r24-test.yaml é uma candidata local, não instalável até publicação. A versão comercial Beta3 preserva o contrato de atualização Beta2 por alias imutável, a ser verificado no GHCR; Stable e R23 não foram modificados.

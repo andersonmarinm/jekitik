@@ -719,3 +719,23 @@ footer {
 .dns-log-decision{font-size:.82rem;font-weight:650}
 .decision-allow,.decision-would_block{color:#169f68}.decision-block{color:#e34d65}.decision-error{color:#d97706}
 @media(max-width:550px){.dns-domain-row{grid-template-columns:20px minmax(0,1fr)}.dns-domain-actions{grid-column:2;justify-content:flex-start}.dns-log-search label{flex-basis:100%}}
+
+/* R24: compact header controls */
+.header-picker{position:relative;display:flex;align-items:center}
+.actions{gap:7px}
+.actions .compact-theme,.actions .compact-language{padding:0;height:30px;display:flex;align-items:center;justify-content:center}
+.actions .compact-theme{width:30px}
+.actions .compact-language{width:44px;font-size:12px;gap:3px}
+.header-options{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:155px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px;box-shadow:0 8px 20px #0002}
+.header-options button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 8px;text-align:left;background:transparent;color:var(--text);border:0;border-radius:4px}
+.header-options button[aria-pressed=true]{background:var(--line)}
+.header-options button:focus-visible,.header-picker>button:focus-visible{outline:2px solid #397ae8;outline-offset:2px}
+@media(pointer:coarse){.header-picker{min-height:44px}.header-picker>button{position:relative}.header-picker>button:before{content:'';position:absolute;inset:-7px 0}}
+
+/* R24: original user-supplied IT mark, only on collapsed desktop menu. */
+.itexpert-compact{display:none}
+@media(min-width:681px){
+ .shell.compact .itexpert-menu{justify-content:center;padding-left:0;padding-right:0}
+ .shell.compact .itexpert-menu .itexpert-mark{display:none}
+ .shell.compact .itexpert-menu .itexpert-compact{display:block;width:52px;height:auto;max-width:100%;object-fit:contain;flex:none}
+}

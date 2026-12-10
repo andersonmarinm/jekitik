@@ -106,6 +106,9 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false, screenWidth:1280,screenHeight:800 })
   await send('Page.navigate', { url })
   await retry(() => evalPage('Boolean(document.querySelector("form input[name=token]"))'))
+  await evalPage("localStorage.setItem('jekitik-language','pt-BR')")
+  await send('Page.reload')
+  await retry(() => evalPage('Boolean(document.querySelector("form input[name=token]")) && document.documentElement.lang==="pt-BR"'))
   await retry(() => evalPage('document.querySelector(".brand img").naturalWidth > 0'))
   await retry(()=>evalPage('document.querySelector(".login-card .itexpert-login .itexpert-black")?.naturalWidth===144 && document.querySelector(".login-card .itexpert-login .itexpert-white")?.naturalWidth===144'))
   for(const theme of ['light','dark']){
@@ -140,6 +143,15 @@ try {
     document.querySelector('input[name='+name+']').value=value;
   } document.querySelector('form').requestSubmit();`)
   await retry(() => evalPage('Boolean(document.querySelector("nav"))'))
+  for(const [label,lang,title] of [['EN — English','en','Dashboard'],['ES — Español','es','Panel'],['PT — Português','pt-BR','Dashboard']]){
+    await evalPage('document.querySelector(".compact-language").click()')
+    await click(label)
+    await retry(()=>evalPage('document.documentElement.lang==='+JSON.stringify(lang)+' && document.querySelector("h1")?.textContent==='+JSON.stringify(title)))
+    const actual=await evalPage('fetch("/api/session").then(r=>r.json()).then(s=>s.language)')
+    if(actual!==lang)throw Error('Idioma não persistido no servidor: '+lang)
+  }
+  await retry(()=>evalPage('document.querySelector(".compact-theme svg.lucide-sun")!==null'))
+
 
   // R20 wizard UI fixture, independent of the RouterOS transport integration tests.
   await evalPage(`{
@@ -306,8 +318,10 @@ try {
     await evalPage('document.documentElement.dataset.theme='+JSON.stringify(theme))
     await evalPage('document.querySelector(".collapse").click()')
     await retry(()=>evalPage('(()=>{const mark=document.querySelector(".sidebar-compact-mark"),img=mark.querySelector("img"),letters=mark.querySelectorAll("b");return document.querySelector(".shell.compact")&&getComputedStyle(mark).display==="grid"&&img.complete&&img.naturalWidth===192&&img.getBoundingClientRect().width>=45&&mark.innerText==="JTik"&&letters[0].textContent==="J"&&letters[1].textContent==="Tik"&&getComputedStyle(letters[0]).color==="rgb(0, 191, 255)"&&getComputedStyle(letters[1]).color==="rgb(192, 38, 255)"&&getComputedStyle(document.querySelector(".side>.brand")).display==="none"&&document.documentElement.scrollWidth<=innerWidth})()'))
+    await retry(()=>evalPage('(()=>{const a=document.querySelector(".sidebar-compact-mark img"),b=document.querySelector(".itexpert-compact"),f=document.querySelector(".itexpert-menu .itexpert-mark"),x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return b.complete&&b.naturalWidth===888&&b.naturalHeight===876&&getComputedStyle(b).display==="block"&&getComputedStyle(f).display==="none"&&Math.abs(x.width-y.width)<1&&Math.abs(x.left+x.width/2-y.left-y.width/2)<1})()'))
+    await screenshot('r24-itexpert-compact-'+theme+'.png')
     await evalPage('document.querySelector(".collapse").click()')
-    await retry(()=>evalPage('getComputedStyle(document.querySelector(".sidebar-compact-mark")).display==="none" && getComputedStyle(document.querySelector(".side>.brand")).display!=="none"'))
+    await retry(()=>evalPage('getComputedStyle(document.querySelector(".sidebar-compact-mark")).display==="none" && getComputedStyle(document.querySelector(".side>.brand")).display!=="none" && getComputedStyle(document.querySelector(".itexpert-compact")).display==="none"'))
   }
 
   await retry(()=>evalPage('document.querySelector(".wan-panel")?.innerText.includes("Conexão RouterOS não configurada")'))
@@ -340,6 +354,35 @@ try {
   await click('Dashboard')
   await retry(()=>evalPage('Boolean(document.querySelector(".category-donut-total"))'))
   await screenshot('dns-category-chart-desktop.png')
+  // R24: language changes preserve raw category identifiers, period and selected chart detail.
+  const chooseLocale=async(label,lang)=>{
+    await evalPage('document.querySelector(".compact-language").click()')
+    await click(label)
+    await retry(()=>evalPage('document.documentElement.lang==='+JSON.stringify(lang)))
+  }
+  for(const [label,lang,wan,dns,category] of [
+    ['EN — English','en','Internet traffic','Queries by application','Video streaming'],
+    ['ES — Español','es','Tráfico de internet','Consultas por aplicación','Streaming de vídeo'],
+  ]){
+    await chooseLocale(label,lang)
+    await retry(()=>evalPage('document.querySelector(".wan-panel h2")?.textContent==='+JSON.stringify(wan)+' && document.querySelector(".dns-live-dashboard h2")?.textContent==='+JSON.stringify(dns)))
+    await retry(()=>evalPage('[...document.querySelectorAll(".category-legend-item")].some(el=>el.textContent.trim()==='+JSON.stringify(category)+') && [...document.querySelectorAll(".category-donut-segment")].some(el=>el.dataset.category==='+JSON.stringify("Streaming de vídeo")+')'))
+  }
+  // A stable backend code is translated at render time, even for an existing error.
+  await chooseLocale('PT — Português','pt-BR')
+  await evalPage(`{window.r24PreviousFetch=window.fetch;window.fetch=(input,options)=>input==='/api/router'?Promise.resolve(new Response(JSON.stringify({error:'Não foi possível consultar o RouterOS. Verifique a conexão, o certificado e a conta de leitura.',code:'router_query_failed'}),{status:502})):window.r24PreviousFetch(input,options)}`)
+  await click('Testar conexão')
+  await retry(()=>evalPage('document.querySelector(".summary").innerText.includes("Não foi possível consultar o RouterOS.")'))
+  await chooseLocale('EN — English','en')
+  await retry(()=>evalPage('document.querySelector(".summary").innerText.includes("Could not query RouterOS.")'))
+  await screenshot('r24-dashboard-en.png')
+  await chooseLocale('ES — Español','es')
+  await retry(()=>evalPage('document.querySelector(".summary").innerText.includes("No se pudo consultar RouterOS.")'))
+  await screenshot('r24-dashboard-es.png')
+  await chooseLocale('PT — Português','pt-BR')
+  await evalPage('window.fetch=window.r24PreviousFetch;delete window.r24PreviousFetch')
+  await screenshot('r24-dashboard-pt.png')
+  await retry(()=>evalPage('(()=>{const a=document.querySelector(".actions"),els=a.children;return els[0].querySelector(".compact-theme svg.lucide-sun")&&els[1].querySelector(".compact-language")&&els[2].classList.contains("avatar")&&els[3].querySelector("svg.lucide-log-out")&&els[0].textContent.trim()===""})()'))
   await click('Detalhar e configurar WANs')
   await retry(()=>evalPage('document.body.innerText.includes("Configurar interfaces e coleta") && document.querySelector("h1")?.textContent==="Monitor de tráfego"'))
   await click('Dashboard')
@@ -355,13 +398,20 @@ try {
   await retry(() => evalPage('Boolean(document.querySelector("table tbody tr"))'))
   await click('Notebook de teste')
   await retry(() => evalPage('document.body.innerText.includes("Primeira observação") && document.body.innerText.includes("Rede de teste")'))
+  await evalPage('document.querySelector(".device-detail input[name=name]").value="Nome temporário R24"')
+  await chooseLocale('EN — English','en')
+  await retry(()=>evalPage('document.querySelector(".device-detail input[name=name]")?.value==="Nome temporário R24" && document.querySelector(".device-detail select[name=kind] option[value=printer]")?.textContent==="Printer"'))
+  await chooseLocale('ES — Español','es')
+  await retry(()=>evalPage('document.querySelector(".device-detail input[name=name]")?.value==="Nome temporário R24" && document.querySelector(".device-detail select[name=kind] option[value=printer]")?.textContent==="Impresora"'))
+  await chooseLocale('PT — Português','pt-BR')
   await evalPage(`document.querySelector('input[name=name]').value='Notebook de laboratório'; document.querySelector('.device-detail form').requestSubmit();`)
   await retry(() => evalPage('document.body.innerText.includes("Identificação salva.")'))
   await retry(() => evalPage('Boolean(document.querySelector(".access-preview form"))'))
   await evalPage(`document.querySelector('.access-preview input[name=confirm]').checked=true; document.querySelector('.access-preview form').requestSubmit();`)
   await retry(() => evalPage('document.body.innerText.includes("Simulação registrada no histórico.")'))
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 860, deviceScaleFactor: 1, mobile: true })
-  await evalPage(`const theme=document.querySelector('select[aria-label="Tema"]'); theme.value='dark'; theme.dispatchEvent(new Event('change',{bubbles:true}));`)
+  await evalPage(`document.querySelector('.compact-theme').click()`)
+  await click('Escuro')
   await retry(() => evalPage('document.documentElement.dataset.theme === "dark"'))
   if (!await evalPage('document.documentElement.scrollWidth <= innerWidth')) throw new Error('Estouro horizontal em viewport móvel')
   await screenshot('dispositivo-mobile.png')
@@ -450,14 +500,16 @@ try {
     if(!await evalPage('document.documentElement.scrollWidth <= innerWidth'))throw Error('Dashboard excedeu '+width)
     await retry(()=>evalPage('document.querySelectorAll(".category-legend-item").length===6'))
     for(const theme of ['light','dark']){
-      await evalPage(`{const el=document.querySelector('select[aria-label="Tema"]');el.value='${theme}';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
+      await evalPage(`document.querySelector('.compact-theme').click()`)
+      await click(theme==='light'?'Claro':'Escuro')
       await retry(()=>evalPage('document.documentElement.dataset.theme==='+JSON.stringify(theme)))
       if(!await evalPage(`(()=>{const card=document.querySelector('.dns-category-chart').getBoundingClientRect(),chart=document.querySelector('.category-donut').getBoundingClientRect(),legend=document.querySelector('.category-legend').getBoundingClientRect();return chart.width>=218&&chart.width<=261&&Math.abs(chart.left+chart.width/2-card.left-card.width/2)<2&&legend.top>=chart.bottom&&legend.left>=card.left&&legend.right<=card.right&&document.documentElement.scrollWidth<=innerWidth&&!document.querySelector('.category-detail')})()`))throw Error('Layout do gráfico inválido '+width+' '+theme)
     }
 
     if(!evidenceDir||![390,768,1366].includes(width))continue
     for(const theme of ['light','dark']){
-      await evalPage(`{const el=document.querySelector('select[aria-label="Tema"]');el.value='${theme}';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
+      await evalPage(`document.querySelector('.compact-theme').click()`)
+      await click(theme==='light'?'Claro':'Escuro')
       for(const [slug,label] of [['dashboard','Dashboard'],['inventario','Dispositivos'],['acesso','Controle de acesso'],['horarios','Horários'],['dns','Filtro DNS'],['banda','Monitor de tráfego'],['config','Configurações']]){
         await click(label)
         await retry(()=>evalPage('document.querySelector("h1")?.innerText==='+JSON.stringify(label)))
@@ -479,7 +531,7 @@ try {
   await send('Network.emulateNetworkConditions',{...connection,offline:false})
   await retry(()=>evalPage('Boolean(document.querySelector(".workspace"))'))
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
-  await evalPage('document.querySelector("button[title=Sair]").click()')
+  await evalPage(`document.querySelector('button[aria-label="Encerrar sessão"]').click()`)
   await retry(()=>evalPage('Boolean(document.querySelector("input[name=password]"))'))
   await screenshot('390-login.png')
   await send('Page.reload')

@@ -47,6 +47,13 @@ func TestAccessLifecycle(t *testing.T) {
 	}
 	request("POST", "/api/setup", setup, origin, nil, 409)
 	request("GET", "/api/router", "", "", cookie, 200)
+	request("POST", "/api/preferences/language", `{"language":"en"}`, origin, nil, 401)
+	request("POST", "/api/preferences/language", `{"language":"xx"}`, origin, cookie, 400)
+	request("POST", "/api/preferences/language", `{"language":"es"}`, "https://other.example", cookie, 403)
+	request("POST", "/api/preferences/language", `{"language":"es"}`, origin, cookie, 200)
+	if body := request("GET", "/api/session", "", "", cookie, 200).Body.String(); !strings.Contains(body, `"language":"es"`) {
+		t.Fatal("language preference not returned in session")
+	}
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -57,6 +64,10 @@ func TestAccessLifecycle(t *testing.T) {
 	defer reopened.Close()
 	app.db = reopened
 	request("GET", "/api/router", "", "", cookie, 200)
+	if body := request("GET", "/api/session", "", "", cookie, 200).Body.String(); !strings.Contains(body, `"language":"es"`) {
+		t.Fatal("language preference not persisted")
+	}
+	request("POST", "/api/preferences/language", `{"language":"auto"}`, origin, cookie, 200)
 	request("POST", "/api/logout", "{}", origin, cookie, 200)
 	request("GET", "/api/router", "", "", cookie, 401)
 	request("POST", "/api/login", login, origin, nil, 200)

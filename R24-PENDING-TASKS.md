@@ -1,0 +1,8 @@
+# R24 — critérios ainda não concluídos
+
+1. CONCLUÍDO: original lg-IT.webp incorporado, SHA-256 verificado e teste de alinhamento nos dois temas aprovado. Variantes completas preservadas.
+2. Auditoria integral em PT/EN/ES de todas as telas, estados vazios, erros dinâmicos e diagnósticos originados no backend (114 mensagens HTTP estáticas já codificadas e diagnósticos de comunicação ampliados). Eliminar textos fixos restantes, revisar parâmetros estruturados, acessibilidade e regionalização. Validar PWA real e navegação em Safari, iPhone/iPad, Firefox e Edge; 1115 chaves não equivalem a 100% de cobertura.
+3. Comparativo físico de CPU/RAM com R23; medir também instalação DNS e atualização/rollback autorizadas sem alterar produção.
+4. Confirmar workflow R24 em CI; testes locais de Node24, NPM audit, Go race/vet, Chromium e fixtures de manifesto aprovados. govulncheck, Gitleaks (checkout shallow) e Linux restrito também aprovados localmente. Ainda executar CI oficial com histórico completo e OCI smoke ARM64/AMD64. Git push direto sem autenticação; transportar via conector GitHub após consolidar a candidata.
+5. Somente após critérios obrigatórios: criar branch release/v4.6-r24 e executar workflow_dispatch publish_beta=true. O plano usa tag canônica beta.3 e alias beta.2 imutáveis; ambos devem apontar ao mesmo índice. Verificar digest e OCI invariants antes de mover beta. Preservar Stable R19 e tag R23. Se falhar a promoção após criar tags, não sobrescrever; verificar estado e reconciliar mediante autorização já concedida.
+6. Verificar digest no GHCR e manifestação Beta no main, YAML oficial, notas, compatibilidade física e backup/rollback. Não promover RC1. Não anunciar R24 como publicada enquanto faltarem evidências.

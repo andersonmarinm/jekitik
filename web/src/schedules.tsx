@@ -1,3 +1,5 @@
+import {useTranslation,localizeMessage} from './i18n'
+import {metricLabel} from './i18n/metric-labels'
 import { useEffect, useState, type FormEvent } from 'react'
 type Rule = {
   Profile: string
@@ -58,6 +60,8 @@ function localInstant(input: string, timeZone:string) {
   throw new Error('Horário local inexistente.')
 }
 export function Schedules({ request }: { request: Request }) {
+ const {language}=useTranslation(),loc=(value:string)=>metricLabel(language,value)
+
   const [data, set] = useState<Data>(),
     [devices, setDevices] = useState<Device[]>([]),
     [device, select] = useState(''),
@@ -98,9 +102,9 @@ export function Schedules({ request }: { request: Request }) {
       clearInterval(timer)
     }
   }, [request, path])
-  if (!data) return <p role="status">{error || 'Carregando horários…'}</p>
+  if (!data) return <p role="status">{error || loc("Carregando horários…")}</p>
   const zone=data.zone || 'America/Sao_Paulo'
-  const time=(s:string)=>new Date(s).toLocaleString('pt-BR',{timeZone:zone})
+  const time=(s:string)=>new Date(s).toLocaleString(language,{timeZone:zone})
   const c = data.config,
     rules = c.Rules || [],
     groups = c.Groups || [],
@@ -138,14 +142,14 @@ export function Schedules({ request }: { request: Request }) {
   }
   return (
     <div className="schedule">
-      <p>Simulação · {zone}</p>
-      {error && <p role="alert">{error}</p>}
+      <p>{loc("Simulação ·")} {zone}</p>
+      {error && <p role="alert">{localizeMessage(language,error)}</p>}
       <section className="card">
-        <h2>Semana por perfil</h2>
+        <h2>{loc("Semana por perfil")}</h2>
         <div className="week-grid">
           {[1, 2, 3, 4, 5, 6, 0].map((day) => (
             <div key={day}>
-              <strong>{days[day]}</strong>
+              <strong>{loc(days[day])}</strong>
               {rules
                 .filter((r) => r.Days?.includes(day))
                 .map((r, i) => (
@@ -153,23 +157,23 @@ export function Schedules({ request }: { request: Request }) {
                     {r.Profile}
                     <br />
                     {r.Start}–{r.End}
-                    {r.End! < r.Start! ? ' (+1 dia)' : ''}
+                    {r.End! < r.Start! ? loc(" (+1 dia)") : ''}
                     <br />
-                    {label[r.Action]}
+                    {loc(label[r.Action])}
                   </p>
                 ))}
               {!rules.some((r) => r.Days?.includes(day)) && (
-                <p className="policy-default">Padrão</p>
+                <p className="policy-default">{loc("Padrão")}</p>
               )}
             </div>
           ))}
         </div>
       </section>
       <section className="card">
-        <h2>Faixas e exceções</h2>
+        <h2>{loc("Faixas e exceções")}</h2>
         <form onSubmit={addRule}>
           <label>
-            Perfil
+            {loc("Perfil")}
             <input
               name="profile"
               required
@@ -183,10 +187,10 @@ export function Schedules({ request }: { request: Request }) {
             ))}
           </datalist>
           <label>
-            Política
+            {loc("Política")}
             <select name="action">
-              <option value="block">Bloquear</option>
-              <option value="allow">Liberar</option>
+              <option value="block">{loc("Bloquear")}</option>
+              <option value="allow">{loc("Liberar")}</option>
             </select>
           </label>
           <label>
@@ -195,47 +199,47 @@ export function Schedules({ request }: { request: Request }) {
               checked={temporary}
               onChange={(e) => temp(e.target.checked)}
             />{' '}
-            Exceção temporária
+            {loc("Exceção temporária")}
           </label>
           {temporary ? (
             <>
               <label>
-                Desde
+                {loc("Desde")}
                 <input name="from" type="datetime-local" required />
               </label>
               <label>
-                Até
+                {loc("Até")}
                 <input name="until" type="datetime-local" required />
               </label>
             </>
           ) : (
             <>
               <fieldset>
-                <legend>Dias de início</legend>
+                <legend>{loc("Dias de início")}</legend>
                 {days.map((d, i) => (
                   <label key={d}>
                     <input type="checkbox" name="day" value={i} />
-                    {d}
+                    {loc(d)}
                   </label>
                 ))}
               </fieldset>
               <label>
-                Início
+                {loc("Início")}
                 <input name="start" type="time" required />
               </label>
               <label>
-                Fim
+                {loc("Fim")}
                 <input name="end" type="time" required />
               </label>
             </>
           )}
-          <button disabled={busy}>Adicionar faixa</button>
+          <button disabled={busy}>{loc("Adicionar faixa")}</button>
         </form>
         {rules.map((r, i) => (
           <p key={i}>
-            {r.Profile} · {label[r.Action]} ·{' '}
+            {r.Profile} · {loc(label[r.Action])} ·{' '}
             {r.Days?.length
-              ? r.Days.map((d) => days[d]).join(', ') +
+              ? r.Days.map((d) => loc(days[d])).join(', ') +
                 ' ' +
                 r.Start +
                 '–' +
@@ -253,13 +257,13 @@ export function Schedules({ request }: { request: Request }) {
                 })
               }}
             >
-              Remover faixa
+              {loc("Remover faixa")}
             </button>
           </p>
         ))}
       </section>
       <section className="card">
-        <h2>Grupos de dispositivos</h2>
+        <h2>{loc("Grupos de dispositivos")}</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -274,11 +278,11 @@ export function Schedules({ request }: { request: Request }) {
           }}
         >
           <label>
-            Nome do grupo
+            {loc("Nome do grupo")}
             <input name="group" required maxLength={80} />
           </label>
           <label>
-            Dispositivos
+            {loc("Dispositivos")}
             <select name="device" multiple required>
               {devices.map((d) => (
                 <option value={d.id} key={d.id}>
@@ -287,7 +291,7 @@ export function Schedules({ request }: { request: Request }) {
               ))}
             </select>
           </label>
-          <button disabled={busy}>Salvar grupo</button>
+          <button disabled={busy}>{loc("Salvar grupo")}</button>
         </form>
         {groups.map((g) => (
           <p key={g.Name}>
@@ -300,7 +304,7 @@ export function Schedules({ request }: { request: Request }) {
         ))}
       </section>
       <section className="card">
-        <h2>Associações</h2>
+        <h2>{loc("Associações")}</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -323,7 +327,7 @@ export function Schedules({ request }: { request: Request }) {
           }}
         >
           <label>
-            Perfil
+            {loc("Perfil")}
             <select name="profile" required>
               {profiles.map((p) => (
                 <option key={p}>{p}</option>
@@ -331,11 +335,11 @@ export function Schedules({ request }: { request: Request }) {
             </select>
           </label>
           <label>
-            Destino
+            {loc("Destino")}
             <select name="target" required>
               {groups.map((g) => (
                 <option key={g.Name} value={'g:' + g.Name}>
-                  Grupo · {g.Name}
+                  {loc("Grupo ·")} {g.Name}
                 </option>
               ))}
               {devices.map((d) => (
@@ -345,7 +349,7 @@ export function Schedules({ request }: { request: Request }) {
               ))}
             </select>
           </label>
-          <button disabled={busy || !profiles.length}>Associar perfil</button>
+          <button disabled={busy || !profiles.length}>{loc("Associar perfil")}</button>
         </form>
         {assignments.map((a, i) => (
           <p key={i}>
@@ -359,19 +363,18 @@ export function Schedules({ request }: { request: Request }) {
                 })
               }
             >
-              Desassociar
+              {loc("Desassociar")}
             </button>
           </p>
         ))}
       </section>
       <section className="card">
-        <h2>Prévia dos próximos sete dias</h2>
+        <h2>{loc("Prévia dos próximos sete dias")}</h2>
         <p>
-          Exceções têm prioridade sobre faixas semanais. Em empate, prevalece o
-          bloqueio.
+          {loc("Exceções têm prioridade sobre faixas semanais. Em empate, prevalece o bloqueio.")}
         </p>
         <label>
-          Dispositivo
+          {loc("Dispositivo")}
           <select value={device} onChange={(e) => select(e.target.value)}>
             {devices.map((d) => (
               <option key={d.id} value={d.id}>
@@ -383,15 +386,15 @@ export function Schedules({ request }: { request: Request }) {
         {device &&
           data.preview.map((p, i) => (
             <p key={p.At} className={'policy-' + p.Action}>
-              {i === 0 ? 'Agora' : time(p.At)} · {label[p.Action]}
+              {i === 0 ? loc("Agora") : time(p.At)} · {loc(label[p.Action])}
             </p>
           ))}
       </section>
       <section className="card">
-        <h2>Histórico de configuração</h2>
+        <h2>{loc("Histórico de configuração")}</h2>
         {data.history.map(([rev, t]) => (
           <p key={rev}>
-            Revisão {rev} · {time(new Date(t * 1000).toISOString())}
+            {loc("Revisão")} {rev} · {time(new Date(t * 1000).toISOString())}
           </p>
         ))}
       </section>

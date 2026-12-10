@@ -242,11 +242,42 @@ func TestReleaseR17Compatibility(t *testing.T) {
 	if v.Version != "V1.0 Beta2" || v.Tag != "1.0.0-beta.2-v4.6-r18" || validateRelease(v, updateChannel) != nil {
 		t.Fatal(v)
 	}
-	if localUpdateStatus(updateChannel).CurrentVersion != "V1.0 Beta2.1" {
+	if localUpdateStatus(updateChannel).CurrentVersion != "V1.0 Beta3" {
 		t.Fatal("display version")
 	}
 	v.Version = "V1.0 Beta2.1"
 	if validateRelease(v, updateChannel) == nil {
 		t.Fatal("incompatible wire version accepted")
+	}
+}
+
+// The Beta3 image retains the legacy wire contract so a R23 client can
+// parse and offer R24, while the R24 binary identifies its commercial tag.
+func TestR24LegacyManifestCompatibility(t *testing.T) {
+	v := releaseFixture(24)
+	v.Channel = "beta"
+	if v.Version != "V1.0 Beta2" || v.Tag != "1.0.0-beta.2-v4.6-r24" || validateRelease(v, "beta") != nil {
+		t.Fatal(v)
+	}
+	raw, e := json.Marshal(v)
+	if e != nil {
+		t.Fatal(e)
+	}
+	var legacy releaseInfo
+	if strictJSON(raw, &legacy) != nil || legacy.Revision <= 23 {
+		t.Fatal("R23 contract cannot announce R24")
+	}
+	if releaseTag != "1.0.0-beta.3-v4.6-r24" || releaseRevision != 24 {
+		t.Fatal("commercial identity")
+	}
+	canonical := v
+	canonical.Tag = releaseTag
+	if validateRelease(canonical, "beta") == nil {
+		t.Fatal("wire tag must remain compatible")
+	}
+	stable := releaseFixture(19)
+	stable.Channel = "stable"
+	if validateRelease(stable, "stable") != nil {
+		t.Fatal("Stable R19 rejected")
 	}
 }

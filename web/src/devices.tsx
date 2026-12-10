@@ -1,3 +1,5 @@
+import {metricLabel} from './i18n/metric-labels'
+import {useTranslation,localizeMessage} from './i18n'
 import { AccessPolicy } from './access'
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, Camera, Wifi, Cpu, Gamepad2, Laptop, Monitor, Printer, Router, Server, Smartphone, Tablet, Tv, Speaker, Network, Lightbulb, Plug } from 'lucide-react'
@@ -47,6 +49,9 @@ function DeviceIcon({ device }: { device: Device }) {
 }
 
 function DeviceDetails({ device, back, save }: { device: Device; back: () => void; save: (overrides: Overrides) => Promise<void> }) {
+  const {t,language}=useTranslation()
+  const loc=(value:string)=>metricLabel(language,value)
+  const when=(date:string)=>new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(date))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -61,40 +66,43 @@ function DeviceDetails({ device, back, save }: { device: Device; back: () => voi
       await save({ name: read('name'), vendor: read('vendor'), kind: read('kind'), icon: read('icon'), model:read('model'),notes:read('notes') })
       setSaved(true)
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Falha ao salvar identificação.')
+      setError(failure instanceof Error ? failure.message : t('devices.saveError'))
     } finally {
       setBusy(false)
     }
   }
   const properties = [
-    ['ID do dispositivo', device.id], ['MAC', device.mac], ['IPv4 e IPv6', device.addresses.join(', ')], ['Interfaces', device.interfaces.join(', ')],
+    [t('devices.id'), device.id], ['MAC', device.mac], [loc('IPv4 e IPv6'), device.addresses.join(', ')], ['Interfaces', device.interfaces.join(', ')],
     ['VLANs', device.vlans.join(', ')], ['SSIDs', device.ssids.join(', ')],
-    [device.firstSeenEstimated ? 'Primeiro registro disponível' : 'Primeira observação', when(device.firstSeen)], ['Última observação', when(device.lastSeen)], ['Confiança', device.confidence],
-    ['Fabricante / titular da interface', vendorOf(device)], ['Evidência do fabricante',device.vendorEvidence], ['Evidência do tipo',device.kindEvidence], ['Modelo informado',device.overrides.model], ['Observações',device.overrides.notes], ['Tipo', typeOf(device)], ['Endereço MAC', device.private ? 'Localmente administrado' : 'Global'],
+    [device.firstSeenEstimated ? t('devices.firstRecord') : t('devices.firstSeen'), when(device.firstSeen)], [t('devices.lastSeen'), when(device.lastSeen)], [t('devices.confidence'), loc(device.confidence)],
+    [t('devices.vendorOwner'), device.overrides.vendor||device.vendor||loc('Fabricante não identificado')], [t('devices.vendorEvidence'),device.vendorEvidence], [t('devices.kindEvidence'),device.kindEvidence?loc(device.kindEvidence):undefined], [t('devices.providedModel'),device.overrides.model], [t('devices.notes'),device.overrides.notes], [t('dns.kind'), loc(typeOf(device))], [t('devices.macAddress'), device.private ? t('devices.privateMac') : 'Global'],
   ]
   return <section className="card device-detail">
-    <button className="icon" onClick={back} aria-label="Voltar para dispositivos"><ArrowLeft size={18} /></button>
-    <div className="card-heading detail-title"><DeviceIcon device={device} /><div><h2>{nameOf(device)}</h2><p>{device.online ? 'Online na última coleta' : 'Offline'}</p></div></div>
-    <dl>{properties.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Indisponível'}</dd></div>)}</dl>
-    {device.previousWiFi && <p>Associação anterior: {device.previousWiFi.SSID || "SSID indisponível"} · {device.previousWiFi.Radio} · {when(device.previousWiFi.Seen)}</p>}
-    {device.wifi && <section><h3>Última associação Wi-Fi observada</h3><p>{when(device.wifi.Seen)}</p><dl>{Object.entries({Rádio:device.wifi.Radio,SSID:device.wifi.SSID,AP:device.wifi.AP,Frequência:device.wifi.Frequency,Banda:device.wifi.Band,Sinal:device.wifi.Signal,TX:device.wifi.TX,RX:device.wifi.RX,Conexão:device.wifi.Uptime}).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v || 'Indisponível'}</dd></div>)}</dl></section>}
+    <button className="icon" onClick={back} aria-label={t('devices.back')}><ArrowLeft size={18} /></button>
+    <div className="card-heading detail-title"><DeviceIcon device={device} /><div><h2>{nameOf(device)}</h2><p>{device.online ? t('devices.onlineLast') : loc('Offline')}</p></div></div>
+    <dl>{properties.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || t('common.unavailable')}</dd></div>)}</dl>
+    {device.previousWiFi && <p>{t('devices.previous')} {device.previousWiFi.SSID || loc('SSID indisponível')} · {device.previousWiFi.Radio} · {when(device.previousWiFi.Seen)}</p>}
+    {device.wifi && <section><h3>{t('devices.wifiLast')}</h3><p>{when(device.wifi.Seen)}</p><dl>{Object.entries({Rádio:device.wifi.Radio,SSID:device.wifi.SSID,AP:device.wifi.AP,Frequência:device.wifi.Frequency,Banda:device.wifi.Band,Sinal:device.wifi.Signal,TX:device.wifi.TX,RX:device.wifi.RX,Conexão:device.wifi.Uptime}).map(([k,v])=><div key={k}><dt>{loc(k)}</dt><dd>{v || t('common.unavailable')}</dd></div>)}</dl></section>}
     <form onSubmit={submit}>
-      <h2>Editar identificação</h2>
-      <label>Nome amigável<input name="name" maxLength={120} defaultValue={device.overrides.name} placeholder={device.hostname || device.mac} /></label>
-      <label>Fabricante<input name="vendor" maxLength={120} defaultValue={device.overrides.vendor} placeholder={device.vendor} /></label>
-      <label>Modelo<input name="model" maxLength={120} defaultValue={device.overrides.model}/></label><label>Observações<input name="notes" maxLength={120} defaultValue={device.overrides.notes}/></label>
-      {(['kind', 'icon'] as const).map(field => <label key={field}>{field === 'kind' ? 'Tipo' : 'Ícone'}
-        <select name={field} defaultValue={device.overrides[field]}><option value="">Automático</option>
-          {Object.entries(types).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}</select>
+      <h2>{t('devices.edit')}</h2>
+      <label>{t('devices.friendlyName')}<input name="name" maxLength={120} defaultValue={device.overrides.name} placeholder={device.hostname || device.mac} /></label>
+      <label>{t('devices.vendor')}<input name="vendor" maxLength={120} defaultValue={device.overrides.vendor} placeholder={device.vendor} /></label>
+      <label>{t('dashboard.model')}<input name="model" maxLength={120} defaultValue={device.overrides.model}/></label><label>{t('devices.notes')}<input name="notes" maxLength={120} defaultValue={device.overrides.notes}/></label>
+      {(['kind', 'icon'] as const).map(field => <label key={field}>{field === 'kind' ? t('dns.kind') : t('devices.icon')}
+        <select name={field} defaultValue={device.overrides[field]}><option value="">{t('devices.auto')}</option>
+          {Object.entries(types).map(([id, [label]]) => <option key={id} value={id}>{loc(label)}</option>)}</select>
       </label>)}
-      {error && <p role="alert" className="error">{error}</p>}
-      {saved && <p role="status">Identificação salva.</p>}
-      <button className="primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar identificação'}</button>
+      {error && <p role="alert" className="error">{localizeMessage(language,error)}</p>}
+      {saved && <p role="status">{t('devices.saved')}</p>}
+      <button className="primary" disabled={busy}>{busy ? t('devices.saving') : t('devices.save')}</button>
     </form>
   </section>
 }
 
 export function Devices({ request, initial="", initialSSID="" }: { request: Request; initial?:string; initialSSID?:string }) {
+  const {t,language}=useTranslation()
+  const loc=(value:string)=>metricLabel(language,value)
+  const when=(date:string)=>new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(date))
   const [inventory, setInventory] = useState<Inventory>()
   const [failure, setFailure] = useState('')
   const [selected, setSelected] = useState(initial)
@@ -102,7 +110,7 @@ export function Devices({ request, initial="", initialSSID="" }: { request: Requ
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState(initialSSID ? 'online' : 'all')
   const [ssid, setSSID] = useState(initialSSID)
-  const networks = [...new Set((inventory?.devices ?? []).flatMap(d => d.ssids ?? []))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
+  const networks = [...new Set((inventory?.devices ?? []).flatMap(d => d.ssids ?? []))].sort((a,b)=>a.localeCompare(b,language))
   const [sort, setSort] = useState('name')
   const [vendorFilter,setVendorFilter]=useState(''),[kindFilter,setKindFilter]=useState(''),[vlanFilter,setVlanFilter]=useState('')
   const vendors=[...new Set((inventory?.devices??[]).map(vendorOf))].sort(),vlans=[...new Set((inventory?.devices??[]).flatMap(d=>d.vlans??[]))].sort()
@@ -116,7 +124,7 @@ export function Devices({ request, initial="", initialSSID="" }: { request: Requ
         const result = await request<Inventory>('devices')
         if (active) { setInventory(result); setFailure('') }
       } catch (error) {
-        if (active) setFailure(error instanceof Error ? error.message : 'Inventário indisponível.')
+        if (active) setFailure(error instanceof Error ? error.message : t('devices.unavailable'))
       } finally { loading = false }
     }
     void load()
@@ -128,38 +136,38 @@ export function Devices({ request, initial="", initialSSID="" }: { request: Requ
     await request('devices/' + encodeURIComponent(current.id), overrides)
     setInventory(await request<Inventory>('devices'))
   }} /><AccessPolicy key={current.id} id={current.id} request={request} /></>
-  const term = query.trim().toLocaleLowerCase('pt-BR')
+  const term = query.trim().toLocaleLowerCase(language)
   const devices = (inventory?.devices ?? []).filter(device => {
-    const search = [nameOf(device), vendorOf(device), typeOf(device), device.mac, ...device.addresses, ...device.interfaces, ...device.vlans, ...device.ssids]
-    return (!vendorFilter||vendorOf(device)===vendorFilter)&&(!kindFilter||kindOf(device.overrides.kind||device.kind)===kindFilter)&&(!vlanFilter||device.vlans.includes(vlanFilter)) && (!ssid || device.ssids?.includes(ssid)) && (filter === 'all' || device.online === (filter === 'online')) && search.some(value => value.toLocaleLowerCase('pt-BR').includes(term))
-  }).sort((a, b) => sort === 'activity' ? b.lastSeen.localeCompare(a.lastSeen) : nameOf(a).localeCompare(nameOf(b), 'pt-BR'))
-  const status = inventory?.state === 'error' ? 'A coleta falhou. O painel mostra o último estado salvo.' :
-    inventory?.state === 'partial' ? 'Coleta parcial. O estado offline não é atualizado quando faltam fontes principais.' :
-    inventory?.state === 'unconfigured' ? 'Aguardando a primeira coleta. Confira a configuração do RouterOS e das interfaces gerenciadas.' : ''
-  return <section aria-label="Inventário de dispositivos">
-    {failure && <p role="alert" className="notice">{failure}</p>}
+    const search = [nameOf(device), vendorOf(device), typeOf(device), loc(typeOf(device)), device.mac, ...device.addresses, ...device.interfaces, ...device.vlans, ...device.ssids]
+    return (!vendorFilter||vendorOf(device)===vendorFilter)&&(!kindFilter||kindOf(device.overrides.kind||device.kind)===kindFilter)&&(!vlanFilter||device.vlans.includes(vlanFilter)) && (!ssid || device.ssids?.includes(ssid)) && (filter === 'all' || device.online === (filter === 'online')) && search.some(value => value.toLocaleLowerCase(language).includes(term))
+  }).sort((a, b) => sort === 'activity' ? b.lastSeen.localeCompare(a.lastSeen) : nameOf(a).localeCompare(nameOf(b), language))
+  const status = inventory?.state === 'error' ? t('devices.collectionError') :
+    inventory?.state === 'partial' ? t('devices.partial') :
+    inventory?.state === 'unconfigured' ? t('devices.waiting') : ''
+  return <section aria-label={t('devices.inventory')}>
+    {failure && <p role="alert" className="notice">{localizeMessage(language,failure)}</p>}
     {status && <p role="status" className="notice">{status}</p>}
     <div className="device-toolbar card">
-      <label>Pesquisar<input placeholder="Nome, IP, MAC, SSID…" value={query} onChange={event => setQuery(event.target.value)} /></label>
-      <label>Estado<select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Todos</option><option value="online">Online</option><option value="offline">Offline</option></select></label>
-      <label>Rede Wi-Fi (SSID)<select aria-label="Rede Wi-Fi (SSID)" value={ssid} onChange={event => setSSID(event.target.value)}><option value="">Todas as redes</option>{networks.map(n=><option key={n} value={n}>{n}</option>)}</select></label>
-      <label>Fabricante<select value={vendorFilter} onChange={e=>setVendorFilter(e.target.value)}><option value="">Todos</option>{vendors.map(v=><option key={v}>{v}</option>)}</select></label><label>Categoria<select value={kindFilter} onChange={e=>setKindFilter(e.target.value)}><option value="">Todas</option>{Object.entries(types).map(([k,[n]])=><option key={k} value={k}>{n}</option>)}</select></label><label>VLAN<select value={vlanFilter} onChange={e=>setVlanFilter(e.target.value)}><option value="">Todas</option>{vlans.map(v=><option key={v}>{v}</option>)}</select></label>
-      <label>Ordenar<select value={sort} onChange={event => setSort(event.target.value)}><option value="name">Nome</option><option value="activity">Mais recentes</option></select></label>
-      <label>Visualização<select value={layout} onChange={event => setLayout(event.target.value)}><option value="cards">Cartões</option><option value="table">Tabela</option></select></label>
+      <label>{t('common.search')}<input placeholder={t('devices.search')} value={query} onChange={event => setQuery(event.target.value)} /></label>
+      <label>{t('devices.state')}<select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">{t('dnsLog.all')}</option><option value="online">{loc("Online")}</option><option value="offline">{loc("Offline")}</option></select></label>
+      <label>{t('devices.wifi')}<select aria-label={t('devices.wifi')} value={ssid} onChange={event => setSSID(event.target.value)}><option value="">{t('devices.allNetworks')}</option>{networks.map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+      <label>{t('devices.vendor')}<select value={vendorFilter} onChange={e=>setVendorFilter(e.target.value)}><option value="">{t('dnsLog.all')}</option>{vendors.map(v=><option key={v} value={v}>{v==="Fabricante não identificado"?loc(v):v}</option>)}</select></label><label>{t('dns.category')}<select value={kindFilter} onChange={e=>setKindFilter(e.target.value)}><option value="">{t('dns.all')}</option>{Object.entries(types).map(([k,[n]])=><option key={k} value={k}>{loc(n)}</option>)}</select></label><label>VLAN<select value={vlanFilter} onChange={e=>setVlanFilter(e.target.value)}><option value="">{t('dns.all')}</option>{vlans.map(v=><option key={v}>{v}</option>)}</select></label>
+      <label>{t('devices.sort')}<select value={sort} onChange={event => setSort(event.target.value)}><option value="name">{t('devices.name')}</option><option value="activity">{t('devices.recent')}</option></select></label>
+      <label>{t('devices.layout')}<select value={layout} onChange={event => setLayout(event.target.value)}><option value="cards">{t('devices.cards')}</option><option value="table">{t('devices.table')}</option></select></label>
     </div>
-    {!inventory ? <p role="status">{failure ? 'Aguardando nova tentativa…' : 'Carregando dispositivos…'}</p> :
-      devices.length === 0 ? <p role="status">Nenhum dispositivo corresponde à seleção.</p> :
+    {!inventory ? <p role="status">{failure ? t('devices.retry') : t('devices.loading')}</p> :
+      devices.length === 0 ? <p role="status">{t('devices.empty')}</p> :
       layout === 'cards' ? <div className="device-grid">{devices.map(device =>
         <button key={device.id} className="card device-card" onClick={() => setSelected(device.id)}>
-          <div className="device-card-head"><DeviceIcon device={device} /><div className="device-card-name"><strong>{nameOf(device)}</strong><small>{vendorOf(device)}{kindOf(device.overrides.kind || device.kind)!=='unknown' && ' · '+typeOf(device)}</small></div><span className={device.online?'presence online':'presence offline'}>{device.online ? 'Online' : 'Offline'}</span></div>
-          <span>{device.ssids?.join(', ') || 'SSID não identificado'}{device.addresses.length > 0 && ' · '+device.addresses[0]}</span>
-          <span>Última observação: {when(device.lastSeen)}</span>
+          <div className="device-card-head"><DeviceIcon device={device} /><div className="device-card-name"><strong>{nameOf(device)}</strong><small>{device.overrides.vendor||device.vendor||loc("Fabricante não identificado")}{kindOf(device.overrides.kind || device.kind)!=='unknown' && ' · '+loc(typeOf(device))}</small></div><span className={device.online?'presence online':'presence offline'}>{device.online ? loc('Online') : loc('Offline')}</span></div>
+          <span>{device.ssids?.join(', ') || t('devices.unknownSSID')}{device.addresses.length > 0 && ' · '+device.addresses[0]}</span>
+          <span>{loc("Última observação:")} {when(device.lastSeen)}</span>
         </button>)}</div> : <div className="card device-table" tabIndex={0}><table>
-          <thead><tr>{['Dispositivo', 'Fabricante / tipo', 'IP / MAC', 'Estado', 'Última observação', 'Interface / VLAN', 'Confiança'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+          <thead><tr>{[t('devices.device'), t('devices.vendorType'), 'IP / MAC', t('devices.state'), t('devices.lastSeen'), 'Interface / VLAN', t('devices.confidence')].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{devices.map(device => <tr key={device.id}><th scope="row"><button onClick={() => setSelected(device.id)}><DeviceIcon device={device} />{nameOf(device)}</button></th>
-            <td>{vendorOf(device)} / {typeOf(device)}</td><td>{device.addresses.join(', ') || '—'}<br />{device.mac}</td>
-            <td>{device.online ? 'Online' : 'Offline'}</td><td>{when(device.lastSeen)}</td>
-            <td>{device.interfaces.join(', ') || '—'} / {device.vlans.join(', ') || '—'}</td><td>{device.confidence}</td></tr>)}</tbody>
+            <td>{device.overrides.vendor||device.vendor||loc("Fabricante não identificado")} / {loc(typeOf(device))}</td><td>{device.addresses.join(', ') || '—'}<br />{device.mac}</td>
+            <td>{device.online ? loc('Online') : loc('Offline')}</td><td>{when(device.lastSeen)}</td>
+            <td>{device.interfaces.join(', ') || '—'} / {device.vlans.join(', ') || '—'}</td><td>{loc(device.confidence)}</td></tr>)}</tbody>
         </table></div>}
   </section>
 }

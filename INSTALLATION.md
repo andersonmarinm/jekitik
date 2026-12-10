@@ -102,3 +102,7 @@ Após publicação e conferência do digest, usar [YAML independente](deploy/app
 ## R14
 
 Após CI e digest, instalar YAML de bancada jekitik-v46-r14-test.yaml com IP e volume próprios. HTTPS 443, DNS 53 UDP/TCP, HTTP 80. Importar fontes opcionais e testar cobertura antes de ligar bloqueios. Não alterar DHCP antes do aceite físico.
+
+## Candidata V1.0 Beta3 — V4.6 R24 (não publicada)
+
+Veja R24-IMPLEMENTATION.md e R24-PENDING-TASKS.md. O YAML R24 em deploy/apps/jekitik-v46-r24-test.yaml é uma candidata local, não instalável até publicação. A versão comercial Beta3 preserva o contrato de atualização Beta2 por alias imutável, a ser verificado no GHCR; Stable e R23 não foram modificados.

@@ -198,6 +198,7 @@ func openDatabase(dir string) (*sql.DB, error) {
   id INTEGER PRIMARY KEY CHECK(id=1), username TEXT NOT NULL UNIQUE,
   salt BLOB NOT NULL, password_hash BLOB NOT NULL
  );
+ CREATE TABLE IF NOT EXISTS user_language (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, language TEXT NOT NULL CHECK(language IN ('pt-BR','en','es','auto')));
  CREATE TABLE IF NOT EXISTS sessions (
   token_hash BLOB PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
   expires_at INTEGER NOT NULL
@@ -286,6 +287,7 @@ func config(key, fallback string) string {
 func (a *application) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/session", a.session)
+	mux.HandleFunc("POST /api/preferences/language", a.admin(a.languagePreference))
 	mux.HandleFunc("GET /api/releases", a.admin(a.releaseAPI))
 	mux.HandleFunc("POST /api/releases", a.admin(a.releaseAPI))
 	mux.HandleFunc("POST /api/setup", a.credentials(true))
@@ -379,6 +381,9 @@ func (a *application) handler() http.Handler {
 }
 
 func respond(w http.ResponseWriter, code int, data any) {
+	if code >= 400 {
+		data = addAPIErrorCode(data)
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(data)
@@ -403,7 +408,11 @@ func (a *application) session(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	username := a.username(r)
-	respond(w, 200, map[string]any{"username": username, "inventorySetupRequired": username != "" && a.inventorySetupRequired(), "setup": count == 0, "setupEnabled": len(a.bootstrap) >= 24, "routerConfigured": a.router != nil, "onboardingRequired": a.secure && a.router == nil})
+	var language string
+	if username != "" {
+		_ = a.db.QueryRowContext(r.Context(), "SELECT language FROM user_language JOIN users ON users.id=user_language.user_id WHERE username=?", username).Scan(&language)
+	}
+	respond(w, 200, map[string]any{"language": language, "username": username, "inventorySetupRequired": username != "" && a.inventorySetupRequired(), "setup": count == 0, "setupEnabled": len(a.bootstrap) >= 24, "routerConfigured": a.router != nil, "onboardingRequired": a.secure && a.router == nil})
 }
 
 func (a *application) credentials(setup bool) http.HandlerFunc {

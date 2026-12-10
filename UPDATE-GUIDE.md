@@ -15,3 +15,7 @@ YAMLs deploy/apps/jekitik-stable.yaml e deploy/apps/jekitik-beta.yaml, ou YAML d
 Abra Atualizações / Nova versão disponível e selecione Stable ou Beta. Leia changelog da revisão anunciada abaixo do seletor; o link completo aponta ao commit da imagem. Confirme backup externo completo, janela e contingência DNS. Se canal oferecer revisão anterior, confirme também compatibilidade do volume. O botão prepara snapshot local SQLite e fornece imagem imutável selecionada. No WinBox/WebFig ou terminal, verifique instância real, edite somente services.portal.image no YAML existente preservando demais parâmetros e aplique Apps > Update; /app/update <app> repuxa imagem e reinicia. O portal não executa o comando no roteador. Antes da execução, verifique alvo, tag, backup e canal. Após restart, confira versão, configuração, histórico, TLS, DNS e WAN. Não use Cleanup/Remove. Se retorno incompatível, restaure backup compatível em instalação isolada, sem compartilhar volume. Rollback automatizado pendente.
 
 Referência: https://manual.mikrotik.com/docs/containers/apps/#update-restart-and-stop-apps
+
+## Candidata V1.0 Beta3 — V4.6 R24 (não publicada)
+
+Veja R24-IMPLEMENTATION.md e R24-PENDING-TASKS.md. O YAML R24 em deploy/apps/jekitik-v46-r24-test.yaml é uma candidata local, não instalável até publicação. A versão comercial Beta3 preserva o contrato de atualização Beta2 por alias imutável, a ser verificado no GHCR; Stable e R23 não foram modificados.
