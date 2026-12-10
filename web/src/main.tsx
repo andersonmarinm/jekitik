@@ -11,6 +11,7 @@ import itWhite from './assets/itexpert-white.webp?no-inline'
 import { Protections } from './protections'
 import { Sync } from './sync'
 import { Interfaces } from './interfaces'
+import {InventoryWizard,InventoryNotice} from './inventory-setup'
 import { Devices } from './devices'
 import {Onboarding} from './onboarding'
 import {DNS} from './dns'
@@ -28,7 +29,7 @@ const modules = [
   { name: 'Atualização', icon: ArrowUpCircle, color: 'green', description: 'Verifique novas versões e prepare a atualização do JekiTik.' },
 ]
 
-type Session = { username: string; setup: boolean; setupEnabled: boolean; routerConfigured?:boolean; onboardingRequired?:boolean }
+type Session = { username: string; setup: boolean; setupEnabled: boolean; routerConfigured?:boolean; onboardingRequired?:boolean; inventorySetupRequired?:boolean }
 type RouterStatus = { status: 'connected' | 'unconfigured'; resource?: Record<string, string>; protocol?:string }
 type Theme = 'auto' | 'light' | 'dark'
 
@@ -178,8 +179,9 @@ function App() {
   }
   if(down)return <main className="entry"><Brand/><h1>Portal indisponível</h1><p>Confira a rede e a confiança no certificado HTTPS do portal.</p><button onClick={()=>location.reload()}>Reconectar</button></main>
   if (!session) return <main className="entry"><p role="status">{failure || 'Carregando Jekitik…'}</p></main>
-  if (!session.username) return <Access session={session} onLogin={username => setSession({ ...session, username, setup: false })} />
-  if(session.onboardingRequired && !session.routerConfigured)return <main className="entry"><Brand/><Onboarding request={api} logout={logout} done={()=>{setSession(s=>s&&({...s,routerConfigured:true,onboardingRequired:false}));setActive(6)}}/><Footer/></main>
+  if (!session.username) return <Access session={session} onLogin={()=>{void api<Session>("session").then(setSession).catch(()=>setFailure("Não foi possível carregar a sessão. Tente novamente."))}} />
+  if(session.onboardingRequired && !session.routerConfigured)return <main className="entry"><Brand/><Onboarding request={api} logout={logout} done={()=>{setSession(s=>s&&({...s,routerConfigured:true,onboardingRequired:false,inventorySetupRequired:true}));setActive(0)}}/><Footer/></main>
+  if(session.routerConfigured&&session.inventorySetupRequired)return <main className="entry"><Brand/><InventoryWizard request={api} logout={logout} done={()=>{setSession(s=>s&&({...s,inventorySetupRequired:false}));setActive(0)}}/><Footer/></main>
   const current = modules[active]
   const CurrentIcon = current.icon
   return <div className={compact?"shell compact":"shell"}>
@@ -208,7 +210,7 @@ function App() {
       <main className="content">
         <div className="title"><span className={'tile ' + current.color}><CurrentIcon size={26} /></span><div><h1>{current.name}</h1><p>{current.description}</p></div></div>
         {failure && <p role="alert" className="error">{failure}</p>}
-        {active === 0 ? <><Overview load={api} openWAN={()=>{setActive(5);window.scrollTo(0,0)}} openCategory={c=>{initCategory(c);setActive(4);window.scrollTo(0,0)}} open={id=>{initSSID('');initDevice(id);setActive(1)}} openSSID={ssid=>{initDevice('');initSSID(ssid);setActive(1);window.scrollTo(0,0)}}/><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} initialSSID={initialSSID} key={active+'-'+initialSSID} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><details><summary>Conexão MikroTik</summary><Onboarding request={api} done={()=>{}} logout={logout} editing/></details><Install/></> : active===7 ? <ReleaseCenter request={api} {...release}/> : active===4 ? <DNS request={api} initialCategory={initialCategory}/> : <WANPanel request={api} details/>}
+        {active === 0 ? <><InventoryNotice request={api} configure={()=>{setActive(6);window.scrollTo(0,0)}}/><Overview load={api} openWAN={()=>{setActive(5);window.scrollTo(0,0)}} openCategory={c=>{initCategory(c);setActive(4);window.scrollTo(0,0)}} open={id=>{initSSID('');initDevice(id);setActive(1)}} openSSID={ssid=>{initDevice('');initSSID(ssid);setActive(1);window.scrollTo(0,0)}}/><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} initialSSID={initialSSID} key={active+'-'+initialSSID} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><details><summary>Conexão MikroTik</summary><Onboarding request={api} done={()=>{}} logout={logout} editing/></details><Install/></> : active===7 ? <ReleaseCenter request={api} {...release}/> : active===4 ? <DNS request={api} initialCategory={initialCategory}/> : <WANPanel request={api} details/>}
       </main>
       <Footer />
       <nav className="dock" aria-label="Navegação rápida">{[0,1,2,4,6].map((v,i)=>{const Icon=i===4?Menu:modules[v].icon;return <button key={v} aria-current={(i===4?open||[3,5,6,7].includes(active):active===v)?'page':undefined} onClick={()=>{if(i===4)setOpen(!open);else{initDevice('');initSSID('');initCategory('');setActive(v);setOpen(false)}window.scrollTo(0,0)}}><Icon size={19}/>{['Início','Dispositivos','Acesso','DNS','Mais'][i]}</button>})}</nav>

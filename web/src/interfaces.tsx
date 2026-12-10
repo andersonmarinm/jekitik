@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react'
 type Link = {name: string; comment: string; enabled: boolean}
 type Catalog = {interfaces: Link[]; unavailable: string[]}
 
-export function Interfaces({request}: {request: <T>(path: string, payload?: object) => Promise<T>}) {
+export function Interfaces({request,initiallyExpanded=false,onSelection}: {request: <T>(path: string, payload?: object) => Promise<T>;initiallyExpanded?:boolean;onSelection?:()=>void}) {
   const [catalog, setCatalog] = useState<Catalog>()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -19,6 +19,7 @@ export function Interfaces({request}: {request: <T>(path: string, payload?: obje
     try {
       await request('interfaces', {name, enabled})
       setCatalog(old => old && {...old, interfaces: old.interfaces.map(i => i.name === name ? {...i, enabled} : i)})
+      onSelection?.()
     } catch(e) { setError(e instanceof Error ? e.message : 'Falha ao salvar.') }
     finally { setSaving(false) }
   }
@@ -36,7 +37,7 @@ export function Interfaces({request}: {request: <T>(path: string, payload?: obje
     {catalog && <>
       <div className="interface-monitored">{monitored.length ? monitored.map(row) : <p className="interface-empty">Nenhuma interface monitorada.</p>}</div>
       <div className="interface-divider" aria-hidden="true"/>
-      <details className="interface-others">
+      <details className="interface-others" open={initiallyExpanded||undefined}>
         <summary>Demais interfaces <ChevronRight size={18} aria-hidden="true"/></summary>
         <div className="interface-other-list">{others.length ? others.map(row) : <p className="interface-empty">Nenhuma outra interface disponível.</p>}</div>
       </details>

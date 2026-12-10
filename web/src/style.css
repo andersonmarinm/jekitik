@@ -685,3 +685,13 @@ footer {
 @media(max-width:680px){.side.open .itexpert-menu,.shell.compact .side.open .itexpert-menu{justify-content:flex-start;padding-left:12px}}
 .update-about{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:4px;font-size:.84rem}
 .update-about h3{font-size:1rem;margin:0 0 4px}
+
+.inventory-notice{display:flex;gap:12px;padding:14px;margin-bottom:1rem;align-items:flex-start}
+.inventory-notice>svg{color:#d97706;flex:none;width:20px;height:20px;margin-top:2px}
+.inventory-notice>div{display:grid;gap:6px;min-width:0}
+.inventory-notice p{font-size:.85rem}
+.inventory-notice button{justify-self:start;min-height:44px}
+.inventory-wizard{width:min(100%,660px);display:grid;gap:12px;padding:16px}
+.inventory-wizard .interfaces-panel{box-shadow:none;min-width:0}
+.inventory-wizard-actions{display:flex;gap:8px;flex-wrap:wrap}
+.inventory-wizard-actions button{min-height:44px}

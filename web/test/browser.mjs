@@ -118,17 +118,17 @@ try {
   // Actual manifest validation, OCI digest checks and SQLite backup are tested in Go.
   await evalPage(`{
     window.originalReleaseFetch=window.fetch;
-    window.releaseFixture={CurrentVersion:'V1.0 Beta2.1',CurrentRevision:19,CurrentTag:'1.0.0-beta.2-v4.6-r19',Channel:'beta',AppNameConfigured:true,AppName:'jekitik',State:'available',CheckedAt:Math.floor(Date.now()/1000),Latest:{Version:'V1.0 Beta2',Revision:20,Series:'4.6',Channel:'beta',Tag:'1.0.0-beta.2-v4.6-r20',Digest:'sha256:'+'a'.repeat(64),Commit:'b'.repeat(40),Published:new Date().toISOString(),Notes:['Novidade Beta: recurso experimental','Correção Beta: ajuste visual']},Error:''};
+    window.releaseFixture={CurrentVersion:'V1.0 Beta2.1',CurrentRevision:20,CurrentTag:'1.0.0-beta.2-v4.6-r20',Channel:'beta',AppNameConfigured:true,AppName:'jekitik',State:'available',CheckedAt:Math.floor(Date.now()/1000),Latest:{Version:'V1.0 Beta2',Revision:21,Series:'4.6',Channel:'beta',Tag:'1.0.0-beta.2-v4.6-r21',Digest:'sha256:'+'a'.repeat(64),Commit:'b'.repeat(40),Published:new Date().toISOString(),Notes:['Novidade Beta: recurso experimental','Correção Beta: ajuste visual']},Error:''};
     window.releasePrepared=0;
     window.fetch=async(input,options)=>{
       if(input==='/api/releases'){
         if(options?.method==='POST'&&JSON.parse(options.body).Action==='prepare'){
-          const body=JSON.parse(options.body);if(!body.Confirm||body.Channel!=='beta'||body.Revision!==20||body.Digest!==window.releaseFixture.Latest.Digest)throw Error('Invalid preparation');
+          const body=JSON.parse(options.body);if(!body.Confirm||body.Channel!=='beta'||body.Revision!==21||body.Digest!==window.releaseFixture.Latest.Digest)throw Error('Invalid preparation');
           window.releasePrepared++;
-          return new Response(JSON.stringify({TargetRevision:20,TargetTag:window.releaseFixture.Latest.Tag,Digest:body.Digest,Backup:'update-backups/pre-update.db',BackupSHA256:'c'.repeat(64),PreparedAt:Math.floor(Date.now()/1000),Command:'/app/update jekitik',Channel:'beta',Image:'ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r20',Downgrade:false}),{status:200});
+          return new Response(JSON.stringify({TargetRevision:21,TargetTag:window.releaseFixture.Latest.Tag,Digest:body.Digest,Backup:'update-backups/pre-update.db',BackupSHA256:'c'.repeat(64),PreparedAt:Math.floor(Date.now()/1000),Command:'/app/update jekitik',Channel:'beta',Image:'ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r21',Downgrade:false}),{status:200});
         }
         if(options?.method==='POST'&&JSON.parse(options.body).Action==='channel'){
-          const c=JSON.parse(options.body).Channel;window.releaseFixture={...window.releaseFixture,Channel:c,State:c==='stable'?'current':'available',Latest:{...window.releaseFixture.Latest,Channel:c,Revision:c==='stable'?19:20,Tag:'1.0.0-beta.2-v4.6-r'+(c==='stable'?19:20),Notes:c==='stable'?['Stable: revisão corrente aprovada no teste']:['Novidade Beta: recurso experimental','Correção Beta: ajuste visual']}};
+          const c=JSON.parse(options.body).Channel;window.releaseFixture={...window.releaseFixture,Channel:c,State:c==='stable'?'current':'available',Latest:{...window.releaseFixture.Latest,Channel:c,Revision:c==='stable'?20:21,Tag:'1.0.0-beta.2-v4.6-r'+(c==='stable'?20:21),Notes:c==='stable'?['Stable: revisão corrente aprovada no teste']:['Novidade Beta: recurso experimental','Correção Beta: ajuste visual']}};
         }
         return new Response(JSON.stringify(window.releaseFixture),{status:200});
       }
@@ -139,6 +139,50 @@ try {
     document.querySelector('input[name='+name+']').value=value;
   } document.querySelector('form').requestSubmit();`)
   await retry(() => evalPage('Boolean(document.querySelector("nav"))'))
+
+  // R20 wizard UI fixture, independent of the RouterOS transport integration tests.
+  await evalPage(`{
+    window.originalWizardFetch=window.fetch;window.wizardRequired=true;window.wizardSelected=false;window.wizardState='selection';window.wizardStarted=0;window.wizardQueries=0;
+    window.noticeFixture={monitored:0,routerConfigured:true,latest:null};
+    window.fetch=async(input,options)=>{
+      const result=v=>new Response(JSON.stringify(v),{status:200,headers:{'Content-Type':'application/json'}});
+      if(input==='/api/session'){
+        const r=await window.originalWizardFetch(input,options);const s=await r.json();return result({...s,routerConfigured:true,onboardingRequired:false,inventorySetupRequired:window.wizardRequired});
+      }
+      if(input==='/api/interfaces'){
+        if(options?.method==='POST'){window.wizardSelected=JSON.parse(options.body).enabled;return result({enabled:window.wizardSelected})}
+        return result({interfaces:[{name:'vlan-wizard',comment:'Rede de teste inicial',enabled:window.wizardSelected}],unavailable:[]});
+      }
+      if(input==='/api/inventory/setup'){
+        if(options?.method==='POST'){const p=JSON.parse(options.body);if(p.Action==='start'){if(!window.wizardSelected)throw Error('empty scope');window.wizardState='waiting';window.wizardStarted=Date.now();window.wizardQueries=0}
+          else if(p.Action==='finish'){if(window.wizardState!=='connected')throw Error('premature finish');window.wizardRequired=false;window.wizardState='complete'}}
+        else if(window.wizardState==='waiting'&&++window.wizardQueries>=1)window.wizardState='connected';
+        return result({Required:window.wizardRequired,Monitored:window.wizardSelected?1:0,StartedAt:window.wizardStarted,State:window.wizardState,Found:window.wizardState==='connected'?3:0,WiFi:1});
+      }
+      if(input==='/api/sync')return result({...window.noticeFixture,samples:0});
+      return window.originalWizardFetch(input,options);
+    };
+    window.dispatchEvent(new Event('pageshow'));
+  }`)
+  await retry(()=>evalPage('document.querySelector(".inventory-wizard h1")?.textContent==="Configurar monitoramento" && document.querySelector(".inventory-wizard .interface-others")?.open===true'))
+  await retry(()=>evalPage('document.querySelector(".inventory-wizard-actions button.primary")?.disabled===true'))
+  await evalPage(`document.querySelector('input[aria-label="Monitorar vlan-wizard"]').click()`)
+  await retry(()=>evalPage('document.querySelector(".inventory-wizard-actions button.primary")?.disabled===false'))
+  await click('Sincronizar inventário')
+  await retry(()=>evalPage('document.querySelector(".inventory-wizard")?.innerText.includes("Primeira sincronização concluída: 3")'))
+  await click('Abrir Dashboard')
+  await retry(()=>evalPage('document.querySelector(".inventory-notice")?.innerText.includes("Monitoramento não configurado")'))
+  await click('Configurar interfaces')
+  await retry(()=>evalPage('document.querySelector("h1")?.textContent==="Configurações"'))
+  await evalPage('window.noticeFixture={monitored:1,routerConfigured:true,latest:{State:"partial",Start:new Date().toISOString(),End:new Date().toISOString(),Found:1,DurationMS:1,New:0,Updated:1,Offline:0,WiFi:{Enriched:0},Endpoints:[]}}')
+  await click('Dashboard')
+  await retry(()=>evalPage('document.querySelector(".inventory-notice")?.innerText.includes("Inventário parcialmente atualizado")'))
+  await click('Configurações')
+  await evalPage('window.noticeFixture.latest.State="connected";window.noticeFixture.latest.Found=0')
+  await click('Dashboard')
+  await retry(()=>evalPage('document.querySelector(".inventory-notice")?.innerText.includes("Nenhum dispositivo observado na última coleta")'))
+  await evalPage('window.fetch=window.originalWizardFetch;delete window.originalWizardFetch;delete window.noticeFixture;window.dispatchEvent(new Event("pageshow"))')
+  await retry(()=>evalPage('Boolean(document.querySelector(".side nav"))'))
   await retry(()=>evalPage('document.querySelector(".side nav > .release-nav")?.previousElementSibling?.getAttribute("aria-label")==="Configurações" && document.querySelector(".side .itexpert-menu")?.previousElementSibling?.tagName==="NAV" && !document.querySelector(".side .more-info") && !document.querySelector(".side-bottom") && document.querySelectorAll(".itexpert-menu .itexpert-line").length===0'))
   await retry(()=>evalPage('document.querySelector(".itexpert-menu .itexpert-mark img")?.complete===true'))
   const menuAlignment=await evalPage('(()=>{const f=document.querySelector(".itexpert-menu"),m=f.querySelector(".itexpert-mark");return {offset:m.getBoundingClientRect().left-f.getBoundingClientRect().left,width:f.getBoundingClientRect().width,mark:m.getBoundingClientRect().width}})()')
@@ -151,21 +195,21 @@ try {
 
   await evalPage('document.querySelector(".release-nav button").click()')
   await retry(()=>evalPage('document.querySelector("h1")?.textContent==="Atualização"'))
-  await retry(()=>evalPage('document.querySelector(".update-center")?.lastElementChild?.className==="update-about" && document.querySelector(".update-about").innerText.includes("Sobre o JekiTik") && document.querySelector(".update-about").innerText.includes("V4.6 R19") && document.querySelector(".update-about").innerText.includes("GNU GPLv3")'))
+  await retry(()=>evalPage('document.querySelector(".update-center")?.lastElementChild?.className==="update-about" && document.querySelector(".update-about").innerText.includes("Sobre o JekiTik") && document.querySelector(".update-about").innerText.includes("V4.6 R20") && document.querySelector(".update-about").innerText.includes("GNU GPLv3")'))
 
   await evalPage(`{const el=document.querySelector('select[aria-label="Canal de atualização"]');el.value='stable';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
   await retry(()=>evalPage('document.querySelector(".update-status")?.textContent==="Você está na versão anunciada"'))
   await retry(()=>evalPage('document.querySelector(".update-changelog")?.innerText.includes("Stable: revisão corrente aprovada no teste") && !document.querySelector(".update-changelog").innerText.includes("Novidade Beta")'))
 
   await evalPage(`{const el=document.querySelector('select[aria-label="Canal de atualização"]');el.value='beta';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
-  await retry(()=>evalPage('document.querySelector(".release-nav button").textContent.includes("Nova versão disponível") && document.querySelector(".update-center").innerText.includes("V4.6 R20")'))
+  await retry(()=>evalPage('document.querySelector(".release-nav button").textContent.includes("Nova versão disponível") && document.querySelector(".update-center").innerText.includes("V4.6 R21")'))
   await retry(()=>evalPage('document.querySelector(".update-changelog")?.innerText.includes("Novidade Beta: recurso experimental") && document.querySelector(".update-changelog").innerText.includes("Correção Beta: ajuste visual") && !document.querySelector(".update-changelog").innerText.includes("Stable: revisão corrente aprovada no teste")'))
   await retry(()=>evalPage('document.querySelector(".update-changelog a")?.href.includes("/blob/"+"b".repeat(40)+"/CHANGELOG.md")'))
 
   await retry(()=>evalPage('[...document.querySelectorAll(".update-center button")].find(el=>el.textContent.includes("Atualizar JekiTik")).disabled===true'))
   await evalPage('document.querySelector(".update-center input[type=checkbox]").click()')
   await click('Atualizar JekiTik')
-  await retry(()=>evalPage('window.releasePrepared===1 && document.querySelector(".update-center").innerText.includes("Atualização preparada — execução pendente") && [...document.querySelectorAll(".update-center pre")].some(el=>el.textContent==="/app/update jekitik")&&[...document.querySelectorAll(".update-center pre")].some(el=>el.textContent==="ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r20")'))
+  await retry(()=>evalPage('window.releasePrepared===1 && document.querySelector(".update-center").innerText.includes("Atualização preparada — execução pendente") && [...document.querySelectorAll(".update-center pre")].some(el=>el.textContent==="/app/update jekitik")&&[...document.querySelectorAll(".update-center pre")].some(el=>el.textContent==="ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r21")'))
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
   await evalPage('document.querySelector(".dock button:last-child").click()')
   await retry(()=>evalPage('document.querySelector(".side.open .release-nav button").getBoundingClientRect().width>0'))

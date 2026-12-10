@@ -42,7 +42,7 @@ func (i *inventory) syncOnce(parent context.Context) {
 	if len(i.managed) > 0 {
 		rows, partial, err := i.discover(ctx, &m)
 		m.Found = len(rows)
-		if err == nil && !partial {
+		if err == nil {
 			err = i.save(ctx, rows, !partial, time.Now().UTC(), &m)
 		}
 		switch {
@@ -112,6 +112,8 @@ func (a *application) syncStatus(w http.ResponseWriter, r *http.Request) {
 	res := map[string]any{"latest": latest, "samples": len(durations)}
 	if a.inventory != nil {
 		res["inProgress"] = a.inventory.active.Load()
+		res["monitored"] = a.inventory.scope.Load()
+		res["routerConfigured"] = a.router != nil
 		if n := a.inventory.nextPoll.Load(); n > 0 {
 			res["next"] = time.UnixMilli(n)
 		}

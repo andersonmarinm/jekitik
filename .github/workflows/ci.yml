@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_beta:
-        description: Publicar candidata 1.0.0-beta.2-v4.6-r19 no GHCR
+        description: Publicar candidata 1.0.0-beta.2-v4.6-r20 no GHCR
         type: boolean
         default: false
 permissions:
@@ -78,12 +78,12 @@ jobs:
       - run: bash deploy/smoke-oci.sh jekitik:ci
 
   publish:
-    if: github.ref == 'refs/heads/release/v4.6-r19' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_beta))
+    if: github.ref == 'refs/heads/release/v4.6-r20' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_beta))
     needs: [verify, image]
     runs-on: ubuntu-24.04
     environment: ghcr-beta
     concurrency:
-      group: publish-jekitik-v46-r19
+      group: publish-jekitik-v46-r20
       cancel-in-progress: false
     permissions:
       contents: read
@@ -109,21 +109,21 @@ jobs:
           repo = os.environ["IMAGE"].removeprefix("ghcr.io/")
           with urllib.request.urlopen("https://ghcr.io/token?service=ghcr.io&scope=repository:"+repo+":pull", timeout=20) as response:
               token = json.load(response)["token"]
-          req = urllib.request.Request("https://ghcr.io/v2/"+repo+"/manifests/1.0.0-beta.2-v4.6-r19", headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json"})
+          req = urllib.request.Request("https://ghcr.io/v2/"+repo+"/manifests/1.0.0-beta.2-v4.6-r20", headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json"})
           try:
               with urllib.request.urlopen(req, timeout=20):
-                  raise SystemExit("Tag R19 já existe; use uma nova revisão, sem sobrescrever.")
+                  raise SystemExit("Tag R20 já existe; use uma nova revisão, sem sobrescrever.")
           except urllib.error.HTTPError as e:
               if e.code != 404:
                   raise
-              print("Tag R19 ainda não publicada; publicação autorizada.")
-          # R19 explicitly authorized for Stable and Beta; compare both existing aliases.
+              print("Tag R20 ainda não publicada; publicação autorizada.")
+          # R20 is development only; preserve Stable R19.
           import hashlib
-          for alias in ("stable","beta"):
+          for alias in ("beta",):
               channel = urllib.request.Request("https://ghcr.io/v2/"+repo+"/manifests/"+alias, headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json"})
               with urllib.request.urlopen(channel, timeout=20) as current:
-                  if "sha256:"+hashlib.sha256(current.read()).hexdigest()!="sha256:e2660a7322ea863ec47aa38740aae3754bb3f49e11d0f3cf1bc4ab64da6eca05":
-                      raise SystemExit("Canal "+alias+" divergiu da R18; promoção abortada.")
+                  if "sha256:"+hashlib.sha256(current.read()).hexdigest()!="sha256:0174ab534320016af91263bf6bfc3fd3bce8e09a87a1e8600d80827beb0d816a":
+                      raise SystemExit("Canal "+alias+" divergiu da R19; promoção abortada.")
           PY
       - id: publish
         uses: docker/build-push-action@v6
@@ -138,8 +138,7 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.licenses=GPL-3.0-only
           tags: |
-            ${{ steps.name.outputs.image }}:1.0.0-beta.2-v4.6-r19
-            ${{ steps.name.outputs.image }}:stable
+            ${{ steps.name.outputs.image }}:1.0.0-beta.2-v4.6-r20
             ${{ steps.name.outputs.image }}:beta
       - name: Identificar digest e código-fonte
         env:
@@ -161,31 +160,30 @@ jobs:
           ref: main
           fetch-depth: 1
           persist-credentials: true
-      - name: Conferir e anunciar R19 nos dois canais
+      - name: Conferir e anunciar R20 no canal Beta
         env:
           SOURCE: ${{ github.sha }}
         run: |
           set -eu
-          old=sha256:e2660a7322ea863ec47aa38740aae3754bb3f49e11d0f3cf1bc4ab64da6eca05
+          old=sha256:0174ab534320016af91263bf6bfc3fd3bce8e09a87a1e8600d80827beb0d816a
           git fetch --no-tags origin "$SOURCE"
           git show "$SOURCE:deploy/verify-beta2-channel.py" > "$RUNNER_TEMP/verify-release.py"
-          for channel in stable beta; do
+          for channel in beta; do
             test "$(jq -er .Digest "deploy/updates/$channel.json")" = "$old"
-            python3 "$RUNNER_TEMP/verify-release.py" --channel "$channel" --display-version "V1.0 Beta2.1" --revision 19 --commit "$SOURCE" --published "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --note "V1.0 Beta2.1 — revisão R19." --note "Logo IT Expert alinhada à esquerda no menu, sem traços; logon preservado." --note "Atalhos Diagnóstico e Perfil e administração removidos do menu." --note "Sobre o JekiTik no final da página Atualização." > "$RUNNER_TEMP/$channel.json"
+            python3 "$RUNNER_TEMP/verify-release.py" --channel "$channel" --display-version "V1.0 Beta2.1" --revision 20 --commit "$SOURCE" --published "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --note "V1.0 Beta2.1 — revisão R20." --note "Assistente inicial exige seleção das interfaces e tentativa de primeira sincronização." --note "Dashboard distingue escopo vazio, coleta em andamento, falha, parcial e inventário vazio." --note "Coletas parciais preservam evidências anteriores, aceitam observações positivas e não marcam ausentes como offline." --note "Atualização periódica do inventário na Dashboard; configurações existentes preservadas." > "$RUNNER_TEMP/$channel.json"
           done
-          test "$(jq -er .Digest "$RUNNER_TEMP/stable.json")" = "$(jq -er .Digest "$RUNNER_TEMP/beta.json")"
           digest=$(jq -er .Digest "$RUNNER_TEMP/beta.json")
-          for channel in stable beta; do
+          for channel in beta; do
             cp "$RUNNER_TEMP/$channel.json" "deploy/updates/$channel.json"
             git show "$SOURCE:deploy/apps/jekitik-$channel.yaml" | sed "s|# NÃO INSTALAR antes de CI e conferência OCI; capability precisa de homologação física.|# OCI conferida: $digest; homologação física pendente.|" > "deploy/apps/jekitik-$channel.yaml"
           done
-          git show "$SOURCE:deploy/apps/jekitik-v46-r19-test.yaml" | sed "s|# NÃO INSTALAR antes de CI e conferência OCI; capability precisa de homologação física.|# OCI conferida: $digest; homologação física pendente.|" > deploy/apps/jekitik-v46-r19-test.yaml
-          git show "$SOURCE:R19-IMPLEMENTATION.md" > R19-IMPLEMENTATION.md
+          git show "$SOURCE:deploy/apps/jekitik-v46-r20-test.yaml" | sed "s|# NÃO INSTALAR antes de CI e conferência OCI; capability precisa de homologação física.|# OCI conferida: $digest; homologação física pendente.|" > deploy/apps/jekitik-v46-r20-test.yaml
+          git show "$SOURCE:R20-IMPLEMENTATION.md" > R20-IMPLEMENTATION.md
           git show "$SOURCE:deploy/verify-beta2-channel.py" > deploy/verify-beta2-channel.py
           for p in README.md CHANGELOG.md INSTALLATION.md HOMOLOGATION.md; do
-            printf '\n## V1.0 Beta2.1 — V4.6 R19\n\nPublicação nos canais Stable e Beta, autorizada pelo administrador. Menu simplificado, Sobre o JekiTik em Atualização, logon preservado. Fonte: %s. OCI: %s. YAMLs e manifestos conferidos. Homologação física pendente. Catálogo principal e imagens anteriores preservados.\n' "$SOURCE" "$digest" >> "$p"
+            printf '\n## V1.0 Beta2.1 — V4.6 R20\n\nPublicação exclusivamente Beta. Assistente de inventário, estados da Dashboard e coleta parcial segura. Stable R19 preservada. Fonte: %s. OCI: %s. YAML e manifesto Beta conferidos. Homologação física pendente. Catálogo principal e imagens anteriores preservados.\n' "$SOURCE" "$digest" >> "$p"
           done
           git diff --check
-          git add deploy/updates/stable.json deploy/updates/beta.json deploy/apps/jekitik-stable.yaml deploy/apps/jekitik-beta.yaml deploy/apps/jekitik-v46-r19-test.yaml R19-IMPLEMENTATION.md deploy/verify-beta2-channel.py README.md CHANGELOG.md INSTALLATION.md HOMOLOGATION.md
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Anuncia Beta2.1 R19 nos canais Stable e Beta"
+          git add deploy/updates/beta.json deploy/apps/jekitik-beta.yaml deploy/apps/jekitik-v46-r20-test.yaml R20-IMPLEMENTATION.md deploy/verify-beta2-channel.py README.md CHANGELOG.md INSTALLATION.md HOMOLOGATION.md
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Anuncia Beta2.1 R20 no canal Beta"
           git push origin HEAD:main

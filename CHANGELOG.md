@@ -168,3 +168,10 @@ R11: correção do smoke OCI após reinicialização — redescoberta da porta H
 - Removidos atalhos Diagnóstico e Perfil e administração do menu lateral; diagnóstico na Dashboard e saída no cabeçalho preservados.
 - Sobre o JekiTik no final de Atualização.
 - Logon preservado.
+
+## V1.0 Beta2.1 — R20 candidata Beta
+
+- Etapa de interfaces e primeira sincronização no assistente inicial.
+- Estados claros de escopo vazio, coleta em andamento, falha, parcial e inventário vazio.
+- Aproveitamento seguro de coleta parcial e preservação de dados históricos.
+- Atualização periódica da Dashboard.

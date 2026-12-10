@@ -130,6 +130,9 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if err = initInventorySetup(db, app.inventory); err != nil {
+		return err
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	app.pollContext = ctx
@@ -222,6 +225,7 @@ func openDatabase(dir string) (*sql.DB, error) {
  CREATE INDEX IF NOT EXISTS audit_created ON policy_audit(created);
  CREATE TABLE IF NOT EXISTS sync_runs (id INTEGER PRIMARY KEY, report TEXT NOT NULL);
  CREATE TRIGGER IF NOT EXISTS sync_retention AFTER INSERT ON sync_runs BEGIN DELETE FROM sync_runs WHERE id <= NEW.id-120; END;
+ CREATE TABLE IF NOT EXISTS inventory_setup(id INTEGER PRIMARY KEY CHECK(id=1),completed INTEGER NOT NULL CHECK(completed IN (0,1)),started_at INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS monitored_interfaces (name TEXT PRIMARY KEY, enabled INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS dns_service_audit(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, actor TEXT NOT NULL, prior TEXT NOT NULL, desired TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS dns_service_desired(id INTEGER PRIMARY KEY CHECK(id=1), document TEXT NOT NULL, attempt_at INTEGER NOT NULL, error TEXT NOT NULL, code TEXT NOT NULL);
@@ -320,6 +324,8 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/protections", a.admin(a.protectionSettings))
 	mux.HandleFunc("GET /api/certificate", a.admin(a.certificateStatus))
 	mux.HandleFunc("GET /api/sync", a.admin(a.syncStatus))
+	mux.HandleFunc("GET /api/inventory/setup", a.admin(a.inventorySetupAPI))
+	mux.HandleFunc("POST /api/inventory/setup", a.admin(a.inventorySetupAPI))
 	mux.HandleFunc("GET /api/interfaces", a.admin(a.interfaces))
 	mux.HandleFunc("POST /api/interfaces", a.admin(a.interfaces))
 	mux.HandleFunc("GET /api/devices", a.admin(a.listDevices))
@@ -395,7 +401,8 @@ func (a *application) session(w http.ResponseWriter, r *http.Request) {
 		respond(w, 500, map[string]string{"error": "Banco indisponível."})
 		return
 	}
-	respond(w, 200, map[string]any{"username": a.username(r), "setup": count == 0, "setupEnabled": len(a.bootstrap) >= 24, "routerConfigured": a.router != nil, "onboardingRequired": a.secure && a.router == nil})
+	username := a.username(r)
+	respond(w, 200, map[string]any{"username": username, "inventorySetupRequired": username != "" && a.inventorySetupRequired(), "setup": count == 0, "setupEnabled": len(a.bootstrap) >= 24, "routerConfigured": a.router != nil, "onboardingRequired": a.secure && a.router == nil})
 }
 
 func (a *application) credentials(setup bool) http.HandlerFunc {

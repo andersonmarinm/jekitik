@@ -34,7 +34,9 @@ func (a *application) interfaces(w http.ResponseWriter, r *http.Request) {
 	for _, row := range rows {
 		// Dynamic RouterOS interfaces (including provisioned CAPsMAN radios)
 		// are auxiliary discovery sources, not selectable configuration entries.
-		if row["dynamic"] == "true" || row["dynamic"] == "yes" {continue}
+		if row["dynamic"] == "true" || row["dynamic"] == "yes" {
+			continue
+		}
 		item := &monitoredInterface{Name: row["name"], Comment: row["comment"], Type: row["type"]}
 		byName[item.Name] = item
 		result = append(result, item)
@@ -53,7 +55,20 @@ func (a *application) interfaces(w http.ResponseWriter, r *http.Request) {
 		}
 		i.mu.Lock()
 		defer i.mu.Unlock()
-		_, err = a.db.ExecContext(ctx, "INSERT INTO monitored_interfaces(name,enabled) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET enabled=excluded.enabled", change.Name, *change.Enabled)
+		tx, err := a.db.BeginTx(ctx, nil)
+		if err != nil {
+			deviceDBError(w)
+			return
+		}
+		defer tx.Rollback()
+		_, err = tx.ExecContext(ctx, "INSERT INTO monitored_interfaces(name,enabled) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET enabled=excluded.enabled", change.Name, *change.Enabled)
+		if err == nil && i.managed[change.Name] != *change.Enabled {
+			_, err = tx.ExecContext(ctx, "UPDATE inventory_setup SET started_at=0 WHERE id=1 AND completed=0")
+		}
+		if err == nil {
+			err = tx.Commit()
+		}
+
 		if err != nil {
 			deviceDBError(w)
 			return
@@ -63,6 +78,7 @@ func (a *application) interfaces(w http.ResponseWriter, r *http.Request) {
 		} else {
 			delete(i.managed, change.Name)
 		}
+		i.scope.Store(int64(len(i.managed)))
 		respond(w, 200, map[string]bool{"enabled": *change.Enabled})
 		return
 	}

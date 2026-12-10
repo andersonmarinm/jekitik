@@ -21,19 +21,19 @@ import (
 )
 
 type observation struct {
-	PreviousWiFi *wifiObservation `json:"previousWiFi,omitempty"`
-	WiFi         *wifiObservation `json:"wifi,omitempty"`
-	Hostname     string           `json:"hostname"`
-	Vendor       string           `json:"vendor"`
-	VendorEvidence string `json:"vendorEvidence,omitempty"`
-	KindEvidence string `json:"kindEvidence,omitempty"`
-	Kind         string           `json:"kind"`
-	Confidence   string           `json:"confidence"`
-	Private      bool             `json:"private"`
-	Addresses    []string         `json:"addresses"`
-	Interfaces   []string         `json:"interfaces"`
-	SSIDs        []string         `json:"ssids"`
-	VLANs        []string         `json:"vlans"`
+	PreviousWiFi   *wifiObservation `json:"previousWiFi,omitempty"`
+	WiFi           *wifiObservation `json:"wifi,omitempty"`
+	Hostname       string           `json:"hostname"`
+	Vendor         string           `json:"vendor"`
+	VendorEvidence string           `json:"vendorEvidence,omitempty"`
+	KindEvidence   string           `json:"kindEvidence,omitempty"`
+	Kind           string           `json:"kind"`
+	Confidence     string           `json:"confidence"`
+	Private        bool             `json:"private"`
+	Addresses      []string         `json:"addresses"`
+	Interfaces     []string         `json:"interfaces"`
+	SSIDs          []string         `json:"ssids"`
+	VLANs          []string         `json:"vlans"`
 }
 
 type deviceOverrides struct {
@@ -41,8 +41,8 @@ type deviceOverrides struct {
 	Vendor string `json:"vendor"`
 	Kind   string `json:"kind"`
 	Icon   string `json:"icon"`
-	Model string `json:"model,omitempty"`
-	Notes string `json:"notes,omitempty"`
+	Model  string `json:"model,omitempty"`
+	Notes  string `json:"notes,omitempty"`
 }
 
 type device struct {
@@ -67,10 +67,13 @@ type inventory struct {
 	collecting sync.Mutex
 	active     atomic.Bool
 	nextPoll   atomic.Int64
+	wake       chan struct{}
+	scope      atomic.Int64
+	setupMu    sync.Mutex
 }
 
 func configuredInventory(db *sql.DB, router *router) (*inventory, error) {
-	i := &inventory{db: db, router: router, managed: map[string]bool{}, state: "unconfigured"}
+	i := &inventory{db: db, router: router, managed: map[string]bool{}, state: "unconfigured", wake: make(chan struct{}, 1)}
 	for name := range strings.SplitSeq(os.Getenv("JEKITIK_MANAGED_INTERFACES"), ",") {
 		if name = strings.TrimSpace(name); name != "" {
 			i.managed[name] = true
@@ -96,17 +99,24 @@ func configuredInventory(db *sql.DB, router *router) (*inventory, error) {
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	i.scope.Store(int64(len(i.managed)))
 	i.oui = map[string]string{}
-	for _, key := range []string{"JEKITIK_OUI_CSV","JEKITIK_OUI_MAM_CSV","JEKITIK_OUI_MAS_CSV"} {
+	for _, key := range []string{"JEKITIK_OUI_CSV", "JEKITIK_OUI_MAM_CSV", "JEKITIK_OUI_MAS_CSV"} {
 		if path := os.Getenv(key); path != "" {
 			file, err := os.Open(path)
-			if err != nil { return nil, err }
+			if err != nil {
+				return nil, err
+			}
 			entries, err := readOUI(file)
 			file.Close()
-			if err != nil { return nil, err }
+			if err != nil {
+				return nil, err
+			}
 			for prefix, vendor := range entries {
-				if old, exists := i.oui[prefix]; exists && old != vendor { return nil, errors.New("atribuições OUI conflitantes") }
-				i.oui[prefix]=vendor
+				if old, exists := i.oui[prefix]; exists && old != vendor {
+					return nil, errors.New("atribuições OUI conflitantes")
+				}
+				i.oui[prefix] = vendor
 			}
 		}
 	}
@@ -136,14 +146,20 @@ func readOUI(input io.Reader) (map[string]string, error) {
 			return nil, err
 		}
 		prefix := strings.ToUpper(strings.TrimSpace(row[assignment]))
-		if len(prefix)==6 || len(prefix)==7 || len(prefix)==9 {
+		if len(prefix) == 6 || len(prefix) == 7 || len(prefix) == 9 {
 			padded := prefix
-			if len(padded)%2!=0 { padded += "0" }
-			if decoded, err := hex.DecodeString(padded); err == nil && decoded[0]&3==0 {
-				name:=strings.TrimSpace(row[vendor])
-				if name=="" || len(name)>256 { continue }
-				if old, exists:=result[prefix];exists && old!=name {return nil,errors.New("atribuições OUI conflitantes")}
-				result[prefix]=name
+			if len(padded)%2 != 0 {
+				padded += "0"
+			}
+			if decoded, err := hex.DecodeString(padded); err == nil && decoded[0]&3 == 0 {
+				name := strings.TrimSpace(row[vendor])
+				if name == "" || len(name) > 256 {
+					continue
+				}
+				if old, exists := result[prefix]; exists && old != name {
+					return nil, errors.New("atribuições OUI conflitantes")
+				}
+				result[prefix] = name
 			}
 		}
 	}
@@ -177,6 +193,8 @@ func (i *inventory) poll(ctx context.Context) {
 			timer.Stop()
 			return
 		case <-timer.C:
+		case <-i.wake:
+			timer.Stop()
 		}
 	}
 
@@ -315,6 +333,41 @@ func addUnique(values []string, value string) []string {
 	return append(values, value)
 }
 
+// Partial collection gives positive presence evidence only. Retain last-known
+// attributes not returned by a failed source; no offline transitions.
+func mergePartialObservation(old, fresh observation) observation {
+	for _, v := range old.Addresses {
+		fresh.Addresses = addUnique(fresh.Addresses, v)
+	}
+	for _, v := range old.Interfaces {
+		fresh.Interfaces = addUnique(fresh.Interfaces, v)
+	}
+	for _, v := range old.VLANs {
+		fresh.VLANs = addUnique(fresh.VLANs, v)
+	}
+	for _, v := range old.SSIDs {
+		fresh.SSIDs = addUnique(fresh.SSIDs, v)
+	}
+	if fresh.Hostname == "" {
+		fresh.Hostname = old.Hostname
+	}
+	if fresh.Vendor == "" {
+		fresh.Vendor = old.Vendor
+		fresh.VendorEvidence = old.VendorEvidence
+	}
+	if fresh.Kind == "" {
+		fresh.Kind = old.Kind
+		fresh.KindEvidence = old.KindEvidence
+	}
+	if fresh.Confidence == "" || fresh.Confidence == "desconhecido" {
+		fresh.Confidence = old.Confidence
+	}
+	if fresh.WiFi == nil {
+		fresh.WiFi = old.WiFi
+	}
+	return fresh
+}
+
 func (i *inventory) save(ctx context.Context, rows map[string]observation, complete bool, now time.Time, metrics ...*syncReport) error {
 	tx, err := i.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -333,6 +386,19 @@ func (i *inventory) save(ctx context.Context, rows map[string]observation, compl
 		}
 	}
 	for mac, record := range rows {
+		if !complete {
+			var oldRaw []byte
+			e := tx.QueryRowContext(ctx, "SELECT observed FROM devices WHERE mac=?", mac).Scan(&oldRaw)
+			if e == nil {
+				var old observation
+				if e = json.Unmarshal(oldRaw, &old); e != nil {
+					return e
+				}
+				record = mergePartialObservation(old, record)
+			} else if !errors.Is(e, sql.ErrNoRows) {
+				return e
+			}
+		}
 		slices.Sort(record.Addresses)
 		slices.Sort(record.Interfaces)
 		slices.Sort(record.VLANs)
@@ -462,13 +528,15 @@ func deviceDBError(w http.ResponseWriter) {
 	respond(w, 500, map[string]string{"error": "Inventário indisponível."})
 }
 
-func lookupOUI(base map[string]string, hardware net.HardwareAddr)(string,string){
-	if len(hardware)!=6 || hardware[0]&3!=0 {return "",""}
-	key:=strings.ToUpper(hex.EncodeToString(hardware))
-	for _, n:=range []int{9,7,6}{
-		if vendor:=base[key[:n]];vendor!=""{
-			return vendor, "IEEE "+map[int]string{9:"MA-S /36",7:"MA-M /28",6:"MA-L /24"}[n]+" — titular da interface, não necessariamente marca do equipamento"
+func lookupOUI(base map[string]string, hardware net.HardwareAddr) (string, string) {
+	if len(hardware) != 6 || hardware[0]&3 != 0 {
+		return "", ""
+	}
+	key := strings.ToUpper(hex.EncodeToString(hardware))
+	for _, n := range []int{9, 7, 6} {
+		if vendor := base[key[:n]]; vendor != "" {
+			return vendor, "IEEE " + map[int]string{9: "MA-S /36", 7: "MA-M /28", 6: "MA-L /24"}[n] + " — titular da interface, não necessariamente marca do equipamento"
 		}
 	}
-	return "",""
+	return "", ""
 }
