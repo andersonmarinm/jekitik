@@ -1,7 +1,8 @@
+import {ReleaseCenter,useReleaseStatus,productVersion,technicalRevision} from './release-update'
 import { Overview, Install, Update } from './mobile'
 import {Schedules} from './schedules'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Activity, ArrowRight, CalendarClock, CircleHelp, Gauge, LayoutDashboard, ListFilter, LockKeyhole, LogOut, Menu, MonitorSmartphone, Moon, Router, ShieldBan, Sun, X } from 'lucide-react'
+import { ArrowUpCircle, Activity, ArrowRight, CalendarClock, CircleHelp, Gauge, LayoutDashboard, ListFilter, LockKeyhole, LogOut, Menu, MonitorSmartphone, Moon, Router, ShieldBan, Sun, X } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import logo from './assets/jekitik-logo.png'
@@ -22,6 +23,7 @@ const modules = [
   { name: 'Filtro DNS', icon: ListFilter, color: 'purple', description: 'Categorias, listas externas e exceções de domínio.' },
   { name: 'Monitor de tráfego', icon: Gauge, color: 'teal', description: 'Acompanhe o tráfego, o consumo e as interfaces WAN.' },
   { name: 'Configurações', icon: Router, color: 'blue', description: 'Selecione as interfaces para descoberta de dispositivos.' },
+  { name: 'Atualização', icon: ArrowUpCircle, color: 'green', description: 'Verifique novas versões e prepare a atualização do JekiTik.' },
 ]
 
 type Session = { username: string; setup: boolean; setupEnabled: boolean; routerConfigured?:boolean; onboardingRequired?:boolean }
@@ -124,7 +126,7 @@ function Dashboard() {
 }
 
 function Footer() {
-  return <footer>© 2026 — Jekitik V1.0 Beta1</footer>
+  return <footer>© 2026 — Jekitik {productVersion}</footer>
 }
 
 function App() {
@@ -137,6 +139,7 @@ function App() {
   const [down,setDown]=useState(false)
   const [active, setActive] = useState(0)
   const [open, setOpen] = useState(false)
+  const release=useReleaseStatus(api,!!session?.username&&!down)
   const [theme, setTheme] = useState<Theme>(() => {
     const stored = localStorage.getItem('jekitik-theme')
     return stored === 'light' || stored === 'dark' ? stored : 'auto'
@@ -172,11 +175,11 @@ function App() {
   return <div className={compact?"shell compact":"shell"}>
     <aside id="navigation" className={open ? 'side open' : 'side'}>
       <Brand />
-      <nav aria-label="Módulos principais">{modules.map(({ name, icon: Icon, color }, index) =>
+      <nav aria-label="Módulos principais">{modules.slice(0,7).map(({ name, icon: Icon, color }, index) =>
         <button type="button" title={name} aria-label={name} key={name} aria-current={active === index ? 'page' : undefined} onClick={() => { initDevice('');initSSID('');initCategory('');setActive(index); setOpen(false) }}>
           <span className={'tile ' + color}><Icon size={18} /></span><span className="nav-label">{name}</span>
         </button>)}</nav>
-      <div className="more-info"><details><summary>Diagnóstico</summary><button onClick={()=>{setActive(0);setOpen(false);setTimeout(()=>document.querySelector('.diagnostic')?.scrollIntoView(),50)}}>Abrir diagnóstico do RouterOS</button></details><details><summary>Perfil e administração</summary><p>{session.username} · Administrador</p><button onClick={logout}>Encerrar sessão</button></details><details><summary>Sobre o Jekitik</summary><p>V1.0 Beta1 · GNU GPLv3</p></details></div><div className="side-bottom"><CircleHelp size={17} /> Jekitik V1.0 Beta1</div>
+      <div className="more-info"><details><summary>Diagnóstico</summary><button onClick={()=>{setActive(0);setOpen(false);setTimeout(()=>document.querySelector('.diagnostic')?.scrollIntoView(),50)}}>Abrir diagnóstico do RouterOS</button></details><details><summary>Perfil e administração</summary><p>{session.username} · Administrador</p><button onClick={logout}>Encerrar sessão</button></details><details><summary>Sobre o Jekitik</summary><p>{productVersion} · {technicalRevision} · GNU GPLv3</p></details></div><div className="release-nav"><button type="button" aria-label={release.status?.State==='available'?'Nova versão disponível':'Atualizações do JekiTik'} title={release.status?.State==='available'?'Nova versão disponível':'Atualizações do JekiTik'} data-available={release.status?.State==='available'} aria-current={active===7?'page':undefined} onClick={()=>{setActive(7);setOpen(false);window.scrollTo(0,0)}}><ArrowUpCircle size={18}/><span className="release-nav-label">{release.status?.State==='available'?'Nova versão disponível':'Atualizações'}</span></button><div className="side-bottom"><CircleHelp size={17}/> Jekitik {productVersion}</div></div>
     </aside>
     <div className="workspace">
       <header>
@@ -195,10 +198,10 @@ function App() {
       <main className="content">
         <div className="title"><span className={'tile ' + current.color}><CurrentIcon size={26} /></span><div><h1>{current.name}</h1><p>{current.description}</p></div></div>
         {failure && <p role="alert" className="error">{failure}</p>}
-        {active === 0 ? <><Overview load={api} openWAN={()=>{setActive(5);window.scrollTo(0,0)}} openCategory={c=>{initCategory(c);setActive(4);window.scrollTo(0,0)}} open={id=>{initSSID('');initDevice(id);setActive(1)}} openSSID={ssid=>{initDevice('');initSSID(ssid);setActive(1);window.scrollTo(0,0)}}/><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} initialSSID={initialSSID} key={active+'-'+initialSSID} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><details><summary>Conexão MikroTik</summary><Onboarding request={api} done={()=>{}} logout={logout} editing/></details><Install/></> : active===4 ? <DNS request={api} initialCategory={initialCategory}/> : <WANPanel request={api} details/>}
+        {active === 0 ? <><Overview load={api} openWAN={()=>{setActive(5);window.scrollTo(0,0)}} openCategory={c=>{initCategory(c);setActive(4);window.scrollTo(0,0)}} open={id=>{initSSID('');initDevice(id);setActive(1)}} openSSID={ssid=>{initDevice('');initSSID(ssid);setActive(1);window.scrollTo(0,0)}}/><Dashboard /><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} initialSSID={initialSSID} key={active+'-'+initialSSID} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><details><summary>Conexão MikroTik</summary><Onboarding request={api} done={()=>{}} logout={logout} editing/></details><Install/></> : active===7 ? <ReleaseCenter request={api} {...release}/> : active===4 ? <DNS request={api} initialCategory={initialCategory}/> : <WANPanel request={api} details/>}
       </main>
       <Footer />
-      <nav className="dock" aria-label="Navegação rápida">{[0,1,2,4,6].map((v,i)=>{const Icon=i===4?Menu:modules[v].icon;return <button key={v} aria-current={(i===4?open||[3,5,6].includes(active):active===v)?'page':undefined} onClick={()=>{if(i===4)setOpen(!open);else{initDevice('');initSSID('');initCategory('');setActive(v);setOpen(false)}window.scrollTo(0,0)}}><Icon size={19}/>{['Início','Dispositivos','Acesso','DNS','Mais'][i]}</button>})}</nav>
+      <nav className="dock" aria-label="Navegação rápida">{[0,1,2,4,6].map((v,i)=>{const Icon=i===4?Menu:modules[v].icon;return <button key={v} aria-current={(i===4?open||[3,5,6,7].includes(active):active===v)?'page':undefined} onClick={()=>{if(i===4)setOpen(!open);else{initDevice('');initSSID('');initCategory('');setActive(v);setOpen(false)}window.scrollTo(0,0)}}><Icon size={19}/>{['Início','Dispositivos','Acesso','DNS','Mais'][i]}</button>})}</nav>
     </div>
   </div>
 }

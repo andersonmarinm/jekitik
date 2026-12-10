@@ -34,6 +34,7 @@ import (
 const cookieName = "jekitik_session"
 
 type application struct {
+	updates           *updateManager
 	wan               *wanCollector
 	resolver          *dnsResolver
 	routerMu          sync.RWMutex
@@ -132,6 +133,15 @@ func run() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	app.pollContext = ctx
+	var channel string
+	_ = db.QueryRow("SELECT channel FROM release_settings WHERE id=1").Scan(&channel)
+	if !validChannel(channel) {
+		channel = os.Getenv("JEKITIK_UPDATE_CHANNEL")
+	}
+	app.updates = newUpdateManager(channel)
+	if _, err = db.Exec("INSERT OR IGNORE INTO release_settings(id,channel) VALUES(1,?)", app.updates.current().Channel); err != nil {
+		return err
+	}
 	app.resolver = newDNSResolver(db, configuredDNSBind(), config("JEKITIK_DNS_PORT", "53"), config("JEKITIK_NOTICE_PORT", "80"))
 	defer app.resolver.close()
 	if err := app.resolver.load(ctx); err != nil {
@@ -146,7 +156,7 @@ func run() error {
 	}
 	srv := &http.Server{Addr: addr, Handler: app.handler(), ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
-	log.Printf("Jekitik V1.0 Beta1 em %s", addr)
+	log.Printf("Jekitik %s R%d em %s", productVersion, releaseRevision, addr)
 	if app.secure {
 		pair, err := tls.LoadX509KeyPair(cert, key)
 		if err != nil {
@@ -180,6 +190,7 @@ func openDatabase(dir string) (*sql.DB, error) {
 	db.SetMaxOpenConns(1)
 	if _, err := db.Exec(`PRAGMA journal_mode=WAL;
  PRAGMA foreign_keys=ON;
+ CREATE TABLE IF NOT EXISTS release_settings(id INTEGER PRIMARY KEY CHECK(id=1),channel TEXT NOT NULL CHECK(channel IN ('stable','beta')));
  CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY CHECK(id=1), username TEXT NOT NULL UNIQUE,
   salt BLOB NOT NULL, password_hash BLOB NOT NULL
@@ -271,6 +282,8 @@ func config(key, fallback string) string {
 func (a *application) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/session", a.session)
+	mux.HandleFunc("GET /api/releases", a.admin(a.releaseAPI))
+	mux.HandleFunc("POST /api/releases", a.admin(a.releaseAPI))
 	mux.HandleFunc("POST /api/setup", a.credentials(true))
 	mux.HandleFunc("POST /api/login", a.credentials(false))
 	mux.HandleFunc("POST /api/logout", a.logout)

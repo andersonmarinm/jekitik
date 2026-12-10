@@ -190,3 +190,9 @@ Candidata com tráfego WAN medido por contadores RouterOS e agregações reais d
 ## R14 candidata
 
 Listas externas por categoria, base inicial adulta/apostas, toggles compactos, ícones locais e telemetria DNS. [Implementação](R14-IMPLEMENTATION.md) · [Listas externas](DNS-EXTERNAL-LISTS.md) · [Pendências](R14-PENDING-TASKS.md). Catálogo principal preservado.
+
+## V1.0 Beta2 (R17)
+
+Central de atualização assistida e canais Stable e Beta. [Guia](UPDATE-GUIDE.md) · [Implementação](BETA2-R17-IMPLEMENTATION.md). Instalação física e publicação do manifesto dependem de verificação OCI.
+
+- Changelog da revisão disponível abaixo do seletor Stable/Beta, com link ao commit exato e notas verificadas por canal.

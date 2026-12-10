@@ -107,10 +107,59 @@ try {
   await retry(() => evalPage('Boolean(document.querySelector("form input[name=token]"))'))
   await retry(() => evalPage('document.querySelector(".brand img").naturalWidth > 0'))
   await screenshot('primeiro-acesso.png')
+  // Beta2 update UI: simulate the authenticated release API only in this browser.
+  // Actual manifest validation, OCI digest checks and SQLite backup are tested in Go.
+  await evalPage(`{
+    window.originalReleaseFetch=window.fetch;
+    window.releaseFixture={CurrentVersion:'V1.0 Beta2',CurrentRevision:17,CurrentTag:'1.0.0-beta.2-v4.6-r17',Channel:'beta',AppNameConfigured:true,AppName:'jekitik',State:'available',CheckedAt:Math.floor(Date.now()/1000),Latest:{Version:'V1.0 Beta2',Revision:18,Series:'4.6',Channel:'beta',Tag:'1.0.0-beta.2-v4.6-r18',Digest:'sha256:'+'a'.repeat(64),Commit:'b'.repeat(40),Published:new Date().toISOString(),Notes:['Novidade Beta: recurso experimental','Correção Beta: ajuste visual']},Error:''};
+    window.releasePrepared=0;
+    window.fetch=async(input,options)=>{
+      if(input==='/api/releases'){
+        if(options?.method==='POST'&&JSON.parse(options.body).Action==='prepare'){
+          const body=JSON.parse(options.body);if(!body.Confirm||body.Channel!=='beta'||body.Revision!==18||body.Digest!==window.releaseFixture.Latest.Digest)throw Error('Invalid preparation');
+          window.releasePrepared++;
+          return new Response(JSON.stringify({TargetRevision:18,TargetTag:window.releaseFixture.Latest.Tag,Digest:body.Digest,Backup:'update-backups/pre-update.db',BackupSHA256:'c'.repeat(64),PreparedAt:Math.floor(Date.now()/1000),Command:'/app/update jekitik',Channel:'beta',Image:'ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r18',Downgrade:false}),{status:200});
+        }
+        if(options?.method==='POST'&&JSON.parse(options.body).Action==='channel'){
+          const c=JSON.parse(options.body).Channel;window.releaseFixture={...window.releaseFixture,Channel:c,State:c==='stable'?'current':'available',Latest:{...window.releaseFixture.Latest,Channel:c,Revision:c==='stable'?17:18,Tag:'1.0.0-beta.2-v4.6-r'+(c==='stable'?17:18),Notes:c==='stable'?['Stable: revisão corrente aprovada no teste']:['Novidade Beta: recurso experimental','Correção Beta: ajuste visual']}};
+        }
+        return new Response(JSON.stringify(window.releaseFixture),{status:200});
+      }
+      return window.originalReleaseFetch(input,options);
+    };
+  }`)
   await evalPage(`for(const [name,value] of Object.entries(${JSON.stringify({ username: 'teste', password, token })})) {
     document.querySelector('input[name='+name+']').value=value;
   } document.querySelector('form').requestSubmit();`)
   await retry(() => evalPage('Boolean(document.querySelector("nav"))'))
+
+  await evalPage('document.querySelector(".release-nav button").click()')
+  await retry(()=>evalPage('document.querySelector("h1")?.textContent==="Atualização"'))
+  await evalPage(`{const el=document.querySelector('select[aria-label="Canal de atualização"]');el.value='stable';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
+  await retry(()=>evalPage('document.querySelector(".update-status")?.textContent==="Você está na versão anunciada"'))
+  await retry(()=>evalPage('document.querySelector(".update-changelog")?.innerText.includes("Stable: revisão corrente aprovada no teste") && !document.querySelector(".update-changelog").innerText.includes("Novidade Beta")'))
+
+  await evalPage(`{const el=document.querySelector('select[aria-label="Canal de atualização"]');el.value='beta';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
+  await retry(()=>evalPage('document.querySelector(".release-nav button").textContent.includes("Nova versão disponível") && document.querySelector(".update-center").innerText.includes("V4.6 R18")'))
+  await retry(()=>evalPage('document.querySelector(".update-changelog")?.innerText.includes("Novidade Beta: recurso experimental") && document.querySelector(".update-changelog").innerText.includes("Correção Beta: ajuste visual") && !document.querySelector(".update-changelog").innerText.includes("Stable: revisão corrente aprovada no teste")'))
+  await retry(()=>evalPage('document.querySelector(".update-changelog a")?.href.includes("/blob/"+"b".repeat(40)+"/CHANGELOG.md")'))
+
+  await retry(()=>evalPage('[...document.querySelectorAll(".update-center button")].find(el=>el.textContent.includes("Atualizar JekiTik")).disabled===true'))
+  await evalPage('document.querySelector(".update-center input[type=checkbox]").click()')
+  await click('Atualizar JekiTik')
+  await retry(()=>evalPage('window.releasePrepared===1 && document.querySelector(".update-center").innerText.includes("Atualização preparada — execução pendente") && [...document.querySelectorAll(".update-center pre")].some(el=>el.textContent==="/app/update jekitik")&&[...document.querySelectorAll(".update-center pre")].some(el=>el.textContent==="ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r18")'))
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
+  await evalPage('document.querySelector(".dock button:last-child").click()')
+  await retry(()=>evalPage('document.querySelector(".side.open .release-nav button").getBoundingClientRect().width>0'))
+  await evalPage('document.querySelector(".release-nav button").click()')
+  if(!await evalPage('document.documentElement.scrollWidth<=innerWidth'))throw Error('Atualização excedeu viewport móvel')
+  await screenshot('beta2-update-mobile.png')
+  await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false})
+  await evalPage('window.releaseFixture={...window.releaseFixture,State:"unavailable",Latest:null};')
+  await click('Verificar atualizações')
+  await retry(()=>evalPage('document.querySelector(".update-status")?.textContent==="Não foi possível verificar novas versões" && !document.querySelector(".update-center input[type=checkbox]") && document.querySelector(".update-changelog")?.innerText.includes("Changelog indisponível") && !document.querySelector(".update-changelog").innerText.includes("Novidade Beta")'))
+  await evalPage('window.fetch=window.originalReleaseFetch;delete window.originalReleaseFetch;delete window.releaseFixture;delete window.releasePrepared')
+  await click('Dashboard')
   await click('Configurações')
 
   // R16 UI fixture: intercept only the interface endpoint on the disposable browser.

@@ -153,3 +153,11 @@ R11: correção do smoke OCI após reinicialização — redescoberta da porta H
 
 - Simplifica Interfaces monitoradas: nome, comentário, seleção; demais interfaces recolhidas por padrão em seção expansível.
 - Preserva salvamento automático e descoberta de dispositivos.
+
+## V1.0 Beta2 — V4.6 R17 candidata
+
+- Central de atualização assistida, aviso de versão no menu, canais Stable e Beta e snapshot SQLite verificado.
+- Atualização nativa RouterOS executada pelo administrador; sem ampliar privilégios de integração.
+- Mantém funcionalidades R16 e tags anteriores.
+
+- Changelog da revisão disponível abaixo do seletor Stable/Beta, com link ao commit exato e notas verificadas por canal.

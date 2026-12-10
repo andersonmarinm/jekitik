@@ -29,5 +29,5 @@ export function Update(){
  const [waiting,set]=useState<ServiceWorker>()
  useEffect(()=>{if(!('serviceWorker' in navigator))return
  let live=true;void navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{const check=()=>{if(live&&reg.waiting&&navigator.serviceWorker.controller)set(reg.waiting)};check();reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',check))}).catch(()=>{});return()=>{live=false}},[])
- return waiting?<aside role="status">Uma atualização do Jekitik está disponível. <button onClick={()=>{navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});waiting.postMessage('activate')}}>Recarregar</button></aside>:null
+ return waiting?<aside role="status">Interface do portal atualizada. Recarregue para usar os novos arquivos. <button onClick={()=>{navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});waiting.postMessage('activate')}}>Recarregar</button></aside>:null
 }

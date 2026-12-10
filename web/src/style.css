@@ -621,3 +621,29 @@ footer {
 .interface-empty,.interface-warning{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
 
 .interface-others:not([open])>.interface-other-list{display:none}
+
+/* Beta2: release notification and dedicated administrative page. */
+.release-nav{margin-top:auto;display:grid;gap:6px;min-width:0}
+.release-nav button{border:1px solid #3d5276;border-radius:10px;background:#182b43;color:#dce7fa;display:flex;align-items:center;gap:8px;text-align:left;padding:8px;min-height:44px;font-size:.8rem;font-weight:650}
+.release-nav button[data-available=true]{background:#164b3d;border-color:#27865f;color:#dcfce7}
+.release-nav button svg{flex:none}
+.release-nav .side-bottom{margin-top:0}
+.compact .release-nav button{justify-content:center}
+.compact .release-nav .release-nav-label{display:none}
+.update-center{padding:16px;display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}
+.update-current{display:flex;align-items:center;gap:12px}
+.update-current svg{color:#16a34a;flex:none}
+.update-current strong{font-size:1.25rem}
+.update-current p{font-size:.84rem;color:var(--muted);margin-top:4px}
+.update-status{font-weight:650}
+.update-center button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;max-width:100%}
+.update-release{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px;min-width:0}
+.update-release .checkbox{gap:8px;align-items:start;font-size:.85rem}
+.update-release .checkbox input{flex:none;margin-top:4px}
+@media(max-width:680px){.side.open .release-nav .side-bottom{display:flex}.side.open .release-nav{margin-top:0}.shell.compact .release-nav .release-nav-label{display:inline}}
+
+.update-changelog h3{margin:0;font-size:1rem}
+.update-changelog .changelog-version{font-size:.95rem}
+.update-changelog ul{margin:0;padding-left:1.15rem;display:grid;gap:7px;font-size:.86rem;line-height:1.4}
+.update-changelog a{font-size:.82rem;color:var(--brand);overflow-wrap:anywhere}
+.update-changelog p{font-size:.82rem;color:var(--muted)}
