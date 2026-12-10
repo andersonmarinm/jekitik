@@ -118,17 +118,17 @@ try {
   // Actual manifest validation, OCI digest checks and SQLite backup are tested in Go.
   await evalPage(`{
     window.originalReleaseFetch=window.fetch;
-    window.releaseFixture={CurrentVersion:'V1.0 Beta2.1',CurrentRevision:20,CurrentTag:'1.0.0-beta.2-v4.6-r20',Channel:'beta',AppNameConfigured:true,AppName:'jekitik',State:'available',CheckedAt:Math.floor(Date.now()/1000),Latest:{Version:'V1.0 Beta2',Revision:21,Series:'4.6',Channel:'beta',Tag:'1.0.0-beta.2-v4.6-r21',Digest:'sha256:'+'a'.repeat(64),Commit:'b'.repeat(40),Published:new Date().toISOString(),Notes:['Novidade Beta: recurso experimental','Correção Beta: ajuste visual']},Error:''};
+    window.releaseFixture={CurrentVersion:'V1.0 Beta2.1',CurrentRevision:21,CurrentTag:'1.0.0-beta.2-v4.6-r21',Channel:'beta',AppNameConfigured:true,AppName:'jekitik',State:'available',CheckedAt:Math.floor(Date.now()/1000),Latest:{Version:'V1.0 Beta2',Revision:22,Series:'4.6',Channel:'beta',Tag:'1.0.0-beta.2-v4.6-r22',Digest:'sha256:'+'a'.repeat(64),Commit:'b'.repeat(40),Published:new Date().toISOString(),Notes:['Novidade Beta: recurso experimental','Correção Beta: ajuste visual']},Error:''};
     window.releasePrepared=0;
     window.fetch=async(input,options)=>{
       if(input==='/api/releases'){
         if(options?.method==='POST'&&JSON.parse(options.body).Action==='prepare'){
-          const body=JSON.parse(options.body);if(!body.Confirm||body.Channel!=='beta'||body.Revision!==21||body.Digest!==window.releaseFixture.Latest.Digest)throw Error('Invalid preparation');
+          const body=JSON.parse(options.body);if(!body.Confirm||body.Channel!=='beta'||body.Revision!==22||body.Digest!==window.releaseFixture.Latest.Digest)throw Error('Invalid preparation');
           window.releasePrepared++;
-          return new Response(JSON.stringify({TargetRevision:21,TargetTag:window.releaseFixture.Latest.Tag,Digest:body.Digest,Backup:'update-backups/pre-update.db',BackupSHA256:'c'.repeat(64),PreparedAt:Math.floor(Date.now()/1000),Command:'/app/update jekitik',Channel:'beta',Image:'ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r21',Downgrade:false}),{status:200});
+          return new Response(JSON.stringify({TargetRevision:22,TargetTag:window.releaseFixture.Latest.Tag,Digest:body.Digest,Backup:'update-backups/pre-update.db',BackupSHA256:'c'.repeat(64),PreparedAt:Math.floor(Date.now()/1000),Command:'/app/update jekitik',Channel:'beta',Image:'ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r22',Downgrade:false}),{status:200});
         }
         if(options?.method==='POST'&&JSON.parse(options.body).Action==='channel'){
-          const c=JSON.parse(options.body).Channel;window.releaseFixture={...window.releaseFixture,Channel:c,State:c==='stable'?'current':'available',Latest:{...window.releaseFixture.Latest,Channel:c,Revision:c==='stable'?20:21,Tag:'1.0.0-beta.2-v4.6-r'+(c==='stable'?20:21),Notes:c==='stable'?['Stable: revisão corrente aprovada no teste']:['Novidade Beta: recurso experimental','Correção Beta: ajuste visual']}};
+          const c=JSON.parse(options.body).Channel;window.releaseFixture={...window.releaseFixture,Channel:c,State:c==='stable'?'current':'available',Latest:{...window.releaseFixture.Latest,Channel:c,Revision:c==='stable'?21:22,Tag:'1.0.0-beta.2-v4.6-r'+(c==='stable'?21:22),Notes:c==='stable'?['Stable: revisão corrente aprovada no teste']:['Novidade Beta: recurso experimental','Correção Beta: ajuste visual']}};
         }
         return new Response(JSON.stringify(window.releaseFixture),{status:200});
       }
@@ -195,21 +195,21 @@ try {
 
   await evalPage('document.querySelector(".release-nav button").click()')
   await retry(()=>evalPage('document.querySelector("h1")?.textContent==="Atualização"'))
-  await retry(()=>evalPage('document.querySelector(".update-center")?.lastElementChild?.className==="update-about" && document.querySelector(".update-about").innerText.includes("Sobre o JekiTik") && document.querySelector(".update-about").innerText.includes("V4.6 R20") && document.querySelector(".update-about").innerText.includes("GNU GPLv3")'))
+  await retry(()=>evalPage('document.querySelector(".update-center")?.lastElementChild?.className==="update-about" && document.querySelector(".update-about").innerText.includes("Sobre o JekiTik") && document.querySelector(".update-about").innerText.includes("V4.6 R21") && document.querySelector(".update-about").innerText.includes("GNU GPLv3")'))
 
   await evalPage(`{const el=document.querySelector('select[aria-label="Canal de atualização"]');el.value='stable';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
   await retry(()=>evalPage('document.querySelector(".update-status")?.textContent==="Você está na versão anunciada"'))
   await retry(()=>evalPage('document.querySelector(".update-changelog")?.innerText.includes("Stable: revisão corrente aprovada no teste") && !document.querySelector(".update-changelog").innerText.includes("Novidade Beta")'))
 
   await evalPage(`{const el=document.querySelector('select[aria-label="Canal de atualização"]');el.value='beta';el.dispatchEvent(new Event('change',{bubbles:true}))}`)
-  await retry(()=>evalPage('document.querySelector(".release-nav button").textContent.includes("Nova versão disponível") && document.querySelector(".update-center").innerText.includes("V4.6 R21")'))
+  await retry(()=>evalPage('document.querySelector(".release-nav button").textContent.includes("Nova versão disponível") && document.querySelector(".update-center").innerText.includes("V4.6 R22")'))
   await retry(()=>evalPage('document.querySelector(".update-changelog")?.innerText.includes("Novidade Beta: recurso experimental") && document.querySelector(".update-changelog").innerText.includes("Correção Beta: ajuste visual") && !document.querySelector(".update-changelog").innerText.includes("Stable: revisão corrente aprovada no teste")'))
   await retry(()=>evalPage('document.querySelector(".update-changelog a")?.href.includes("/blob/"+"b".repeat(40)+"/CHANGELOG.md")'))
 
   await retry(()=>evalPage('[...document.querySelectorAll(".update-center button")].find(el=>el.textContent.includes("Atualizar JekiTik")).disabled===true'))
   await evalPage('document.querySelector(".update-center input[type=checkbox]").click()')
   await click('Atualizar JekiTik')
-  await retry(()=>evalPage('window.releasePrepared===1 && document.querySelector(".update-center").innerText.includes("Atualização preparada — execução pendente") && [...document.querySelectorAll(".update-center pre")].some(el=>el.textContent==="/app/update jekitik")&&[...document.querySelectorAll(".update-center pre")].some(el=>el.textContent==="ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r21")'))
+  await retry(()=>evalPage('window.releasePrepared===1 && document.querySelector(".update-center").innerText.includes("Atualização preparada — execução pendente") && [...document.querySelectorAll(".update-center pre")].some(el=>el.textContent==="/app/update jekitik")&&[...document.querySelectorAll(".update-center pre")].some(el=>el.textContent==="ghcr.io/andersonmarinm/jekitik:1.0.0-beta.2-v4.6-r22")'))
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
   await evalPage('document.querySelector(".dock button:last-child").click()')
   await retry(()=>evalPage('document.querySelector(".side.open .release-nav button").getBoundingClientRect().width>0'))
@@ -368,7 +368,25 @@ try {
   await retry(()=>evalPage('document.body.innerText.includes("Acesso bloqueado")'))
   await screenshot('dns-servidor-aviso.png')
   await click('Aplicativos')
-  await retry(()=>evalPage('Boolean(document.querySelector(\"select[aria-label=\\\"Política aplicativo Instagram\\\"]\"))'))
+  await retry(()=>evalPage('document.querySelectorAll(".app-toggle-row").length>=10 && !document.querySelector(".app-toggle-row select") && !document.querySelector(".clean-app-filter details[open]") && Boolean(document.querySelector(".app-toggle-row .brand-app-icon[data-brand=true] svg path"))'))
+  const appSwitch='button[role=switch][aria-label="Bloquear aplicativo Instagram"]'
+  await retry(()=>evalPage('document.querySelector('+JSON.stringify(appSwitch)+')?.getAttribute("aria-checked")==="false"'))
+  await evalPage('document.querySelector('+JSON.stringify(appSwitch)+').click()')
+  await retry(()=>evalPage('document.querySelector('+JSON.stringify(appSwitch)+')?.getAttribute("aria-checked")==="true" && !document.querySelector('+JSON.stringify(appSwitch)+').disabled'))
+  await click('Listas e políticas')
+  await retry(()=>evalPage('[...document.querySelectorAll(".category")].some(el=>el.innerText.includes("Instagram")&&el.innerText.includes("app · Bloquear"))'))
+  await click('Aplicativos')
+  await retry(()=>evalPage('document.querySelector('+JSON.stringify(appSwitch)+')?.getAttribute("aria-checked")==="true"'))
+  await evalPage('document.querySelector('+JSON.stringify(appSwitch)+').click()')
+  await retry(()=>evalPage('document.querySelector('+JSON.stringify(appSwitch)+')?.getAttribute("aria-checked")==="false" && !document.querySelector('+JSON.stringify(appSwitch)+').disabled'))
+  for(const width of [320,390,768,1280]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<600})
+    for(const theme of ['light','dark']){
+      await evalPage('document.documentElement.dataset.theme='+JSON.stringify(theme))
+      if(!await evalPage('document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll(".app-toggle-row")].every(el=>{const a=el.querySelector(".brand-app-icon").getBoundingClientRect(),b=el.querySelector(".category-toggle-name").getBoundingClientRect(),c=el.querySelector("button").getBoundingClientRect();return a.left<b.left&&b.right<=c.left+1&&c.width>=44&&c.height>=44})'))throw Error("Aplicativos: layout inválido "+width+" "+theme)
+    }
+  }
+  await screenshot('dns-aplicativos-clean.png')
   await click('Filtro de conteúdo')
   await retry(()=>evalPage(`Boolean(document.querySelector('button[role=switch][aria-label="Bloquear Streaming de vídeo"]')) && !document.querySelector('button[role=switch][aria-label="Bloquear Streaming de vídeo"]').disabled`))
   await evalPage(`document.querySelector('button[role=switch][aria-label="Bloquear Streaming de vídeo"]').click()`)

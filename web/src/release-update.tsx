@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {ArrowUpCircle,RefreshCw,ShieldCheck} from 'lucide-react'
 
 export const productVersion='V1.0 Beta2.1'
-export const technicalRevision='V4.6 R20'
+export const technicalRevision='V4.6 R21'
 type Request=<T>(path:string,payload?:object)=>Promise<T>
 type Release={Version:string;Revision:number;Series:string;Channel:string;Tag:string;Digest:string;Commit:string;Published:string;Notes:string[]}
 export type ReleaseStatus={CurrentVersion:string;CurrentRevision:number;CurrentTag:string;Channel:string;AppNameConfigured:boolean;AppName:string;State:string;CheckedAt:number;Latest:Release|null;Error:string}

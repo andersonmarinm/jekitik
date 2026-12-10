@@ -175,3 +175,9 @@ R11: correção do smoke OCI após reinicialização — redescoberta da porta H
 - Estados claros de escopo vazio, coleta em andamento, falha, parcial e inventário vazio.
 - Aproveitamento seguro de coleta parcial e preservação de dados históricos.
 - Atualização periódica da Dashboard.
+
+## V1.0 Beta2.1 — R21 candidata Beta
+
+- Bloqueio por aplicativo no padrão visual do Filtro de conteúdo, com ícone, nome e interruptor.
+- Detalhes, domínios, métricas e ranking recolhidos; permissões explícitas nas regras avançadas.
+- Interruptor desligado remove apenas o bloqueio específico, sem anular outras políticas.
