@@ -311,6 +311,7 @@ func (a *application) handler() http.Handler {
 	mux.HandleFunc("POST /api/dns/lists", a.admin(a.dnsLists))
 	mux.HandleFunc("GET /api/dns/dashboard", a.admin(a.dnsDashboard))
 	mux.HandleFunc("GET /api/dns/events", a.admin(a.dnsEvents))
+	mux.HandleFunc("GET /api/dns/log", a.admin(a.dnsLog))
 	mux.HandleFunc("POST /api/dns/events", a.admin(a.dnsEvents))
 	mux.HandleFunc("GET /api/dns", a.admin(a.dnsOverview))
 	mux.HandleFunc("POST /api/dns/collect", a.admin(a.dnsCollect))

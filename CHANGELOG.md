@@ -186,3 +186,9 @@ R11: correção do smoke OCI após reinicialização — redescoberta da porta H
 
 - Menu compacto com hexágono original e JTik: J azul, Tik roxo uniforme.
 - Logo completa, logon e filtro de aplicativos R21 preservados.
+
+## V1.0 Beta2.1 — R23 candidata Beta
+
+- Botão Liberar em cada domínio do cache, com regra de domínio exato.
+- Aba Log DNS com consultas reais permitidas, bloqueadas, que seriam bloqueadas e erros; busca por domínio/IP e paginação de 100 eventos.
+- Ações Liberar/Bloquear no Log usam políticas existentes; não reescrevem eventos históricos.
