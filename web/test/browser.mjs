@@ -102,7 +102,7 @@ try {
     writeFileSync(join(evidenceDir, file), Buffer.from(shot.data, 'base64'))
   }
   await send('Page.enable')
-  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false, screenWidth:1280,screenHeight:800 })
   await send('Page.navigate', { url })
   await retry(() => evalPage('Boolean(document.querySelector("form input[name=token]"))'))
   await retry(() => evalPage('document.querySelector(".brand img").naturalWidth > 0'))
@@ -139,7 +139,10 @@ try {
     document.querySelector('input[name='+name+']').value=value;
   } document.querySelector('form').requestSubmit();`)
   await retry(() => evalPage('Boolean(document.querySelector("nav"))'))
-  await retry(()=>evalPage('document.querySelector(".side nav > .release-nav")?.previousElementSibling?.getAttribute("aria-label")==="Configurações" && document.querySelector(".side .itexpert-menu")?.previousElementSibling?.tagName==="NAV" && !document.querySelector(".side .more-info") && !document.querySelector(".side-bottom") && document.querySelectorAll(".itexpert-menu .itexpert-line").length===0 && getComputedStyle(document.querySelector(".itexpert-menu")).justifyContent==="flex-start"'))
+  await retry(()=>evalPage('document.querySelector(".side nav > .release-nav")?.previousElementSibling?.getAttribute("aria-label")==="Configurações" && document.querySelector(".side .itexpert-menu")?.previousElementSibling?.tagName==="NAV" && !document.querySelector(".side .more-info") && !document.querySelector(".side-bottom") && document.querySelectorAll(".itexpert-menu .itexpert-line").length===0'))
+  await retry(()=>evalPage('document.querySelector(".itexpert-menu .itexpert-mark img")?.complete===true'))
+  const menuAlignment=await evalPage('(()=>{const f=document.querySelector(".itexpert-menu"),m=f.querySelector(".itexpert-mark");return {offset:m.getBoundingClientRect().left-f.getBoundingClientRect().left,width:f.getBoundingClientRect().width,mark:m.getBoundingClientRect().width}})()')
+  if(menuAlignment.width<=0||menuAlignment.mark<=0||menuAlignment.offset < -1||menuAlignment.offset > 8)throw Error("Alinhamento IT Expert: "+JSON.stringify(menuAlignment))
   for(const theme of ['light','dark']){
     await evalPage('document.documentElement.dataset.theme='+JSON.stringify(theme))
     await retry(()=>evalPage('getComputedStyle(document.querySelector(".itexpert-menu .itexpert-'+(theme==='light'?'black':'white')+'")).display!=="none" && getComputedStyle(document.querySelector(".itexpert-menu .itexpert-'+(theme==='light'?'white':'black')+'")).display==="none"'))
