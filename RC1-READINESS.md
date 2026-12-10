@@ -50,3 +50,9 @@ Não modificar Munich, DHCP, NAT, firewall, permissões, volumes de produção n
 - Próximo ciclo P0: atualização ponta a ponta em instância de bancada com volume preservado, confirmação do digest antes/depois, backup integral, histórico, verificação pós-restart e rollback; arquitetura de privilégio separado e autorização individual. Protocolo atual valida versão comercial Beta2 estrita: antes da RC1, introduzir migração compatível de metadados e testar atualização por clientes R17–R20, sem trocar prematuramente manifesto aceito.
 
 - Publicação R20 confirmada em 10/12/2026 às 00h17 BRT. Digest OCI `sha256:d48e95417502b61b477b8a2ce7e1a54d64975c2439d358a4766ca4b7470436b5`. Homologação física e atualização entre revisões permanecem pendentes.
+
+## Ciclo R21 — simplificação do bloqueio por aplicativo
+
+R21 publicada no canal Beta em 10/12/2026 às 06h38 BRT. [CI 48515685244](https://github.com/andersonmarinm/jekitik/actions/runs/48515685244) integralmente aprovado. Commit `1fca07a3f8d79390cb6736b072897435cf82a071`; OCI `sha256:457469114ec17c70e84fb1897503ee264b6b55a578d73a7d850074456d6088c9`. Stable R19 preservada. Manifestos e YAMLs conferidos. 65 testes/subtestes locais aprovados, 0 falhas, 3 skips; Chromium validou layout em 320/390/768/1280 px nos dois temas e gravação/remoção de regra específica. Motor DNS inalterado. Aceite físico da R21 pendente.
+
+R20 no Munich: teste DNS de 44 consultas a partir de 10.30.35.48, todas respondidas; A UDP/TCP e AAAA UDP/TCP. Latência repetida média 12,2 ms, primeira rodada com máximo de 3726,6 ms. Persistência dos eventos e filtragem ativa ainda precisam de validação; não inferir bloqueio local a partir de IP reservado retornado. Prontidão mantida em 4/24 (16,7%). Nenhuma configuração do Munich modificada.
