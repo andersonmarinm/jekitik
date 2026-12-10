@@ -1,15 +1,15 @@
 {
   "Version": "V1.0 Beta2",
-  "Revision": 21,
+  "Revision": 22,
   "Series": "4.6",
   "Channel": "beta",
-  "Tag": "1.0.0-beta.2-v4.6-r21",
-  "Digest": "sha256:457469114ec17c70e84fb1897503ee264b6b55a578d73a7d850074456d6088c9",
-  "Commit": "1fca07a3f8d79390cb6736b072897435cf82a071",
-  "Published": "2026-12-10T09:38:12Z",
+  "Tag": "1.0.0-beta.2-v4.6-r22",
+  "Digest": "sha256:61d55b4772231d45d9d0efd656ecdfc29a1fa7212617c100eb230700aa467134",
+  "Commit": "1bb59f73d881e6aadf08bf857abfb239d350858e",
+  "Published": "2026-12-10T13:43:53Z",
   "Notes": [
-    "V1.0 Beta2.1 — revisão R21.",
-    "Bloqueio por aplicativo com ícone, nome e interruptor no padrão Filtro de conteúdo.",
-    "Detalhes e políticas avançadas recolhidos; regras existentes e motor DNS preservados."
+    "V1.0 Beta2.1 — revisão R22.",
+    "Menu compacto com hexágono original e JTik: J azul e Tik roxo uniforme.",
+    "Logo completa e logon preservados; mantém o filtro de aplicativos da R21."
   ]
 }
