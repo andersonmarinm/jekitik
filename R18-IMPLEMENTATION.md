@@ -1,0 +1,7 @@
+# V1.0 Beta2.1 — V4.6 R18
+Base R17: 4e4133ee0fb8878d68e362dce09fe7eadf83881e.
+- Atualizações imediatamente abaixo de Configurações, antes de Diagnóstico, com aviso de nova versão preservado.
+- Rodapé lateral sem versão. Assinatura IT Expert centralizada entre traços, logo original fornecida pelo administrador, recortada e reduzida para WebP 144 × 35. Exibição de aproximadamente 80 px, 44 px no modo compacto. Tema claro usa logo preta em discreta base clara para contraste com sidebar escura; escuro usa branca. Automático acompanha sistema. Mesma assinatura no logon, abaixo dos dados de versão.
+- Versão comercial V1.0 Beta2.1 em interface, log e label OCI; revisão técnica R18. Para compatibilidade com clientes R17 (validação estrita), campo Version do manifesto permanece V1.0 Beta2 e tag da família 1.0.0-beta.2-v4.6-r18. Notas informam Beta2.1; cliente R18 mostra nome Beta2.1 para revisão 18. Nenhuma troca de protocolo incompatível.
+- Publicação expressamente solicitada nos dois canais. CI verifica antes de promover; compara aliases existentes com R17; tags imutáveis anteriores preservadas. Job announce separado verifica OCI e atualiza os dois manifestos/YAMLs em um commit não forçado na main. Se falhar, verificar manualmente antes de anunciar. Sem modificação no catálogo principal ou Munich.
+- Motor DNS, histórico, políticas, credenciais, armazenamento e WAN preservados. Atualização continua assistida via RouterOS; aceite físico pendente.

@@ -6,6 +6,7 @@ after reviewing the CI and explicitly approving promotion.
 import argparse, datetime, hashlib, json, re, urllib.request
 p=argparse.ArgumentParser()
 p.add_argument("--channel", choices=["stable","beta"], required=True)
+p.add_argument("--display-version",default="V1.0 Beta2")
 p.add_argument("--revision",type=int,required=True)
 p.add_argument("--commit",required=True)
 p.add_argument("--published",required=True)
@@ -37,7 +38,7 @@ for m in index["manifests"]:
     actual,cfg=fetch("blobs/"+manifest["config"]["digest"])
     if actual!=manifest["config"]["digest"]:raise ValueError("config digest mismatch")
     c=cfg["config"]
-    if c["Labels"]["org.opencontainers.image.revision"]!=a.commit or c["Labels"]["org.opencontainers.image.version"]!="V1.0 Beta2" or c["User"]!="65532:65532" or set(c["ExposedPorts"])!={"443/tcp","53/tcp","53/udp","80/tcp"}:
+    if c["Labels"]["org.opencontainers.image.revision"]!=a.commit or c["Labels"]["org.opencontainers.image.version"]!=a.display_version or c["User"]!="65532:65532" or set(c["ExposedPorts"])!={"443/tcp","53/tcp","53/udp","80/tcp"}:
         raise ValueError("OCI invariants mismatch")
     arch.add(platform["architecture"])
 if arch!={"arm64","amd64"}:raise ValueError("platform mismatch")

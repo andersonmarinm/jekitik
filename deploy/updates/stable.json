@@ -1,19 +1,16 @@
 {
   "Version": "V1.0 Beta2",
-  "Revision": 17,
+  "Revision": 18,
   "Series": "4.6",
   "Channel": "stable",
-  "Tag": "1.0.0-beta.2-v4.6-r17",
-  "Digest": "sha256:7aae16163d4f7d8648e06ff7b03613700bc762ffb845a66e87d9e9b27fcb7ac5",
-  "Commit": "4e4133ee0fb8878d68e362dce09fe7eadf83881e",
-  "Published": "2026-12-10T01:43:57Z",
+  "Tag": "1.0.0-beta.2-v4.6-r18",
+  "Digest": "sha256:e2660a7322ea863ec47aa38740aae3754bb3f49e11d0f3cf1bc4ab64da6eca05",
+  "Commit": "4f6c21a014d29c8cd242564d0257e37a158ad362",
+  "Published": "2026-12-10T02:11:58Z",
   "Notes": [
-    "Novidade: versão comercial V1.0 Beta2, revisão técnica R17.",
-    "Novidade: Central de atualização com canais Stable e Beta e preferência persistida.",
-    "Novidade: aviso de nova versão disponível no menu inferior.",
-    "Novidade: changelog da revisão selecionada, com link para o commit publicado.",
-    "Segurança: validação da publicação OCI e snapshot SQLite verificado antes do preparo.",
-    "Atualização assistida: seleção da imagem imutável; execução pelo administrador no RouterOS, sem ampliar permissões.",
-    "Preservadas as melhorias de filtragem DNS, Monitor de tráfego, gráfico por categoria e interfaces monitoradas da R16."
+    "V1.0 Beta2.1 — revisão R18.",
+    "Atualizações reposicionadas abaixo de Configurações.",
+    "Logo IT Expert pequena, centralizada entre dois traços, no menu e no logon.",
+    "Logo preta no tema claro e branca no tema escuro; versão removida do rodapé do menu."
   ]
 }
