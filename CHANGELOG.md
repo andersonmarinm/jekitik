@@ -181,3 +181,8 @@ R11: correção do smoke OCI após reinicialização — redescoberta da porta H
 - Bloqueio por aplicativo no padrão visual do Filtro de conteúdo, com ícone, nome e interruptor.
 - Detalhes, domínios, métricas e ranking recolhidos; permissões explícitas nas regras avançadas.
 - Interruptor desligado remove apenas o bloqueio específico, sem anular outras políticas.
+
+## V1.0 Beta2.1 — R22 candidata Beta
+
+- Menu compacto com hexágono original e JTik: J azul, Tik roxo uniforme.
+- Logo completa, logon e filtro de aplicativos R21 preservados.

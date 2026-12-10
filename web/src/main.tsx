@@ -187,6 +187,10 @@ function App() {
   return <div className={compact?"shell compact":"shell"}>
     <aside id="navigation" className={open ? 'side open' : 'side'}>
       <Brand />
+      <div className="sidebar-compact-mark" role="img" aria-label="JekiTik">
+        <img src="/icons/jekitik-192.png" alt="" width={52} height={52}/>
+        <span aria-hidden="true"><b>J</b><b>Tik</b></span>
+      </div>
       <nav aria-label="Módulos principais">{modules.slice(0,7).map(({ name, icon: Icon, color }, index) =>
         <button type="button" title={name} aria-label={name} key={name} aria-current={active === index ? 'page' : undefined} onClick={() => { initDevice('');initSSID('');initCategory('');setActive(index); setOpen(false) }}>
           <span className={'tile ' + color}><Icon size={18} /></span><span className="nav-label">{name}</span>
@@ -197,7 +201,7 @@ function App() {
       <header>
         <img className="compact-brand" src="/icons/jekitik-32.png" width={32} height={32} alt="JekiTik" />
         <button className="icon mobile" type="button" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls="navigation" onClick={() => setOpen(!open)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
-        <button className="icon collapse" aria-label="Alternar menu compacto" onClick={()=>setCompact(!compact)}><Menu size={18}/></button><div className="breadcrumb">Jekitik <span>/</span> {current.name}</div>
+        <button className="icon collapse" aria-label="Alternar menu compacto" aria-pressed={compact} onClick={()=>setCompact(!compact)}><Menu size={18}/></button><div className="breadcrumb">Jekitik <span>/</span> {current.name}</div>
         <div className="actions">
           {theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
           <select aria-label="Tema" value={theme} onChange={event => setTheme(event.target.value as Theme)}>
