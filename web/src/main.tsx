@@ -2,10 +2,12 @@ import {ReleaseCenter,useReleaseStatus,productVersion,technicalRevision} from '.
 import { Overview, Install, Update } from './mobile'
 import {Schedules} from './schedules'
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowUpCircle, Activity, ArrowRight, CalendarClock, CircleHelp, Gauge, LayoutDashboard, ListFilter, LockKeyhole, LogOut, Menu, MonitorSmartphone, Moon, Router, ShieldBan, Sun, X } from 'lucide-react'
+import { ArrowUpCircle, Activity, ArrowRight, CalendarClock, Gauge, LayoutDashboard, ListFilter, LockKeyhole, LogOut, Menu, MonitorSmartphone, Moon, Router, ShieldBan, Sun, X } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import logo from './assets/jekitik-logo.png'
+import itBlack from './assets/itexpert-black.webp?no-inline'
+import itWhite from './assets/itexpert-white.webp?no-inline'
 import { Protections } from './protections'
 import { Sync } from './sync'
 import { Interfaces } from './interfaces'
@@ -49,6 +51,14 @@ function Brand() {
   </div>
 }
 
+function ITExpertFooter({variant}:{variant:'menu'|'login'}){
+ return <div className={'itexpert-footer itexpert-'+variant} aria-label="IT Expert">
+   <span className="itexpert-line" aria-hidden="true"/>
+   <span className="itexpert-mark"><img className="itexpert-black" src={itBlack} alt="IT Expert" width={144} height={35}/><img className="itexpert-white" src={itWhite} alt="IT Expert" width={144} height={35}/></span>
+   <span className="itexpert-line" aria-hidden="true"/>
+ </div>
+}
+
 function Access({ session, onLogin }: { session: Session; onLogin: (name: string) => void }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -82,8 +92,8 @@ function Access({ session, onLogin }: { session: Session; onLogin: (name: string
           {error && <p className="error" role="alert">{error}</p>}
           <button className="primary" disabled={busy}>{busy ? 'Aguarde…' : session.setup ? 'Criar administrador' : 'Entrar'}<ArrowRight size={17} /></button>
         </form>}
+      <div className="login-signature"><p>© 2026 — JekiTik · IT Expert</p><p>Versão {productVersion}</p><ITExpertFooter variant="login"/></div>
     </section>
-    <Footer />
   </main>
 }
 
@@ -178,8 +188,8 @@ function App() {
       <nav aria-label="Módulos principais">{modules.slice(0,7).map(({ name, icon: Icon, color }, index) =>
         <button type="button" title={name} aria-label={name} key={name} aria-current={active === index ? 'page' : undefined} onClick={() => { initDevice('');initSSID('');initCategory('');setActive(index); setOpen(false) }}>
           <span className={'tile ' + color}><Icon size={18} /></span><span className="nav-label">{name}</span>
-        </button>)}</nav>
-      <div className="more-info"><details><summary>Diagnóstico</summary><button onClick={()=>{setActive(0);setOpen(false);setTimeout(()=>document.querySelector('.diagnostic')?.scrollIntoView(),50)}}>Abrir diagnóstico do RouterOS</button></details><details><summary>Perfil e administração</summary><p>{session.username} · Administrador</p><button onClick={logout}>Encerrar sessão</button></details><details><summary>Sobre o Jekitik</summary><p>{productVersion} · {technicalRevision} · GNU GPLv3</p></details></div><div className="release-nav"><button type="button" aria-label={release.status?.State==='available'?'Nova versão disponível':'Atualizações do JekiTik'} title={release.status?.State==='available'?'Nova versão disponível':'Atualizações do JekiTik'} data-available={release.status?.State==='available'} aria-current={active===7?'page':undefined} onClick={()=>{setActive(7);setOpen(false);window.scrollTo(0,0)}}><ArrowUpCircle size={18}/><span className="release-nav-label">{release.status?.State==='available'?'Nova versão disponível':'Atualizações'}</span></button><div className="side-bottom"><CircleHelp size={17}/> Jekitik {productVersion}</div></div>
+        </button>)}<div className="release-nav"><button type="button" aria-label={release.status?.State==='available'?'Nova versão disponível':'Atualizações do JekiTik'} title={release.status?.State==='available'?'Nova versão disponível':'Atualizações do JekiTik'} data-available={release.status?.State==='available'} aria-current={active===7?'page':undefined} onClick={()=>{setActive(7);setOpen(false);window.scrollTo(0,0)}}><span className="tile green"><ArrowUpCircle size={18}/></span><span className="nav-label release-nav-label">{release.status?.State==='available'?'Nova versão disponível':'Atualizações'}</span></button></div></nav>
+      <div className="more-info"><details><summary>Diagnóstico</summary><button onClick={()=>{setActive(0);setOpen(false);setTimeout(()=>document.querySelector('.diagnostic')?.scrollIntoView(),50)}}>Abrir diagnóstico do RouterOS</button></details><details><summary>Perfil e administração</summary><p>{session.username} · Administrador</p><button onClick={logout}>Encerrar sessão</button></details><details><summary>Sobre o Jekitik</summary><p>{productVersion} · {technicalRevision} · GNU GPLv3</p></details></div><ITExpertFooter variant="menu"/>
     </aside>
     <div className="workspace">
       <header>

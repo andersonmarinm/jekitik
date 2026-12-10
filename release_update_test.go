@@ -20,10 +20,10 @@ import (
 )
 
 func releaseFixture(rev int) releaseInfo {
-	return releaseInfo{Version: productVersion, Revision: rev, Series: releaseSeries, Channel: updateChannel, Tag: fmt.Sprintf("1.0.0-beta.2-v4.6-r%d", rev), Digest: "sha256:" + strings.Repeat("a", 64), Commit: strings.Repeat("b", 40), Published: time.Now().UTC().Format(time.RFC3339), Notes: []string{"Fixture local"}}
+	return releaseInfo{Version: releaseProtocolVersion, Revision: rev, Series: releaseSeries, Channel: updateChannel, Tag: fmt.Sprintf("1.0.0-beta.2-v4.6-r%d", rev), Digest: "sha256:" + strings.Repeat("a", 64), Commit: strings.Repeat("b", 40), Published: time.Now().UTC().Format(time.RFC3339), Notes: []string{"Fixture local"}}
 }
 func TestReleaseValidationAndCache(t *testing.T) {
-	v := releaseFixture(18)
+	v := releaseFixture(releaseRevision + 1)
 	if e := validateRelease(v, updateChannel); e != nil {
 		t.Fatal(e)
 	}
@@ -68,7 +68,7 @@ func (f releaseRoundTripper) RoundTrip(r *http.Request) (*http.Response, error) 
 func TestReleaseRegistryMismatch(t *testing.T) {
 	index := []byte("{\"manifests\":[{\"platform\":{\"os\":\"linux\",\"architecture\":\"arm64\"}},{\"platform\":{\"os\":\"linux\",\"architecture\":\"amd64\"}}]}")
 	h := sha256.Sum256(index)
-	v := releaseFixture(18)
+	v := releaseFixture(releaseRevision + 1)
 	v.Digest = "sha256:" + hex.EncodeToString(h[:])
 	manifest, _ := json.Marshal(v)
 	bad := false
@@ -234,5 +234,19 @@ func TestReleaseChannels(t *testing.T) {
 	var plan updatePlan
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &plan) != nil || !plan.Downgrade || plan.Channel != "stable" {
 		t.Fatal(w.Body.String())
+	}
+}
+
+func TestReleaseR17Compatibility(t *testing.T) {
+	v := releaseFixture(18)
+	if v.Version != "V1.0 Beta2" || v.Tag != "1.0.0-beta.2-v4.6-r18" || validateRelease(v, updateChannel) != nil {
+		t.Fatal(v)
+	}
+	if localUpdateStatus(updateChannel).CurrentVersion != "V1.0 Beta2.1" {
+		t.Fatal("display version")
+	}
+	v.Version = "V1.0 Beta2.1"
+	if validateRelease(v, updateChannel) == nil {
+		t.Fatal("incompatible wire version accepted")
 	}
 }

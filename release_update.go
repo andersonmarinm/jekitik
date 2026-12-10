@@ -18,8 +18,11 @@ import (
 	"time"
 )
 
-const productVersion = "V1.0 Beta2"
-const releaseRevision = 17
+const productVersion = "V1.0 Beta2.1"
+
+// R17 clients enforce this exact wire version and tag family. Keep the wire contract until migrated.
+const releaseProtocolVersion = "V1.0 Beta2"
+const releaseRevision = 18
 const releaseSeries = "4.6"
 const updateChannel = "stable"
 const updateRepo = "andersonmarinm/jekitik"
@@ -30,7 +33,7 @@ func channelManifestURL(channel string) string {
 }
 func validChannel(channel string) bool { return channel == "stable" || channel == "beta" }
 
-const releaseTag = "1.0.0-beta.2-v4.6-r17"
+const releaseTag = "1.0.0-beta.2-v4.6-r18"
 const updateCheckTTL = 6 * time.Hour
 
 var releaseHash = regexp.MustCompile("^[a-f0-9]{40}$")
@@ -97,7 +100,7 @@ func localUpdateStatus(selected string) updateStatus {
 	return updateStatus{CurrentVersion: productVersion, CurrentRevision: releaseRevision, CurrentTag: releaseTag, Channel: selected, AppNameConfigured: channel, AppName: name, State: "unchecked"}
 }
 func validateRelease(v releaseInfo, channel string) error {
-	if v.Version != productVersion || !validChannel(channel) || v.Channel != channel || v.Series != releaseSeries || v.Revision < 1 || v.Revision > 999999 || v.Tag != fmt.Sprintf("1.0.0-beta.2-v4.6-r%d", v.Revision) || !releaseHash.MatchString(v.Commit) || !releaseDigest.MatchString(v.Digest) {
+	if v.Version != releaseProtocolVersion || !validChannel(channel) || v.Channel != channel || v.Series != releaseSeries || v.Revision < 1 || v.Revision > 999999 || v.Tag != fmt.Sprintf("1.0.0-beta.2-v4.6-r%d", v.Revision) || !releaseHash.MatchString(v.Commit) || !releaseDigest.MatchString(v.Digest) {
 		return errors.New("manifesto de versão inválido")
 	}
 	t, e := time.Parse(time.RFC3339, v.Published)

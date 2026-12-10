@@ -647,3 +647,34 @@ footer {
 .update-changelog ul{margin:0;padding-left:1.15rem;display:grid;gap:7px;font-size:.86rem;line-height:1.4}
 .update-changelog a{font-size:.82rem;color:var(--brand);overflow-wrap:anywhere}
 .update-changelog p{font-size:.82rem;color:var(--muted)}
+
+/* Beta2.1 — discreet IT Expert signature, using the supplied theme-specific assets. */
+.release-nav{margin:0;display:block;min-width:0}
+.release-nav button{width:100%;display:flex;align-items:center;gap:.65rem;min-height:44px}
+.release-nav button .tile{flex:none}
+.release-nav button[data-available=true]{background:#164b3d;border-color:#27865f;color:#dcfce7}
+.itexpert-footer{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0}
+.itexpert-menu{margin-top:auto;padding:6px 2px 0}
+.itexpert-login{margin-top:22px}
+.itexpert-line{height:1px;flex:1;min-width:8px;background:var(--line)}
+.itexpert-menu .itexpert-line{background:#69788e}
+.itexpert-mark{display:block;flex:none;width:80px;max-width:100%;padding:2px 0}
+.itexpert-mark img{width:100%;height:auto;display:block}
+.itexpert-mark .itexpert-white{display:none}
+.itexpert-menu .itexpert-mark{background:#fff;border-radius:3px;padding:3px 4px}
+:root[data-theme=dark] .itexpert-mark .itexpert-black{display:none}
+:root[data-theme=dark] .itexpert-mark .itexpert-white{display:block}
+:root[data-theme=dark] .itexpert-menu .itexpert-mark{background:transparent}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme=light]) .itexpert-mark .itexpert-black{display:none}
+ :root:not([data-theme=light]) .itexpert-mark .itexpert-white{display:block}
+ :root:not([data-theme=light]) .itexpert-menu .itexpert-mark{background:transparent}
+}
+.compact .itexpert-menu{gap:0}
+.compact .itexpert-menu .itexpert-line{display:none}
+.compact .itexpert-menu .itexpert-mark{width:44px;padding:2px}
+@media(max-width:680px){.side.open .itexpert-menu{margin-top:0;padding:4px 12px}.side.open .release-nav{margin-top:0}.shell.compact .side.open .itexpert-menu .itexpert-line{display:block}.shell.compact .side.open .itexpert-menu .itexpert-mark{width:80px}}
+
+.login-signature{text-align:center;margin-top:18px;font-size:.72rem}
+.login-signature p{line-height:1.5}
+.login-signature .itexpert-login{margin-top:12px}

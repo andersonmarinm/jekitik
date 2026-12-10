@@ -161,3 +161,4 @@ R11: correção do smoke OCI após reinicialização — redescoberta da porta H
 - Mantém funcionalidades R16 e tags anteriores.
 
 - Changelog da revisão disponível abaixo do seletor Stable/Beta, com link ao commit exato e notas verificadas por canal.
+\n## V1.0 Beta2.1 — R18\n\n- Atualizações abaixo de Configurações.\n- Logo IT Expert pequena centralizada entre traços no menu e no logon, adaptada aos temas.\n- Versão removida do rodapé lateral.\n- Compatibilidade de atualização com R17 preservada.\n
