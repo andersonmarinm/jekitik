@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {ArrowUpCircle,RefreshCw,ShieldCheck} from 'lucide-react'
 
 export const productVersion='V1.0 Beta2.1'
-export const technicalRevision='V4.6 R18'
+export const technicalRevision='V4.6 R19'
 type Request=<T>(path:string,payload?:object)=>Promise<T>
 type Release={Version:string;Revision:number;Series:string;Channel:string;Tag:string;Digest:string;Commit:string;Published:string;Notes:string[]}
 export type ReleaseStatus={CurrentVersion:string;CurrentRevision:number;CurrentTag:string;Channel:string;AppNameConfigured:boolean;AppName:string;State:string;CheckedAt:number;Latest:Release|null;Error:string}
@@ -42,7 +42,7 @@ export function ReleaseCenter({request,status,checking,error,check,selectedChann
   <label>Canal de atualização<select aria-label="Canal de atualização" value={selectedChannel} disabled={checking||busy} onChange={e=>void check(e.target.value)}><option value="stable">Stable — Versão corrente</option><option value="beta">Beta — Versão em desenvolvimento</option></select></label><p>{selectedChannel==="beta"?"Beta: pode apresentar falhas e mudanças ainda em validação.":"Stable: versões promovidas para uso corrente."}</p><div className="update-status" role="status">{state==='checking'?'Verificando canal…':state==='available'?'Nova versão disponível':state==='current'?'Você está na versão anunciada':state==='older_channel'?'O canal selecionado oferece uma revisão anterior':state==='unavailable'?'Não foi possível verificar novas versões':'Verificação de versão pendente'}</div>
   <div className="update-release update-changelog" aria-live="polite" aria-busy={checking}>
    <h3>Changelog</h3>
-   {latest?<><strong className="changelog-version">{latest.Revision===18&&latest.Version==='V1.0 Beta2'?'V1.0 Beta2.1':latest.Version} — V{latest.Series} R{latest.Revision}</strong>
+   {latest?<><strong className="changelog-version">{(latest.Revision===18||latest.Revision===19)&&latest.Version==='V1.0 Beta2'?'V1.0 Beta2.1':latest.Version} — V{latest.Series} R{latest.Revision}</strong>
    <p>Canal {latest.Channel==='stable'?'Stable':'Beta'} · Publicada em {new Date(latest.Published).toLocaleString('pt-BR')}</p>
    {latest.Notes.length>0?<ul>{latest.Notes.map((n,i)=><li key={i}>{n}</li>)}</ul>:<p>Não há notas publicadas para esta revisão.</p>}
    <a href={'https://github.com/andersonmarinm/jekitik/blob/'+latest.Commit+'/CHANGELOG.md'} target="_blank" rel="noopener noreferrer">Ver changelog completo no GitHub</a>
@@ -61,5 +61,6 @@ export function ReleaseCenter({request,status,checking,error,check,selectedChann
   {message&&<p role="alert" className="error">{message}</p>}
   {plan&&<div className="update-release"><h3>Atualização preparada — execução pendente</h3><p>Snapshot SQLite verificado: {plan.Backup}</p><details><summary>SHA-256 do backup</summary><p>{plan.BackupSHA256}</p></details><p>Canal: {plan.Channel==="stable"?"Stable":"Beta"}. No RouterOS, edite somente a imagem do serviço portal no YAML do app desta instância para a tag imutável verificada abaixo, preservando volume, rede e segredos. Depois use Apps → Update.</p><pre className="diagnostic-output">{plan.Image}</pre><button onClick={()=>void navigator.clipboard.writeText(plan.Image).catch(()=>setMessage("Copie a imagem manualmente."))}>Copiar imagem</button>{plan.Command&&<><p>Após conferir o nome real do app:</p><pre className="diagnostic-output">{plan.Command}</pre><button onClick={()=>void navigator.clipboard.writeText(plan.Command).catch(()=>setMessage("Copie o comando manualmente."))}>Copiar comando</button></>}<p>Não use Cleanup nem Remove. Após o reinício, reabra o portal e confira a revisão instalada. Se o canal mudar entre preparação e execução, confira a versão novamente. O snapshot não substitui backup do volume e segredos.</p></div>}
   <p className="muted">O canal verifica a publicação oficial e os digests OCI. Nenhum pacote é instalado automaticamente pelo portal. A atualização do navegador/PWA é independente.</p>
+  <div className="update-about" aria-label="Sobre o JekiTik"><h3>Sobre o JekiTik</h3><p>{status?.CurrentVersion??productVersion} · {status?'V4.6 R'+status.CurrentRevision:technicalRevision}</p><p>GNU GPLv3</p><a href="https://github.com/andersonmarinm/jekitik" target="_blank" rel="noopener noreferrer">Projeto no GitHub</a></div>
  </section>
 }

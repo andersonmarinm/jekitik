@@ -22,7 +22,7 @@ const productVersion = "V1.0 Beta2.1"
 
 // R17 clients enforce this exact wire version and tag family. Keep the wire contract until migrated.
 const releaseProtocolVersion = "V1.0 Beta2"
-const releaseRevision = 18
+const releaseRevision = 19
 const releaseSeries = "4.6"
 const updateChannel = "stable"
 const updateRepo = "andersonmarinm/jekitik"
@@ -33,7 +33,7 @@ func channelManifestURL(channel string) string {
 }
 func validChannel(channel string) bool { return channel == "stable" || channel == "beta" }
 
-const releaseTag = "1.0.0-beta.2-v4.6-r18"
+const releaseTag = "1.0.0-beta.2-v4.6-r19"
 const updateCheckTTL = 6 * time.Hour
 
 var releaseHash = regexp.MustCompile("^[a-f0-9]{40}$")

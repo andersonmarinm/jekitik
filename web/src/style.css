@@ -678,3 +678,10 @@ footer {
 .login-signature{text-align:center;margin-top:18px;font-size:.72rem}
 .login-signature p{line-height:1.5}
 .login-signature .itexpert-login{margin-top:12px}
+
+/* R19: sidebar signature without rules; login signature unchanged. */
+.itexpert-menu{justify-content:flex-start;gap:0;padding-left:2px}
+.compact .itexpert-menu{justify-content:center}
+@media(max-width:680px){.side.open .itexpert-menu,.shell.compact .side.open .itexpert-menu{justify-content:flex-start;padding-left:12px}}
+.update-about{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:4px;font-size:.84rem}
+.update-about h3{font-size:1rem;margin:0 0 4px}

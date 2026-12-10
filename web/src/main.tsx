@@ -53,9 +53,9 @@ function Brand() {
 
 function ITExpertFooter({variant}:{variant:'menu'|'login'}){
  return <div className={'itexpert-footer itexpert-'+variant} aria-label="IT Expert">
-   <span className="itexpert-line" aria-hidden="true"/>
+   {variant==='login'&&<span className="itexpert-line" aria-hidden="true"/>}
    <span className="itexpert-mark"><img className="itexpert-black" src={itBlack} alt="IT Expert" width={144} height={35}/><img className="itexpert-white" src={itWhite} alt="IT Expert" width={144} height={35}/></span>
-   <span className="itexpert-line" aria-hidden="true"/>
+   {variant==='login'&&<span className="itexpert-line" aria-hidden="true"/>}
  </div>
 }
 
@@ -189,7 +189,7 @@ function App() {
         <button type="button" title={name} aria-label={name} key={name} aria-current={active === index ? 'page' : undefined} onClick={() => { initDevice('');initSSID('');initCategory('');setActive(index); setOpen(false) }}>
           <span className={'tile ' + color}><Icon size={18} /></span><span className="nav-label">{name}</span>
         </button>)}<div className="release-nav"><button type="button" aria-label={release.status?.State==='available'?'Nova versão disponível':'Atualizações do JekiTik'} title={release.status?.State==='available'?'Nova versão disponível':'Atualizações do JekiTik'} data-available={release.status?.State==='available'} aria-current={active===7?'page':undefined} onClick={()=>{setActive(7);setOpen(false);window.scrollTo(0,0)}}><span className="tile green"><ArrowUpCircle size={18}/></span><span className="nav-label release-nav-label">{release.status?.State==='available'?'Nova versão disponível':'Atualizações'}</span></button></div></nav>
-      <div className="more-info"><details><summary>Diagnóstico</summary><button onClick={()=>{setActive(0);setOpen(false);setTimeout(()=>document.querySelector('.diagnostic')?.scrollIntoView(),50)}}>Abrir diagnóstico do RouterOS</button></details><details><summary>Perfil e administração</summary><p>{session.username} · Administrador</p><button onClick={logout}>Encerrar sessão</button></details><details><summary>Sobre o Jekitik</summary><p>{productVersion} · {technicalRevision} · GNU GPLv3</p></details></div><ITExpertFooter variant="menu"/>
+      <ITExpertFooter variant="menu"/>
     </aside>
     <div className="workspace">
       <header>
