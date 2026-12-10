@@ -218,3 +218,7 @@ Publicação exclusivamente Beta. Bloqueio por aplicativo simplificado; detalhes
 ## V1.0 Beta2.1 — V4.6 R22
 
 Publicação exclusivamente Beta. Marca compacta JTik; filtro de aplicativos R21 preservado. Stable R19 preservada. Fonte: 1bb59f73d881e6aadf08bf857abfb239d350858e. OCI: sha256:61d55b4772231d45d9d0efd656ecdfc29a1fa7212617c100eb230700aa467134. YAML e manifesto Beta conferidos. Homologação física pendente. Catálogo principal e imagens anteriores preservados.
+
+## V1.0 Beta2.1 — V4.6 R23
+
+Publicação exclusivamente Beta. Liberação por domínio e Log DNS com ações diretas. Stable R19 preservada. Fonte: e6176fd35883937ba7253d331d54aa3afc7f9fb3. OCI: sha256:88e8dfe0e9ba4606e0afe0326ffe7ad67cf269f70e874c4743c8cd6ee32ddf0d. YAML e manifesto Beta conferidos. Homologação física pendente. Catálogo principal e imagens anteriores preservados.

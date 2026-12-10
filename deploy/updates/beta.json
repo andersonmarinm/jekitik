@@ -1,15 +1,16 @@
 {
   "Version": "V1.0 Beta2",
-  "Revision": 22,
+  "Revision": 23,
   "Series": "4.6",
   "Channel": "beta",
-  "Tag": "1.0.0-beta.2-v4.6-r22",
-  "Digest": "sha256:61d55b4772231d45d9d0efd656ecdfc29a1fa7212617c100eb230700aa467134",
-  "Commit": "1bb59f73d881e6aadf08bf857abfb239d350858e",
-  "Published": "2026-12-10T13:43:53Z",
+  "Tag": "1.0.0-beta.2-v4.6-r23",
+  "Digest": "sha256:88e8dfe0e9ba4606e0afe0326ffe7ad67cf269f70e874c4743c8cd6ee32ddf0d",
+  "Commit": "e6176fd35883937ba7253d331d54aa3afc7f9fb3",
+  "Published": "2026-12-10T13:52:36Z",
   "Notes": [
-    "V1.0 Beta2.1 — revisão R22.",
-    "Menu compacto com hexágono original e JTik: J azul e Tik roxo uniforme.",
-    "Logo completa e logon preservados; mantém o filtro de aplicativos da R21."
+    "V1.0 Beta2.1 — revisão R23.",
+    "Botão Liberar por domínio no cache.",
+    "Log DNS com filtros de consultas, pesquisa e paginação de todo o histórico retido.",
+    "Ações Liberar e Bloquear para domínio exato; preserva registros históricos."
   ]
 }
