@@ -1,3 +1,4 @@
+import type {DNSDetail} from './dashboard-metrics'
 import {ReleaseCenter,useReleaseStatus,productVersion,technicalRevision} from './release-update'
 import { Overview, Install, Update } from './mobile'
 import {Schedules} from './schedules'
@@ -145,7 +146,7 @@ function Dashboard({language}:{language:Language}) {
 }
 
 function Footer() {
-  return <footer>© 2026 — Jekitik {productVersion}</footer>
+  return <footer>© 2026 — IT Expert · JekiTik {productVersion}</footer>
 }
 
 function App() {
@@ -154,6 +155,7 @@ function App() {
   const [initialDevice,initDevice]=useState('')
   const [initialSSID,initSSID]=useState('')
  const [initialCategory,initCategory]=useState('')
+ const [initialDNSDetail,setInitialDNSDetail]=useState<DNSDetail>()
   const [compact, setCompact]=useState(false)
   const [down,setDown]=useState(false)
   const [active, setActive] = useState(0)
@@ -228,7 +230,7 @@ function App() {
         <span aria-hidden="true"><b>J</b><b>Tik</b></span>
       </div>
       <nav aria-label={t('mainModules')}>{modules.slice(0,7).map(({ name, icon: Icon, color }, index) =>
-        <button type="button" title={t(name)} aria-label={t(name)} key={name} aria-current={active === index ? 'page' : undefined} onClick={() => { initDevice('');initSSID('');initCategory('');setActive(index); setOpen(false) }}>
+        <button type="button" title={t(name)} aria-label={t(name)} key={name} aria-current={active === index ? 'page' : undefined} onClick={() => { initDevice('');initSSID('');initCategory('');setInitialDNSDetail(undefined);setActive(index); setOpen(false) }}>
           <span className={'tile ' + color}><Icon size={18} /></span><span className="nav-label">{t(name)}</span>
         </button>)}<div className="release-nav"><button type="button" aria-label={release.status?.State==='available'?t('newVersion'):t('jekitikUpdates')} title={release.status?.State==='available'?t('newVersion'):t('jekitikUpdates')} data-available={release.status?.State==='available'} aria-current={active===7?'page':undefined} onClick={()=>{setActive(7);setOpen(false);window.scrollTo(0,0)}}><span className="tile green"><ArrowUpCircle size={18}/></span><span className="nav-label release-nav-label">{release.status?.State==='available'?t('newVersion'):t('updatesPlural')}</span></button></div></nav>
       <ITExpertFooter variant="menu"/>
@@ -254,10 +256,10 @@ function App() {
       <main className="content">
         <div className="title"><span className={'tile ' + current.color}><CurrentIcon size={26} /></span><div><h1>{t(current.name)}</h1><p>{t(current.description)}</p></div></div>
         {(failure||languageError) && <p role="alert" className="error">{localizeMessage(language,failure||languageError)}</p>}
-        {active === 0 ? <><InventoryNotice request={api} configure={()=>{setActive(6);window.scrollTo(0,0)}}/><Overview load={api} openWAN={()=>{setActive(5);window.scrollTo(0,0)}} openCategory={c=>{initCategory(c);setActive(4);window.scrollTo(0,0)}} open={id=>{initSSID('');initDevice(id);setActive(1)}} openSSID={ssid=>{initDevice('');initSSID(ssid);setActive(1);window.scrollTo(0,0)}}/><Dashboard language={language}/><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} initialSSID={initialSSID} key={active+'-'+initialSSID} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><details><summary>{t('routerConnection')}</summary><Onboarding request={api} done={()=>{}} logout={logout} editing/></details><Install/></> : active===7 ? <ReleaseCenter request={api} {...release}/> : active===4 ? <DNS request={api} initialCategory={initialCategory}/> : <WANPanel request={api} details/>}
+        {active === 0 ? <><InventoryNotice request={api} configure={()=>{setActive(6);window.scrollTo(0,0)}}/><Overview load={api} openWAN={()=>{setActive(5);window.scrollTo(0,0)}} openDetail={detail=>{initCategory('');setInitialDNSDetail(detail);setActive(4);window.scrollTo(0,0)}} openCategory={c=>{setInitialDNSDetail(undefined);initCategory(c);setActive(4);window.scrollTo(0,0)}} open={id=>{initSSID('');initDevice(id);setActive(1)}} openSSID={ssid=>{initDevice('');initSSID(ssid);setActive(1);window.scrollTo(0,0)}}/><Dashboard language={language}/><Sync request={api} /></> : (active === 1 || active === 2) ? <Devices initial={initialDevice} initialSSID={initialSSID} key={active+'-'+initialSSID} request={api} /> : active === 3 ? <Schedules request={api}/> : active === 6 ? <><Interfaces request={api} /><Protections request={api} /><details><summary>{t('routerConnection')}</summary><Onboarding request={api} done={()=>{}} logout={logout} editing/></details><Install/></> : active===7 ? <ReleaseCenter request={api} {...release}/> : active===4 ? <DNS request={api} initialCategory={initialCategory} initialDetail={initialDNSDetail}/> : <WANPanel request={api} details/>}
       </main>
       <Footer />
-      <nav className="dock" aria-label={t('quickNav')}>{[0,1,2,4,6].map((v,i)=>{const Icon=i===4?Menu:modules[v].icon;return <button key={v} aria-current={(i===4?open||[3,5,6,7].includes(active):active===v)?'page':undefined} onClick={()=>{if(i===4)setOpen(!open);else{initDevice('');initSSID('');initCategory('');setActive(v);setOpen(false)}window.scrollTo(0,0)}}><Icon size={19}/>{[t('home'),t('devices'),t('accessShort'),'DNS',t('more')][i]}</button>})}</nav>
+      <nav className="dock" aria-label={t('quickNav')}>{[0,1,2,4,6].map((v,i)=>{const Icon=i===4?Menu:modules[v].icon;return <button key={v} aria-current={(i===4?open||[3,5,6,7].includes(active):active===v)?'page':undefined} onClick={()=>{if(i===4)setOpen(!open);else{initDevice('');initSSID('');initCategory('');setInitialDNSDetail(undefined);setActive(v);setOpen(false)}window.scrollTo(0,0)}}><Icon size={19}/>{[t('home'),t('devices'),t('accessShort'),'DNS',t('more')][i]}</button>})}</nav>
     </div>
   </div>)
 }

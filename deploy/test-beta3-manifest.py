@@ -33,8 +33,8 @@ class Beta3ManifestTest(unittest.TestCase):
             blobs["manifests/"+manifest_hash]=manifest
             platforms.append({"platform":{"os":"linux","architecture":arch},"digest":manifest_hash})
         index=encoded({"manifests":platforms})
-        blobs["manifests/1.0.0-beta.2-v4.6-r24"]=index
-        blobs["manifests/1.0.0-beta.3-v4.6-r24"]=encoded({}) if wrong_alias else index
+        blobs["manifests/1.0.0-beta.2-v4.6-r25"]=index
+        blobs["manifests/1.0.0-beta.3-v4.6-r25"]=encoded({}) if wrong_alias else index
         blobs["manifests/beta"]=encoded({}) if wrong_channel else index
         return blobs, digest(index)
 
@@ -47,8 +47,8 @@ class Beta3ManifestTest(unittest.TestCase):
             self.assertTrue(url.startswith(prefix))
             return io.BytesIO(blobs[url.removeprefix(prefix)])
         out=io.StringIO()
-        args=[SCRIPT,"--channel","beta","--revision","24","--commit",COMMIT,
-              "--published","2026-12-10T00:00:00Z","--note","Beta3 R24",*extra]
+        args=[SCRIPT,"--channel","beta","--revision","25","--commit",COMMIT,
+              "--published","2026-12-10T00:00:00Z","--note","Beta3 R25",*extra]
         with patch.object(sys,"argv",args), patch("urllib.request.urlopen",fetch), contextlib.redirect_stdout(out):
             try:
                 runpy.run_path(SCRIPT,run_name="__main__")
@@ -62,8 +62,8 @@ class Beta3ManifestTest(unittest.TestCase):
         result=self.execute(blobs)
         self.assertEqual(set(result),{"Version","Revision","Series","Channel","Tag","Digest","Commit","Published","Notes"})
         self.assertEqual(result["Version"],"V1.0 Beta2")
-        self.assertEqual(result["Revision"],24)
-        self.assertEqual(result["Tag"],"1.0.0-beta.2-v4.6-r24")
+        self.assertEqual(result["Revision"],25)
+        self.assertEqual(result["Tag"],"1.0.0-beta.2-v4.6-r25")
         self.assertEqual(result["Digest"],expected)
 
     def test_pre_promotion(self):

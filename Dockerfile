@@ -6,7 +6,7 @@ RUN npm --prefix web ci
 COPY web/ web/
 RUN npm --prefix web run build
 
-FROM --platform=$BUILDPLATFORM golang:1.26.11-bookworm AS builder
+FROM --platform=$BUILDPLATFORM golang:1.26.12-bookworm AS builder
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src

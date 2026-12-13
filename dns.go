@@ -302,7 +302,10 @@ func (a *application) dnsCollect(w http.ResponseWriter, r *http.Request) {
 func (a *application) dnsRuleChange(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		dnsRule
-		Confirm bool
+		Confirm          bool
+		PreviousTarget   string
+		ExpectedDecision string
+		ManualCreate     bool
 	}
 	if !dnsInput(w, r, &input) {
 		return
@@ -319,6 +322,20 @@ func (a *application) dnsRuleChange(w http.ResponseWriter, r *http.Request) {
 	if e != nil {
 		respond(w, 400, map[string]string{"error": e.Error()})
 		return
+	}
+	previousTarget := ""
+	if input.PreviousTarget != "" || input.ManualCreate || input.ExpectedDecision != "" {
+		if rule.Kind != "domain" || (input.ManualCreate && (input.PreviousTarget != "" || input.ExpectedDecision != "" || rule.Decision == "delete")) {
+			respond(w, 400, map[string]string{"error": "Filtro inválido."})
+			return
+		}
+		if !input.ManualCreate {
+			previousTarget, e = normalizeDomain(input.PreviousTarget)
+			if e != nil || (input.ExpectedDecision != "allow" && input.ExpectedDecision != "block") || (rule.Decision == "delete" && previousTarget != rule.Target) {
+				respond(w, 400, map[string]string{"error": "Filtro inválido."})
+				return
+			}
+		}
 	}
 	ctx := r.Context()
 	actor := a.username(r)
@@ -339,6 +356,32 @@ func (a *application) dnsRuleChange(w http.ResponseWriter, r *http.Request) {
 	if e != nil && !errors.Is(e, sql.ErrNoRows) {
 		dnsError(w)
 		return
+	}
+	if input.ManualCreate && prior != "" {
+		respond(w, 409, map[string]string{"error": "Já existe uma regra para este domínio.", "code": "dns_manual_conflict"})
+		return
+	}
+	if previousTarget != "" {
+		var previousDecision string
+		err := tx.QueryRowContext(ctx, "SELECT decision FROM dns_rules WHERE kind='domain' AND target=?", previousTarget).Scan(&previousDecision)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			dnsError(w)
+			return
+		}
+		if previousDecision != input.ExpectedDecision || (previousTarget != rule.Target && prior != "") {
+			respond(w, 409, map[string]string{"error": "A regra mudou ou o domínio já existe. Atualize a lista.", "code": "dns_manual_conflict"})
+			return
+		}
+		if previousTarget != rule.Target {
+			if _, e = tx.ExecContext(ctx, "DELETE FROM dns_rules WHERE kind='domain' AND target=?", previousTarget); e != nil {
+				dnsError(w)
+				return
+			}
+			if _, e = tx.ExecContext(ctx, "INSERT INTO dns_audit(created,actor,action,kind,target,prior,desired) VALUES(?,?,?,?,?,?,?)", time.Now().Unix(), actor, modeAudit, "domain", previousTarget, previousDecision, "delete"); e != nil {
+				dnsError(w)
+				return
+			}
+		}
 	}
 	if rule.Decision == "delete" {
 		_, e = tx.ExecContext(ctx, "DELETE FROM dns_rules WHERE kind=? AND target=?", rule.Kind, rule.Target)

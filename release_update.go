@@ -3,12 +3,15 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -20,11 +23,11 @@ import (
 
 const productVersion = "V1.0 Beta3"
 
-// R17–R23 clients enforce this exact wire version and tag family. R24 has a
+// R17–R24 clients enforce this exact wire version and tag family. R25 retains a
 // Beta3 commercial tag plus a legacy immutable alias. Do not add fields to
 // the channel manifest: older strictJSON clients reject unknown fields.
 const releaseProtocolVersion = "V1.0 Beta2"
-const releaseRevision = 24
+const releaseRevision = 25
 const releaseSeries = "4.6"
 const updateChannel = "stable"
 const updateRepo = "andersonmarinm/jekitik"
@@ -35,7 +38,7 @@ func channelManifestURL(channel string) string {
 }
 func validChannel(channel string) bool { return channel == "stable" || channel == "beta" }
 
-const releaseTag = "1.0.0-beta.3-v4.6-r24"
+const releaseTag = "1.0.0-beta.3-v4.6-r25"
 const updateCheckTTL = 6 * time.Hour
 
 var releaseHash = regexp.MustCompile("^[a-f0-9]{40}$")
@@ -119,6 +122,31 @@ func validateRelease(v releaseInfo, channel string) error {
 	}
 	return nil
 }
+
+var errReleaseRedirect = errors.New("redirecionamento recusado")
+
+// Only expose stable, actionable categories; transport errors may contain
+// local network details, credentials or URLs and must not reach the portal.
+func releaseTransportError(err error) error {
+	var dnsErr *net.DNSError
+	var certErr *tls.CertificateVerificationError
+	var unknown x509.UnknownAuthorityError
+	var hostname x509.HostnameError
+	var invalid x509.CertificateInvalidError
+	var netErr net.Error
+	switch {
+	case errors.Is(err, errReleaseRedirect):
+		return errReleaseRedirect
+	case errors.As(err, &certErr) || errors.As(err, &unknown) || errors.As(err, &hostname) || errors.As(err, &invalid):
+		return errors.New("certificado HTTPS da fonte de atualização não confiável ou inválido")
+	case errors.As(err, &dnsErr):
+		return errors.New("falha na resolução DNS da fonte de atualização")
+	case errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout()):
+		return errors.New("tempo limite da consulta HTTPS de atualização")
+	default:
+		return errors.New("consulta HTTPS indisponível")
+	}
+}
 func updateGet(ctx context.Context, client *http.Client, endpoint, token string, limit int64) ([]byte, error) {
 	req, e := http.NewRequestWithContext(ctx, "GET", endpoint, nil)
 	if e != nil {
@@ -130,7 +158,7 @@ func updateGet(ctx context.Context, client *http.Client, endpoint, token string,
 	}
 	res, e := client.Do(req)
 	if e != nil {
-		return nil, errors.New("consulta HTTPS indisponível")
+		return nil, releaseTransportError(e)
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
@@ -162,7 +190,7 @@ func fetchRelease(ctx context.Context, channel string) (releaseInfo, error) {
 	tr.DisableCompression = true
 	tr.MaxResponseHeaderBytes = 32768
 	defer tr.CloseIdleConnections()
-	client := &http.Client{Transport: tr, Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return errors.New("redirecionamento recusado") }}
+	client := &http.Client{Transport: tr, Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return errReleaseRedirect }}
 	return fetchReleaseWithClient(ctx, client, channel)
 }
 func fetchReleaseWithClient(ctx context.Context, client *http.Client, channel string) (releaseInfo, error) {

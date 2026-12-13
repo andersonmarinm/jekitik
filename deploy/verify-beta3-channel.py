@@ -11,10 +11,10 @@ p.add_argument("--revision",type=int,required=True)
 p.add_argument("--commit",required=True)
 p.add_argument("--published",required=True)
 p.add_argument("--note",action="append",default=[])
-p.add_argument("--immutable-only",action="store_true",help="Verify both R24 immutable tags before moving beta; emit digest only")
+p.add_argument("--immutable-only",action="store_true",help="Verify both R25 immutable tags before moving beta; emit digest only")
 p.add_argument("--expected-previous-beta",help="Require the pre-promotion channel digest when verifying immutable tags")
 a=p.parse_args()
-if a.revision!=24 or a.channel!="beta" or a.display_version!="V1.0 Beta3" or not re.fullmatch("[a-f0-9]{40}",a.commit):
+if a.revision!=25 or a.channel!="beta" or a.display_version!="V1.0 Beta3" or not re.fullmatch("[a-f0-9]{40}",a.commit):
     p.error("invalid revision or commit")
 datetime.datetime.fromisoformat(a.published.replace("Z","+00:00"))
 if len(a.note)>20 or any(len(n.encode())>500 for n in a.note):

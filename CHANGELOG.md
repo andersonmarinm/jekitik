@@ -1,5 +1,15 @@
 # Changelog
 
+## V1.0 Beta3 — V4.6 R25 (candidata, não publicada)
+
+- Aviso público DNS sem login, idiomas do navegador e isolamento do portal; HTTPS/HSTS mantém limitações.
+- Dashboard DNS compacto, nove atalhos de detalhamento com filtros e snapshot do log.
+- Regras manuais persistentes com pesquisa, edição atômica, conflitos e exclusão auditada.
+- Identificação IT Expert e Anderson M. Matozinhos no Sobre, logo horizontal por tema, e-mail clicável.
+- Diagnóstico de HTTPS de atualização mais específico; compatibilidade Beta2 e rollback R24 preservados.
+- Segurança: Go 1.26.12 e x/net v0.64.0 após detecção de GO-2026-7052, GO-2026-7051 e GO-2026-7049; nova análise Govulncheck sem vulnerabilidades.
+- Consultar R25-IMPLEMENTATION.md e R25-PENDING-TASKS.md. Não há publicação R25 confirmada.
+
 ## V1.0 Beta3 — V4.6 R24 (em desenvolvimento, não publicada)
 
 - Continuidade da R23 no checkout de desenvolvimento existente, sem alterar Stable ou Beta publicados.

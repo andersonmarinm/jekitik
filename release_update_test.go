@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/x509"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -251,12 +253,12 @@ func TestReleaseR17Compatibility(t *testing.T) {
 	}
 }
 
-// The Beta3 image retains the legacy wire contract so a R23 client can
-// parse and offer R24, while the R24 binary identifies its commercial tag.
-func TestR24LegacyManifestCompatibility(t *testing.T) {
-	v := releaseFixture(24)
+// The Beta3 image retains the legacy wire contract so a R24 client can
+// parse and offer R25, while the R25 binary identifies its commercial tag.
+func TestR25LegacyManifestCompatibility(t *testing.T) {
+	v := releaseFixture(25)
 	v.Channel = "beta"
-	if v.Version != "V1.0 Beta2" || v.Tag != "1.0.0-beta.2-v4.6-r24" || validateRelease(v, "beta") != nil {
+	if v.Version != "V1.0 Beta2" || v.Tag != "1.0.0-beta.2-v4.6-r25" || validateRelease(v, "beta") != nil {
 		t.Fatal(v)
 	}
 	raw, e := json.Marshal(v)
@@ -264,10 +266,10 @@ func TestR24LegacyManifestCompatibility(t *testing.T) {
 		t.Fatal(e)
 	}
 	var legacy releaseInfo
-	if strictJSON(raw, &legacy) != nil || legacy.Revision <= 23 {
-		t.Fatal("R23 contract cannot announce R24")
+	if strictJSON(raw, &legacy) != nil || legacy.Revision <= 24 {
+		t.Fatal("R24 contract cannot announce R25")
 	}
-	if releaseTag != "1.0.0-beta.3-v4.6-r24" || releaseRevision != 24 {
+	if releaseTag != "1.0.0-beta.3-v4.6-r25" || releaseRevision != 25 {
 		t.Fatal("commercial identity")
 	}
 	canonical := v
@@ -279,5 +281,24 @@ func TestR24LegacyManifestCompatibility(t *testing.T) {
 	stable.Channel = "stable"
 	if validateRelease(stable, "stable") != nil {
 		t.Fatal("Stable R19 rejected")
+	}
+}
+
+func TestR25UpdateTransportDiagnostics(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		want string
+	}{
+		{context.DeadlineExceeded, "tempo limite da consulta HTTPS de atualização"},
+		{&net.DNSError{Err: "private", Name: "private.example"}, "falha na resolução DNS da fonte de atualização"},
+		{x509.UnknownAuthorityError{}, "certificado HTTPS da fonte de atualização não confiável ou inválido"},
+		{errReleaseRedirect, "redirecionamento recusado"},
+		{errors.New("private transport details"), "consulta HTTPS indisponível"},
+	} {
+		client := &http.Client{Transport: releaseRoundTripper(func(*http.Request) (*http.Response, error) { return nil, tc.err })}
+		_, err := updateGet(context.Background(), client, "https://example.invalid", "", 100)
+		if err == nil || err.Error() != tc.want {
+			t.Fatal(err, tc.want)
+		}
 	}
 }

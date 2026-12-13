@@ -895,7 +895,106 @@ func (s *dnsResolver) eventWorker(ctx context.Context) {
 	}
 }
 
-var noticeTemplate = template.Must(template.New("notice").Parse(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JekiTik — Acesso bloqueado</title><style>body{font-family:system-ui,sans-serif;background:#f1f5f9;color:#172554;margin:0;padding:32px 16px}main{max-width:540px;margin:8vh auto;background:white;border:1px solid #dbe4ef;border-radius:18px;padding:32px;text-align:center}h1{color:#b91c1c;font-size:2rem}h2{font-size:1.15rem}p{line-height:1.6;overflow-wrap:anywhere}footer{color:#64748b;font-size:.85rem}svg{width:64px;height:64px}</style></head><body><main><img src="/jekitik-logo.png" alt="JekiTik" width="180" style="max-width:100%;height:auto"><h2>{{.Organization}}</h2><svg viewBox="0 0 64 64" fill="none" stroke="#b91c1c" stroke-width="4"><path d="M32 4L56 13V30C56 44 45 55 32 60C19 55 8 44 8 30V13Z"/><path d="M20 20L44 44M44 20L20 44"/></svg><h1>{{.Title}}</h1><p>{{.Text}}</p>{{if .Domain}}<p><strong>Domínio solicitado:</strong> {{.Domain}}<br><strong>Categoria:</strong> {{.Category}}{{if .App}}<br><strong>Aplicativo:</strong> {{.App}}{{end}}</p>{{end}}<p>Caso necessite acessar este conteúdo, entre em contato com o administrador.</p>{{if .Support}}<p>{{.Support}}</p>{{end}}<footer>Protegido por JekiTik — Smart Network Control</footer></main></body></html>`))
+var noticeTemplate = template.Must(template.New("notice").Parse(`<!doctype html><html lang="{{.Language}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JekiTik — {{.Title}}</title><style>body{font-family:system-ui,sans-serif;background:#f1f5f9;color:#172554;margin:0;padding:32px 16px}main{max-width:540px;margin:8vh auto;background:white;border:1px solid #dbe4ef;border-radius:18px;padding:32px;text-align:center}h1{color:#b91c1c;font-size:2rem}h2{font-size:1.15rem}p{line-height:1.6;overflow-wrap:anywhere}footer{color:#64748b;font-size:.85rem}svg{width:64px;height:64px}</style></head><body><main><img src="/jekitik-logo.png" alt="JekiTik" width="180" style="max-width:100%;height:auto"><h2>{{.Organization}}</h2><svg viewBox="0 0 64 64" fill="none" stroke="#b91c1c" stroke-width="4"><path d="M32 4L56 13V30C56 44 45 55 32 60C19 55 8 44 8 30V13Z"/><path d="M20 20L44 44M44 20L20 44"/></svg><h1>{{.Title}}</h1><p>{{.Text}}</p>{{if .Domain}}<p><strong>{{.DomainLabel}}</strong> {{.Domain}}<br><strong>{{.CategoryLabel}}</strong> {{.Category}}{{if .App}}<br><strong>{{.AppLabel}}</strong> {{.App}}{{end}}</p>{{end}}<p>{{.Contact}}</p>{{if .Support}}<p>{{.Support}}</p>{{end}}<footer>{{.Footer}}</footer></main></body></html>`))
+
+// blockedNoticeHost matches an actually blocked DNS host, never the administrative
+// certificate identity. It is only consulted after the existing TLS handshake;
+// it does not intercept HTTPS or bypass certificate validation.
+func (s *dnsResolver) blockedNoticeHost(r *http.Request) bool {
+	st := s.current.Load()
+	if st == nil || st.Config.Mode != "filter" || st.Config.Block != "notice" {
+		return false
+	}
+	h, _, _ := net.SplitHostPort(r.RemoteAddr)
+	ip, _ := netip.ParseAddr(h)
+	if !st.allowed(ip.Unmap()) {
+		return false
+	}
+	host := r.Host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	name, err := normalizeDomain(host)
+	if err != nil {
+		return false
+	}
+	blocked, _ := st.decision(name, ip.Unmap())
+	return blocked
+}
+
+type noticeCopy struct{ Language, Title, Text, DomainLabel, CategoryLabel, AppLabel, Contact, Footer string }
+
+func noticeLanguage(header string) noticeCopy {
+	lang := "pt-BR"
+	best := -1.0
+	for _, part := range strings.Split(header, ",") {
+		fields := strings.Split(part, ";")
+		tag := strings.ToLower(strings.TrimSpace(fields[0]))
+		q := 1.0
+		for _, parameter := range fields[1:] {
+			if v, ok := strings.CutPrefix(strings.TrimSpace(parameter), "q="); ok {
+				n, err := strconv.ParseFloat(v, 64)
+				if err != nil || n < 0 || n > 1 {
+					q = 0
+				} else {
+					q = n
+				}
+			}
+		}
+		if q <= 0 || q <= best {
+			continue
+		}
+		base := strings.Split(tag, "-")[0]
+		switch base {
+		case "pt":
+			lang = "pt-BR"
+		case "en", "es":
+			lang = base
+		default:
+			continue
+		}
+		best = q
+	}
+	switch lang {
+	case "en":
+		return noticeCopy{"en", "Access blocked", "Access to this site has been restricted by your network security policy.", "Requested domain:", "Category:", "Application:", "Contact your administrator if you need access to this content.", "Protected by JekiTik — Smart Network Control"}
+	case "es":
+		return noticeCopy{"es", "Acceso bloqueado", "El acceso a este sitio está restringido por la política de seguridad de su red.", "Dominio solicitado:", "Categoría:", "Aplicación:", "Contacte con el administrador si necesita acceder a este contenido.", "Protegido por JekiTik — Smart Network Control"}
+	default:
+		return noticeCopy{"pt-BR", "Acesso bloqueado", "O acesso a este site foi restringido pela política de segurança da sua rede.", "Domínio solicitado:", "Categoria:", "Aplicativo:", "Caso necessite acessar este conteúdo, entre em contato com o administrador.", "Protegido por JekiTik — Smart Network Control"}
+	}
+}
+
+var noticeCategories = map[string][2]string{
+	"Redes sociais":            {"Social networks", "Redes sociales"},
+	"Streaming de vídeo":       {"Video streaming", "Streaming de vídeo"},
+	"Streaming de música":      {"Music streaming", "Streaming de música"},
+	"Mensageria":               {"Messaging", "Mensajería"},
+	"Jogos":                    {"Games", "Juegos"},
+	"Inteligência artificial":  {"Artificial intelligence", "Inteligencia artificial"},
+	"Educação":                 {"Education", "Educación"},
+	"Produtividade":            {"Productivity", "Productividad"},
+	"Comércio eletrônico":      {"E-commerce", "Comercio electrónico"},
+	"Notícias":                 {"News", "Noticias"},
+	"Serviços financeiros":     {"Financial services", "Servicios financieros"},
+	"Publicidade":              {"Advertising", "Publicidad"},
+	"Rastreamento":             {"Tracking", "Rastreo"},
+	"Conteúdo adulto":          {"Adult content", "Contenido adulto"},
+	"Apostas e jogos de azar":  {"Gambling", "Apuestas y juegos de azar"},
+	"Malware":                  {"Malware", "Malware"},
+	"Phishing":                 {"Phishing", "Phishing"},
+	"Serviços de anonimização": {"Anonymization services", "Servicios de anonimización"},
+	"VPN e Proxy":              {"VPN and proxy", "VPN y proxy"},
+	"Armazenamento em nuvem":   {"Cloud storage", "Almacenamiento en la nube"},
+	"Atualizações de sistemas": {"System updates", "Actualizaciones de sistemas"},
+	"Serviços essenciais":      {"Essential services", "Servicios esenciales"},
+	"Webmail":                  {"Webmail", "Webmail"},
+	"Downloads e compartilhamento de arquivos": {"Downloads and file sharing", "Descargas e intercambio de archivos"},
+	"Torrent e P2P":             {"Torrent and P2P", "Torrent y P2P"},
+	"DNS criptografado":         {"Encrypted DNS", "DNS cifrado"},
+	"Mineração de criptomoedas": {"Cryptocurrency mining", "Minería de criptomonedas"},
+	"Não classificados":         {"Unclassified", "Sin clasificar"},
+}
 
 func (s *dnsResolver) blockPage(w http.ResponseWriter, r *http.Request) {
 	st := s.current.Load()
@@ -951,17 +1050,25 @@ func (s *dnsResolver) blockPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.WriteHeader(http.StatusForbidden)
 	if r.Method == "GET" {
-		title, body := st.Config.NoticeTitle, st.Config.NoticeText
-		if title == "" {
-			title = "Acesso bloqueado"
+		copy := noticeLanguage(r.Header.Get("Accept-Language"))
+		if st.Config.NoticeTitle != "" {
+			copy.Title = st.Config.NoticeTitle
 		}
-		if body == "" {
-			body = "O acesso a este site foi restringido pela política de segurança da sua rede."
+		if st.Config.NoticeText != "" {
+			copy.Text = st.Config.NoticeText
+		}
+		if translated, ok := noticeCategories[d.Category]; ok {
+			if copy.Language == "en" {
+				d.Category = translated[0]
+			} else if copy.Language == "es" {
+				d.Category = translated[1]
+			}
 		}
 		_ = noticeTemplate.Execute(w, struct {
 			dnsDomain
-			Title, Text, Organization, Support string
-		}{d, title, body, st.Config.Organization, st.Config.Support})
+			noticeCopy
+			Organization, Support string
+		}{d, copy, st.Config.Organization, st.Config.Support})
 	}
 }
 func (a *application) dnsService(w http.ResponseWriter, r *http.Request) {

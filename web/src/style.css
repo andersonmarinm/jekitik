@@ -739,3 +739,7 @@ footer {
  .shell.compact .itexpert-menu .itexpert-mark{display:none}
  .shell.compact .itexpert-menu .itexpert-compact{display:block;width:52px;height:auto;max-width:100%;object-fit:contain;flex:none}
 }
+
+.update-about .about-owner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}.update-about .about-owner>div,.update-about .about-developer{display:grid;gap:4px;min-width:0}.update-about .itexpert-mark{width:110px;max-width:35%}.update-about .about-developer{margin-bottom:10px;overflow-wrap:anywhere}
+
+.compact-dns-stats>button{display:grid;gap:4px;text-align:left;min-width:0;justify-content:stretch;white-space:normal;border:1px solid var(--line);background:transparent;padding:10px;border-radius:12px}.compact-dns-stats>button:focus-visible{outline:2px solid currentColor;outline-offset:2px}

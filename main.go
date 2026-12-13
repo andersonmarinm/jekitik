@@ -345,6 +345,20 @@ func (a *application) handler() http.Handler {
 				return
 			}
 		}
+		// Public notice is isolated from the authenticated portal. The explicit
+		// route works on the legitimate portal origin; a blocked foreign Host
+		// that reaches HTTPS must never fall through to the administrative SPA.
+		if a.resolver != nil {
+			host := r.Host
+			if h, _, err := net.SplitHostPort(host); err == nil {
+				host = h
+			}
+			foreignBlocked := a.secure && a.certificate != nil && a.certificate.VerifyHostname(host) != nil && a.resolver.blockedNoticeHost(r)
+			if r.URL.Path == "/blocked" || r.URL.Path == "/jekitik-logo.png" || foreignBlocked {
+				a.resolver.blockPage(w, r)
+				return
+			}
+		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if r.URL.Path == "/" || r.URL.Path == "/sw.js" {
 			w.Header().Set("Cache-Control", "no-cache, must-revalidate")

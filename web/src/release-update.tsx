@@ -1,9 +1,11 @@
 import {useTranslation,localizeMessage} from './i18n'
 import {useEffect,useRef,useState} from 'react'
 import {ArrowUpCircle,RefreshCw,ShieldCheck} from 'lucide-react'
+import itBlack from './assets/itexpert-black.webp?no-inline'
+import itWhite from './assets/itexpert-white.webp?no-inline'
 
 export const productVersion='V1.0 Beta3'
-export const technicalRevision='V4.6 R24'
+export const technicalRevision='V4.6 R25'
 type Request=<T>(path:string,payload?:object)=>Promise<T>
 type Release={Version:string;Revision:number;Series:string;Channel:string;Tag:string;Digest:string;Commit:string;Published:string;Notes:string[]}
 export type ReleaseStatus={CurrentVersion:string;CurrentRevision:number;CurrentTag:string;Channel:string;AppNameConfigured:boolean;AppName:string;State:string;CheckedAt:number;Latest:Release|null;Error:string}
@@ -44,7 +46,7 @@ export function ReleaseCenter({request,status,checking,error,check,selectedChann
   <label>{t('release.channel')}<select aria-label={t('release.channel')} value={selectedChannel} disabled={checking||busy} onChange={e=>void check(e.target.value)}><option value="stable">{t('release.stable')}</option><option value="beta">{t('release.beta')}</option></select></label><p>{selectedChannel==="beta"?t('release.betaHelp'):t('release.stableHelp')}</p><div className="update-status" role="status">{state==='checking'?t('release.checking'):state==='available'?t('newVersion'):state==='current'?t('release.current'):state==='older_channel'?t('release.older'):state==='unavailable'?t('release.unavailable'):t('release.pending')}</div>
   <div className="update-release update-changelog" aria-live="polite" aria-busy={checking}>
    <h3>Changelog</h3>
-   {latest?<><strong className="changelog-version">{latest.Revision===24&&latest.Version==='V1.0 Beta2'?'V1.0 Beta3':latest.Revision>=18&&latest.Revision<=23&&latest.Version==='V1.0 Beta2'?'V1.0 Beta2.1':latest.Version} — V{latest.Series} R{latest.Revision}</strong>
+   {latest?<><strong className="changelog-version">{latest.Revision>=24&&latest.Version==='V1.0 Beta2'?'V1.0 Beta3':latest.Revision>=18&&latest.Revision<=23&&latest.Version==='V1.0 Beta2'?'V1.0 Beta2.1':latest.Version} — V{latest.Series} R{latest.Revision}</strong>
    <p>{t('release.channelLabel')} {latest.Channel==='stable'?'Stable':'Beta'} · {t('release.published')} {new Date(latest.Published).toLocaleString(language)}</p>
    {latest.Notes.length>0?<ul>{latest.Notes.map((n,i)=><li key={i}>{n}</li>)}</ul>:<p>{t('release.noNotes')}</p>}
    <a href={'https://github.com/andersonmarinm/jekitik/blob/'+latest.Commit+'/CHANGELOG.md'} target="_blank" rel="noopener noreferrer">{t('release.fullLog')}</a>
@@ -63,6 +65,6 @@ export function ReleaseCenter({request,status,checking,error,check,selectedChann
   {message&&<p role="alert" className="error">{localizeMessage(language,message)}</p>}
   {plan&&<div className="update-release"><h3>{t('release.prepared')}</h3><p>{t('release.snapshot')} {plan.Backup}</p><details><summary>{t('release.sha')}</summary><p>{plan.BackupSHA256}</p></details><p>{t('release.channelLabel')}: {plan.Channel==="stable"?"Stable":"Beta"}. {t('release.instructions')}</p><pre className="diagnostic-output">{plan.Image}</pre><button onClick={()=>void navigator.clipboard.writeText(plan.Image).catch(()=>setMessage(t('release.manualImage')))}>{t('release.copyImage')}</button>{plan.Command&&<><p>{t('release.verifyName')}</p><pre className="diagnostic-output">{plan.Command}</pre><button onClick={()=>void navigator.clipboard.writeText(plan.Command).catch(()=>setMessage(t('release.manualCommand')))}>{t('release.copyCommand')}</button></>}<p>{t('release.noCleanup')}</p></div>}
   <p className="muted">{t('release.footer')}</p>
-  <div className="update-about" aria-label={t('release.about')}><h3>{t('release.about')}</h3><p>{status?.CurrentVersion??productVersion} · {status?'V4.6 R'+status.CurrentRevision:technicalRevision}</p><p>GNU GPLv3</p><a href="https://github.com/andersonmarinm/jekitik" target="_blank" rel="noopener noreferrer">{t('release.github')}</a></div>
+  <div className="update-about" aria-label={t('release.about')}><h3>{t('release.about')}</h3><p>{status?.CurrentVersion??productVersion} · {status?'V4.6 R'+status.CurrentRevision:technicalRevision}</p><div className="about-owner"><div><span className="muted">{t('release.owner')}</span><strong>IT Expert</strong></div><span className="itexpert-mark"><img className="itexpert-black" src={itBlack} alt="IT Expert"/><img className="itexpert-white" src={itWhite} alt="IT Expert"/></span></div><div className="about-developer"><span className="muted">{t('release.developer')}</span><strong>Anderson M. Matozinhos</strong><a href="mailto:anderson@itexpert.com.br">anderson@itexpert.com.br</a></div><p>{t('release.license')}: GNU GPLv3</p><a href="https://github.com/andersonmarinm/jekitik" target="_blank" rel="noopener noreferrer">{t('release.github')}</a></div>
  </section>
 }

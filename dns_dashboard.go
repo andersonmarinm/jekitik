@@ -42,9 +42,9 @@ func dnsDashboardMetrics(ctx context.Context, db *sql.DB, start int64) (map[stri
 		return nil, e
 	}
 	defer tx.Rollback()
-	var total, allowed, blocked, wouldBlock, failed, domains, clients, cached, first, last, retainedFirst, retainedLast int64
+	var total, allowed, blocked, wouldBlock, failed, domains, clients, cached, first, last, retainedFirst, retainedLast, through int64
 	var latency float64
-	e = tx.QueryRowContext(ctx, "SELECT count(*),COALESCE(sum(decision IN ('allow','would_block')),0),COALESCE(sum(decision='block'),0),COALESCE(sum(decision='would_block'),0),COALESCE(sum(decision='error'),0),count(DISTINCT domain),count(DISTINCT client),COALESCE(sum(cached),0),COALESCE(avg(latency),0),COALESCE(min(at),0),COALESCE(max(at),0) FROM dns_query_events WHERE at>=?", start).Scan(&total, &allowed, &blocked, &wouldBlock, &failed, &domains, &clients, &cached, &latency, &first, &last)
+	e = tx.QueryRowContext(ctx, "SELECT count(*),COALESCE(sum(decision IN ('allow','would_block')),0),COALESCE(sum(decision='block'),0),COALESCE(sum(decision='would_block'),0),COALESCE(sum(decision='error'),0),count(DISTINCT domain),count(DISTINCT client),COALESCE(sum(cached),0),COALESCE(avg(latency),0),COALESCE(min(at),0),COALESCE(max(at),0),COALESCE(max(id),0) FROM dns_query_events WHERE at>=?", start).Scan(&total, &allowed, &blocked, &wouldBlock, &failed, &domains, &clients, &cached, &latency, &first, &last, &through)
 	if e != nil {
 		return nil, e
 	}
@@ -71,7 +71,7 @@ func dnsDashboardMetrics(ctx context.Context, db *sql.DB, start int64) (map[stri
 	if e = tx.Commit(); e != nil {
 		return nil, e
 	}
-	return map[string]any{"total": total, "allowed": allowed, "blocked": blocked, "wouldBlock": wouldBlock, "failed": failed, "domains": domains, "clients": clients, "cached": cached, "latency": latency, "first": first, "last": last, "retainedFirst": retainedFirst, "retainedLast": retainedLast, "apps": apps, "categories": cats, "origins": origins}, nil
+	return map[string]any{"through": through, "total": total, "allowed": allowed, "blocked": blocked, "wouldBlock": wouldBlock, "failed": failed, "domains": domains, "clients": clients, "cached": cached, "latency": latency, "first": first, "last": last, "retainedFirst": retainedFirst, "retainedLast": retainedLast, "apps": apps, "categories": cats, "origins": origins}, nil
 }
 func (a *application) dnsDashboard(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Query().Get("period")

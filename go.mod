@@ -1,11 +1,11 @@
 module jekitik
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/miekg/dns v1.1.74
 	golang.org/x/crypto v0.60.0
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.64.0
 	golang.org/x/sys v0.50.0
 	modernc.org/sqlite v1.39.1
 )
