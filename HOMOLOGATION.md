@@ -231,3 +231,7 @@ Publicação exclusivamente Beta. Liberação por domínio e Log DNS com ações
 ## V1.0 Beta3 — V4.6 R24
 
 Publicação exclusivamente Beta. Internacionalização e interface refinada; contrato de atualização compatível com R23. Stable R19 preservada. Fonte: 8e01148a3e0178cf186ff442c37d0f005fbbdc0f. OCI: sha256:f49d7aeb8c5db64fa3cd603d3363ad5edbd48eba37f5c61ab1d9a59251ef6413. YAML e manifesto Beta conferidos. Homologação física pendente. Catálogo principal e imagens anteriores preservados.
+
+## V1.0 Beta3 — V4.6 R25
+
+Publicação exclusivamente Beta. Correções DNS e interface; contrato de atualização compatível com R24. Stable R19 preservada. Fonte: 27fcc007e7b5518ec47e20001de97b3c17a83d2a. OCI: sha256:34337f9909821c618a479db476b73e8df0f777bca58680304db4924ee9aaadc1. YAML e manifesto Beta conferidos. Homologação física pendente. Catálogo principal e imagens anteriores preservados.
