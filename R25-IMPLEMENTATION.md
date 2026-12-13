@@ -1,3 +1,11 @@
+## Publicação confirmada — 13/12/2026
+
+R25 publicada exclusivamente no Beta às 06:08 BRT, commit 27fcc007e7b5518ec47e20001de97b3c17a83d2a. Execução [158](https://github.com/andersonmarinm/jekitik/actions/runs/49090479798): verify, smoke OCI ARM64/AMD64, publish e announce concluídos com sucesso. Verificador oficial executado novamente contra GHCR. Índice OCI sha256:34337f9909821c618a479db476b73e8df0f777bca58680304db4924ee9aaadc1; tags beta, 1.0.0-beta.3-v4.6-r25 e alias 1.0.0-beta.2-v4.6-r25 idênticas. Stable R19, R23 e R24 preservadas. Manifesto Beta e YAML oficial em main conferidos. Changelog de publicação já anunciado pelo pipeline em main.
+
+**Homologação física continua pendente.** A publicação foi acionada manualmente pelo proprietário; não equivale ao aceite físico. Não substituir produção sem backup e ensaio isolado; não promover RC1/Stable. Nenhum roteador alterado nesta conferência.
+
+---
+
 # JekiTik V1.0 Beta3 — V4.6 R25 — candidata
 
 ## Estado
