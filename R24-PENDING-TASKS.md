@@ -34,6 +34,11 @@ Critérios de aceite:
 - Critérios de aceite: criar regra pelos botões do log, encontrá-la imediatamente na aba correta, editar domínio, alternar decisão, excluir e verificar persistência/efeito em novas consultas; confirmar que histórico não se altera e que usuários sem autorização não podem gerir regras. Testar PT-BR/EN/ES, desktop e mobile, claro/escuro.
 - Estado: solicitações registradas para próxima revisão (R25 se mantida sequência); implementação, testes e publicação pendentes. Não modificar a R24 publicada.
 
+### UI-ABOUT — identificação institucional no quadro Sobre o JekiTik (pendente)
+- Exibir titularidade do sistema e empresa desenvolvedora: IT Expert; desenvolvedor: **Anderson M. Matozinhos** (grafia definitiva corrigida pelo proprietário); e-mail: anderson@itexpert.com.br.
+- Exibir logo oficial IT Expert pequena à direita, com layout responsivo e variantes de tema existentes. Preservar versão, licença GNU GPLv3 e link GitHub. Não alterar a licença.
+- Estado: requisito registrado para próxima revisão; implementação e testes pendentes.
+
 ## Pendentes
 1. Homologar portal com certificado confiável obtido por procedimento administrativo autorizado; não desativar TLS. Validar login, configuração RouterOS e coleta em bancada isolada.
 2. Auditoria integral PT-BR/EN/ES (erros e diagnósticos dinâmicos, acessibilidade, pluralização, regionalização); 1115 chaves não equivalem a cobertura integral.
