@@ -36,7 +36,7 @@ Critérios de aceite:
 
 ### UI-ABOUT — identificação institucional no quadro Sobre o JekiTik (pendente)
 - Exibir titularidade do sistema e empresa desenvolvedora: IT Expert; desenvolvedor: **Anderson M. Matozinhos** (grafia definitiva corrigida pelo proprietário); e-mail: anderson@itexpert.com.br.
-- Exibir logo oficial IT Expert pequena à direita, com layout responsivo e variantes de tema existentes. Preservar versão, licença GNU GPLv3 e link GitHub. Não alterar a licença.
+- Exibir a marca horizontal oficial IT Expert (quadrado vermelho IT + palavra Expert), pequena à direita, conforme referência fornecida pelo proprietário. Usar `web/src/assets/itexpert-white.webp` no tema escuro e `web/src/assets/itexpert-black.webp` no tema claro; no modo automático seguir o tema efetivamente aplicado. Não usar a marca quadrada `lg-IT.webp` neste quadro. Preservar proporções e legibilidade, testar alternância de tema e layout mobile. Preservar versão, licença GNU GPLv3 e link GitHub. Não alterar a licença.
 - Estado: requisito registrado para próxima revisão; implementação e testes pendentes.
 
 ## Pendentes
