@@ -5,6 +5,19 @@
 - Publicação Beta R24, verificação de tag canônica/alias/manifesto/YAML, preservação da Stable R19 e R23.
 - Inventário físico somente leitura: R24 em execução e identidade da configuração OCI ARM64 conferida. Isso não comprova homologação funcional.
 
+## Correção solicitada para a próxima revisão — 12/12/2026
+
+**BUG-DNS-BLOCK-AUTH — Página de bloqueio pública, sem autenticação (pendente).**
+
+Relato do proprietário: ao tentar acessar um domínio bloqueado (ex.: globo.com ou conteúdo adulto), o visitante recebe a tela de login do JekiTik pedindo usuário e senha, em vez do aviso de bloqueio. Corrigir na próxima revisão técnica (R25 se mantida a sequência), sem modificar a R24 publicada.
+
+Critérios de aceite:
+- Exibir página de aviso de bloqueio sem login, sessão, cookie de autenticação ou redirecionamento ao login, quando o cliente for encaminhado ao serviço HTTP de aviso.
+- Manter o painel administrativo, APIs, configurações, logs e ações de liberação/bloqueio protegidos pela autenticação existente; não expor dados privados na página pública.
+- Testar usuário anônimo, domínio bloqueado manualmente e por categoria, e domínio permitido; verificar que a página pública não permite contornar a política e que o portal administrativo continua protegido.
+- Preservar a limitação do HTTPS/HSTS: DNS filtrante não pode garantir redirecionamento transparente de sites HTTPS para uma página de aviso sem erro de certificado. Não interceptar TLS, não desativar validação nem instalar CA nos clientes para contornar esse limite. Validar separadamente os comportamentos HTTP e HTTPS.
+- Estado: relato registrado; causa técnica ainda não diagnosticada; implementação, testes e publicação pendentes. Não alterar produção nesta etapa.
+
 ## Pendentes
 1. Homologar portal com certificado confiável obtido por procedimento administrativo autorizado; não desativar TLS. Validar login, configuração RouterOS e coleta em bancada isolada.
 2. Auditoria integral PT-BR/EN/ES (erros e diagnósticos dinâmicos, acessibilidade, pluralização, regionalização); 1115 chaves não equivalem a cobertura integral.
