@@ -22,3 +22,8 @@ R25 publicada exclusivamente no Beta às 06:08 BRT, commit 27fcc007e7b5518ec47e2
 - Auditoria integral PT-BR/EN/ES, Safari/iPhone/iPad, Edge, Firefox e PWA instalada; benchmark físico comparável à R24.
 - Backup/restauração consistente, instalação nova e atualização R24→R25 e rollback R25→R24 em bancada isolada, sem alterar produção.
 - Somente após critérios obrigatórios: dispatch oficial publish_beta=true na release/v4.6-r25, verificar tags/digests, mover Beta e anunciar YAML. Não sobrescrever R24, R23 ou Stable R19. Não promover RC1.
+
+## Incidente de atualização R25 — 13/12/2026, 08:09 BRT
+
+Captura do proprietário mostra R25 em uso, canal Stable selecionado e erro "tempo limite da consulta HTTPS de atualização". Instância/roteador exatos não identificados pela captura. Não confundir com aviso de certificado do navegador. Stable R19 e Beta R25 confirmadas em main; DEV-01, consulta direta sem proxy com validação TLS e digest: quatro requisições HTTP 200 em cada canal, Stable 1,04 s e Beta 1,28 s. Código R25 limita 5 s por requisição e 9 s globais. Causa física não demonstrada. Diagnosticar no namespace/container afetado DNS, rota, saída TCP 443, negociação TLS e tempo por etapa (manifesto GitHub, token GHCR, tag imutável, alias do canal). Avaliar prazo global/por etapa e retentativa limitada somente para erros transitórios na próxima revisão, com testes, sem desativar TLS nem validação de digest; não alterar rede ou produção automaticamente. Canal Beta é o indicado para acompanhar novas revisões Beta; mudar canal não corrige necessariamente o timeout. Estado: pendente de reprodução física e correção, nenhuma nova publicação.
+
